@@ -1,0 +1,2470 @@
+--- before/frontend/e2e/frontend-recovery.spec.ts
++++ after/frontend/e2e/frontend-recovery.spec.ts
+@@ -0,0 +1,24 @@
++import { test, expect } from "@playwright/test";
++
++test("startup reconnects when the initial backend request fails", async ({ page }) => {
++  let attempts = 0;
++  await page.route("**/api/v1/session", async route => {
++    if (++attempts === 1) await route.abort("connectionrefused");
++    else await route.continue();
++  });
++  await page.goto("/dashboard");
++  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
++  expect(attempts).toBeGreaterThan(1);
++});
++
++test("stop remains available when one activity status source fails", async ({ page }) => {
++  await page.route("**/api/v1/experiments/status?*", route => route.fulfill({
++    status: 503, json: { error: { message: "Unavailable status" } },
++  }));
++  await page.route("**/api/v1/live/browser/proxy/status?*", route => route.fulfill({ json: { State: "IDLE" } }));
++  await page.goto("/dashboard");
++  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
++  await expect(page.getByRole("button", { name: "STOP experiment", exact: true })).toBeEnabled();
++  await page.waitForTimeout(1200);
++  await expect(page.getByRole("button", { name: "STOP experiment", exact: true })).toBeEnabled();
++});
+--- before/frontend/e2e/manual-proxy.spec.ts
++++ after/frontend/e2e/manual-proxy.spec.ts
+@@ -62,3 +62,82 @@
+   await expect(page.getByText("Proxy: STOPPED", { exact: true })).toBeVisible();
+   await expect(page.getByRole("button", { name: "Start Firefox proxy", exact: true })).toBeEnabled();
+ });
++
++test("browser chain settings stay fixed while compatibility is being checked", async ({ page }) => {
++  await page.route("**/api/v1/live/browser/proxy/status?*", route => route.fulfill({ json: { State: "IDLE" } }));
++  let release!: () => void;
++  const pending = new Promise<void>(resolve => { release = resolve; });
++  await page.route("**/api/v1/experiments/chain/compatibility?*", async route => {
++    await pending;
++    await route.fulfill({ json: { Status: "COMPATIBLE", ExecutionAvailable: true, Reasons: [] } });
++  });
++  await page.goto("/browser-live");
++  await expect(page.getByLabel("Manual method 1", { exact: true }).locator("option")).toHaveCount(57);
++  await page.getByRole("button", { name: "Add another method", exact: true }).click();
++  await page.getByLabel("I authorize processing my browser's test traffic with these settings.").check();
++  await page.getByRole("button", { name: "Check browser chain", exact: true }).click();
++  await expect(page.getByLabel("Manual method 1", { exact: true })).toBeDisabled();
++  await expect(page.getByRole("button", { name: "Start Firefox proxy", exact: true })).toBeDisabled();
++  release();
++  await expect(page.getByText("Chain: COMPATIBLE.", { exact: false })).toBeVisible();
++  await expect(page.getByLabel("Manual method 1", { exact: true })).toBeEnabled();
++  await page.getByLabel("Manual method 1", { exact: true }).selectOption("1");
++  await expect(page.getByRole("button", { name: "Start Firefox proxy", exact: true })).toBeDisabled();
++});
++
++test("an old idle status response cannot overwrite a newly started proxy", async ({ page }) => {
++  let running = false;
++  let release!: () => void;
++  const pending = new Promise<void>(resolve => { release = resolve; });
++  let started!: () => void;
++  const statusStarted = new Promise<void>(resolve => { started = resolve; });
++  const oldResponses: Promise<unknown>[] = [];
++  await page.route("**/api/v1/live/browser/proxy/status?*", async route => {
++    if (running) { await route.fulfill({ json: { State: "RUNNING" } }); return; }
++    started();
++    const response = pending.then(() => route.fulfill({ json: { State: "IDLE" } }));
++    oldResponses.push(response);
++    await response;
++  });
++  await page.route("**/api/v1/live/browser/proxy/start?*", route => {
++    running = true;
++    return route.fulfill({ json: { State: "RUNNING", Proxy: "http://127.0.0.1:18080" } });
++  });
++  await page.goto("/browser-live");
++  await statusStarted;
++  await expect(page.getByLabel("Manual method 1", { exact: true }).locator("option")).toHaveCount(57);
++  await page.getByLabel("I authorize processing my browser's test traffic with these settings.").check();
++  await page.getByRole("button", { name: "Start Firefox proxy", exact: true }).click();
++  await expect(page.getByText("Proxy: RUNNING", { exact: true })).toBeVisible();
++  release();
++  await Promise.all(oldResponses);
++  await page.waitForTimeout(100);
++  await expect(page.getByText("Proxy: RUNNING", { exact: true })).toBeVisible();
++  await expect(page.getByRole("button", { name: "Stop Firefox proxy", exact: true })).toBeEnabled();
++});
++
++test("packet methods require and submit their exact authorized HTTPS target", async ({ page }) => {
++  let submitted: any;
++  await page.route("**/api/v1/live/browser/proxy/status?*", route => route.fulfill({ json: { State: "IDLE" } }));
++  await page.route("**/api/v1/live/browser/proxy/start?*", route => {
++    submitted = route.request().postDataJSON();
++    return route.fulfill({ json: { State: "RUNNING", Proxy: "http://127.0.0.1:18080" } });
++  });
++  await page.goto("/browser-live");
++  const method = page.getByLabel("Manual method 1", { exact: true });
++  await expect(method.locator("option")).toHaveCount(57);
++  await method.selectOption("47");
++  await page.getByLabel("I authorize processing my browser's test traffic with these settings.").check();
++  const start = page.getByRole("button", { name: "Start Firefox proxy", exact: true });
++  await expect(start).toBeDisabled();
++  const target = page.getByLabel("Manual packet target", { exact: true });
++  await expect(target).toBeVisible();
++  await target.fill("http://example.test/");
++  await expect(start).toBeDisabled();
++  await target.fill("https://example.test:8443/test");
++  await expect(start).toBeEnabled();
++  await start.click();
++  await expect.poll(() => submitted?.Method).toBe(47);
++  expect(submitted.Browser.URL).toBe("https://example.test:8443/test");
++  expect(submitted.Browser.Mode).toBe("DIRECT");
++});
+--- before/frontend/e2e/method01-client.spec.ts
++++ after/frontend/e2e/method01-client.spec.ts
+@@ -62,6 +62,29 @@
+   const comparison = await (await comparePromise).json();
+   expect(comparison.Matched).toBe(2);
+   expect(comparison.Evidence).toContain("UNVERIFIED");
++  await expect(page.getByRole("button", { name: "Export comparison JSON", exact: true })).toBeVisible();
++  await page.getByLabel("Client flow", { exact: true }).selectOption("");
++  await expect(page.getByRole("button", { name: "Export comparison JSON", exact: true })).toHaveCount(0);
++  await clientFlow.selectOption({ index: 1 });
++  let comparisonStarted!: () => void;
++  let releaseComparison!: () => void;
++  let comparisonFinished!: () => void;
++  const pendingComparison = new Promise<void>(resolve => { comparisonStarted = resolve; });
++  const heldComparison = new Promise<void>(resolve => { releaseComparison = resolve; });
++  const finishedComparison = new Promise<void>(resolve => { comparisonFinished = resolve; });
++  await page.route("**/api/v1/method01/compare?*", async route => {
++    comparisonStarted();
++    await heldComparison;
++    await route.fulfill({ json: comparison });
++    comparisonFinished();
++  });
++  await page.getByRole("button", { name: "Compare selected flows", exact: true }).click();
++  await pendingComparison;
++  await page.getByLabel("Server capture", { exact: true }).selectOption("");
++  releaseComparison();
++  await finishedComparison;
++  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
++  await expect(page.getByRole("button", { name: "Export comparison JSON", exact: true })).toHaveCount(0);
+   const download = page.waitForEvent("download");
+   await page.getByRole("link", { name: "Synthetic PCAP", exact: true }).click();
+   expect((await download).suggestedFilename()).toContain("simulation.pcap");
+--- before/frontend/src/App.tsx
++++ after/frontend/src/App.tsx
+@@ -145,9 +145,19 @@
+   const [ready, setReady] = useState(false),
+     [error, setError] = useState("");
+   useEffect(() => {
+-    bootstrap()
+-      .then(() => setReady(true))
+-      .catch((e) => setError(e.message));
++    let disposed = false;
++    let retry: ReturnType<typeof setTimeout> | undefined;
++    const connect = () => {
++      bootstrap()
++        .then(() => { if (!disposed) setReady(true); })
++        .catch((e) => {
++          if (disposed) return;
++          setError(e instanceof Error ? e.message : String(e));
++          retry = setTimeout(connect, 2000);
++        });
++    };
++    connect();
++    return () => { disposed = true; clearTimeout(retry); };
+   }, []);
+   return ready ? (
+     <Application />
+--- before/frontend/src/features/research/LiveSession.tsx
++++ after/frontend/src/features/research/LiveSession.tsx
+@@ -22,16 +22,16 @@
+ 
+ export function StopLiveButton({ onError }: { onError: (e: unknown) => void }) {
+   const [pending, setPending] = useState(false);
+-  const [running, setRunning] = useState<boolean | undefined>(false);
++  const [running, setRunning] = useState<boolean | undefined>(undefined);
+   useEffect(() => {
+-    let experiment = false, proxy = false;
+-    const failed = () => setRunning(undefined);
++    let experiment: boolean | undefined, proxy: boolean | undefined;
++    const refresh = () => setRunning(experiment || proxy ? true : experiment === undefined || proxy === undefined ? undefined : false);
+     const stopExperiment = subscribePolling<{ Running: boolean }>("/experiments/status", value => {
+-      experiment = value.Running; setRunning(experiment || proxy);
+-    }, failed);
++      experiment = value.Running; refresh();
++    }, () => { experiment = undefined; refresh(); });
+     const stopProxy = subscribePolling<{ State: string }>("/live/browser/proxy/status", value => {
+-      proxy = value.State === "STARTING" || value.State === "RUNNING"; setRunning(experiment || proxy);
+-    }, failed);
++      proxy = value.State === "STARTING" || value.State === "RUNNING"; refresh();
++    }, () => { proxy = undefined; refresh(); });
+     const starting = () => setRunning(true);
+     window.addEventListener("medodpi:experiment-starting", starting);
+     return () => { stopExperiment(); stopProxy(); window.removeEventListener("medodpi:experiment-starting", starting); };
+--- before/frontend/src/features/research/ManualBrowserProxy.tsx
++++ after/frontend/src/features/research/ManualBrowserProxy.tsx
+@@ -1,4 +1,4 @@
+-import { useEffect, useState } from "react";
++import { useEffect, useRef, useState } from "react";
+ import { api, saveJSON } from "../../services/api";
+ import { useResource } from "../../hooks/useResource";
+ import { Notice } from "../../components/UI";
+@@ -20,12 +20,16 @@
+   const [target, setTarget] = useState(""), [decoy, setDecoy] = useState("");
+   const [authorized, setAuthorized] = useState(false), [starting, setStarting] = useState(false), [stopping, setStopping] = useState(false);
+   const [error, setError] = useState("");
+-  const busy = starting || stopping;
++  const [checking, setChecking] = useState(false);
++  const busy = starting || stopping || checking;
++  const statusRevision = useRef(0), pendingStatus = useRef(0);
+   const [status, setStatus] = useState<Status>({ State: "IDLE" }), [check, setCheck] = useState<Check | null>(null);
+   const running = status.State === "RUNNING" || status.State === "STARTING";
+   const selected = capabilities.value.Methods.find(m => m.ID === steps[0].Method);
+   const cleartext = !baseline && steps.length === 1 && selected?.BrowserScheme === "http";
+   const receiver = !baseline && steps.length === 1 && ((steps[0].Method >= 14 && steps[0].Method <= 19) || steps[0].Method === 23);
++  const targetRequired = !baseline && steps.length === 1 && (selected?.ManualTargetRequired || cleartext || receiver || steps[0].Method <= 5);
++  const packetTarget = targetRequired && !cleartext && !receiver && steps[0].Method > 5;
+   const missing = [
+     !authorized ? "Check the authorization box beside the proxy controls." : "",
+     !Number.isInteger(Number(port)) || Number(port) < 1024 || Number(port) > 65535 ? "Choose an unused local proxy port from 1024 through 65535." : "",
+@@ -35,7 +39,8 @@
+     !baseline && steps.some(s => s.Method <= 5) && (!target || !decoy) ? "Enter the exact HTTPS target and a same-length decoy hostname for the raw TCP method." : "",
+     cleartext && !target ? "Enter the exact authorized HTTP target." : "",
+     receiver && !target ? "Enter the exact authorized HTTPS target for the receiver method." : "",
+-    !baseline && steps.length === 1 && (cleartext || receiver || steps[0].Method <= 5) ? browserTargetError(selected, target) : "",
++    packetTarget && !target ? "Enter the exact authorized HTTPS target for the packet method." : "",
++    targetRequired ? browserTargetError(selected, target) : "",
+     !baseline && steps.length === 1 && selected?.ManualCompatible === false ? "This method requires the automatic browser test above." : "",
+     !baseline && steps.length > 1 && !check?.ExecutionAvailable ? "Check the browser chain before starting." : "",
+     !baseline && steps.length === 1 && !capabilities.busy && !browserPathSupported(capabilities.value.Methods.find(m => m.ID === steps[0].Method), mode) ? "The selected method is unavailable on this outbound path." : "",
+@@ -46,29 +51,41 @@
+   ].filter(Boolean);
+   useEffect(() => {
+     let disposed = false;
++    let timer: ReturnType<typeof setTimeout> | undefined;
++    const controller = new AbortController();
+     const refresh = async () => {
+-      try { const value = await api<Status>("/live/browser/proxy/status"); if (!disposed) setStatus(value); }
+-      catch (e) { if (!disposed) setError(e instanceof Error ? e.message : String(e)); }
++      const revision = statusRevision.current;
++      try {
++        if (pendingStatus.current) return;
++        const value = await api<Status>("/live/browser/proxy/status", "GET", undefined, controller.signal);
++        if (!disposed && revision === statusRevision.current && !pendingStatus.current) { setStatus(value); setError(""); }
++      } catch (e) {
++        if (!disposed && revision === statusRevision.current && !pendingStatus.current) setError(e instanceof Error ? e.message : String(e));
++      } finally { if (!disposed) timer = setTimeout(refresh, 2000); }
+     };
+     void refresh();
+-    const timer = window.setInterval(() => void refresh(), 2000);
+-    return () => { disposed = true; window.clearInterval(timer); };
++    return () => { disposed = true; clearTimeout(timer); controller.abort(); };
+   }, []);
+   function change(next: Step[]) { setSteps(next); setCheck(null); }
+   async function start() {
+     setStarting(true); setError("");
++    const revision = ++statusRevision.current;
++    pendingStatus.current++;
+     try {
+       const first = steps[0];
+-      setStatus(await api<Status>("/live/browser/proxy/start", "POST", {
++      const value = await api<Status>("/live/browser/proxy/start", "POST", {
+         Method: baseline || steps.length > 1 ? 37 : first.Method,
+         Variant: baseline || steps.length > 1 ? 2 : first.Variant,
+         Chain: !baseline && steps.length > 1 ? steps : [],
+         Trials: 1, TimeoutMS: 300000, Execution: "live", Confirmed: authorized,
+-        Browser: { Browser: "manual", Listen: `127.0.0.1:${port}`, URL: !baseline && steps.length === 1 && (first.Method <= 5 || cleartext || receiver) ? target : "", Baseline: baseline, Mode: mode,
++        Browser: { Browser: "manual", Listen: `127.0.0.1:${port}`, URL: targetRequired ? target : "", Baseline: baseline, Mode: mode,
+           Proxy: mode === "VPN_PROXY" ? upstream : "", Provider: mode === "VPN_PROXY" ? "external" : "",
+           Interface: mode === "VPN_PROXY" ? "lo" : mode === "VPN_TUN" ? iface : "any", DecoySNI: decoy, Authorized: authorized },
+-      }));
+-    } catch (e) { setError(e instanceof Error ? e.message : String(e)); onError(e); } finally { setStarting(false); }
++      });
++      if (revision === statusRevision.current) setStatus(value);
++    } catch (e) {
++      if (revision === statusRevision.current) { setError(e instanceof Error ? e.message : String(e)); onError(e); }
++    } finally { pendingStatus.current--; setStarting(false); }
+   }
+   return <div id="firefox-local-proxy" className="card padded stack">
+     <h3>Use your own Firefox through the local proxy</h3>
+@@ -98,8 +115,10 @@
+         </div>)}
+         <div className="controls"><button disabled={steps.length >= 16} onClick={() => change([...steps, { Method: 38, Variant: 1 }])}>Add another method</button>
+           {steps.length > 1 && <button onClick={async () => {
+-            try { setCheck(await api<Check>("/experiments/chain/compatibility", "POST", { Steps: steps })); } catch (e) { onError(e); }
+-          }}>Check browser chain</button>}</div>
++            setChecking(true); setCheck(null);
++            try { setCheck(await api<Check>("/experiments/chain/compatibility", "POST", { Steps: steps })); }
++            catch (e) { onError(e); } finally { setChecking(false); }
++          }}>{checking ? "Checking browser chain…" : "Check browser chain"}</button>}</div>
+         {check && <Notice error={!check.ExecutionAvailable}>Chain: {check.Status}. {check.Reasons.join(" ")}</Notice>}
+         {steps.some(s => s.Method >= 1 && s.Method <= 5) && <>
+           <label>Exact HTTPS target for raw TCP methods<input aria-label="Manual raw target" type="url" value={target} onChange={e => setTarget(e.target.value)} placeholder="https://your-authorized-endpoint.example" /></label>
+@@ -109,13 +128,22 @@
+       </>}
+       {cleartext && <label>Exact authorized HTTP target<input aria-label="Manual HTTP target" type="url" value={target} onChange={e => setTarget(e.target.value)} placeholder="http://your-authorized-endpoint.example" /></label>}
+       {receiver && <label>Exact authorized HTTPS target for receiver methods<input aria-label="Manual receiver target" type="url" value={target} onChange={e => setTarget(e.target.value)} placeholder="https://your-authorized-endpoint.example" /></label>}
++      {packetTarget && <label>Exact authorized HTTPS target for packet methods<input aria-label="Manual packet target" type="url" value={target} onChange={e => setTarget(e.target.value)} placeholder="https://your-authorized-endpoint.example" /></label>}
+       <label className="check"><input type="checkbox" checked={authorized} onChange={e => setAuthorized(e.target.checked)} />I authorize processing my browser's test traffic with these settings.</label>
+     </fieldset>
+     {!running && !starting && missing.length > 0 && <Notice><span>To enable Start Firefox proxy:</span><ul>{missing.map(reason => <li key={reason}>{reason}</li>)}</ul></Notice>}
+     <div className="controls">
+       <button disabled={busy || running || missing.length > 0} onClick={start}>{starting ? "Starting Firefox proxy…" : "Start Firefox proxy"}</button>
+       <button disabled={stopping || (!running && !starting)} title={running || starting ? "Stop the Firefox proxy and close its connections" : "Start the Firefox proxy before stopping it"} onClick={async () => {
+-        setStopping(true); setError(""); try { setStatus(await api<Status>("/live/browser/proxy/stop", "POST")); } catch (e) { setError(e instanceof Error ? e.message : String(e)); onError(e); } finally { setStopping(false); }
++        setStopping(true); setError("");
++        const revision = ++statusRevision.current;
++        pendingStatus.current++;
++        try {
++          const value = await api<Status>("/live/browser/proxy/stop", "POST");
++          if (revision === statusRevision.current) setStatus(value);
++        } catch (e) {
++          if (revision === statusRevision.current) { setError(e instanceof Error ? e.message : String(e)); onError(e); }
++        } finally { pendingStatus.current--; setStopping(false); }
+       }}>Stop Firefox proxy</button>
+       <b role="status">Proxy: {stopping ? "STOPPING" : starting ? "STARTING" : status.State}</b>
+     </div>
+--- before/frontend/src/features/research/Method01Workspace.tsx
++++ after/frontend/src/features/research/Method01Workspace.tsx
+@@ -127,6 +127,7 @@
+   const [path, setPath] = useState("UNKNOWN");
+   const [offset, setOffset] = useState("");
+   const [comparison, setComparison] = useState<unknown>(null);
++  const comparisonRequest = useRef<AbortController | null>(null);
+   const [scenario, setScenario] = useState("C");
+   const [next, setNext] = useState(10000);
+   const [windowSize, setWindowSize] = useState(5000);
+@@ -157,8 +158,13 @@
+       controller.current?.abort();
+       analysisRequests.current.client?.abort();
+       analysisRequests.current.server?.abort();
++      comparisonRequest.current?.abort();
+     };
+   }, []);
++  useEffect(() => {
++    setComparison(null);
++    return () => comparisonRequest.current?.abort();
++  }, [fileID, serverID, clientFlow, serverFlow, path, offset]);
+   useEffect(() => {
+     if (!busy) return;
+     const timer = setInterval(() => {
+@@ -206,6 +212,7 @@
+     analysisRequests.current[side]?.abort();
+     const abort = new AbortController();
+     analysisRequests.current[side] = abort;
++    comparisonRequest.current?.abort();
+     setComparison(null);
+     if (server) {
+       setServerID(id);
+@@ -239,6 +246,25 @@
+       await inspect(f.FileID, server);
+     } catch (e) {
+       onError(e);
++    }
++  }
++  async function compare() {
++    comparisonRequest.current?.abort();
++    const abort = new AbortController();
++    comparisonRequest.current = abort;
++    setComparison(null);
++    try {
++      const value = await api("/method01/compare", "POST", {
++        ClientFileID: fileID,
++        ServerFileID: serverID,
++        ClientFlowID: clientFlow,
++        ServerFlowID: serverFlow,
++        Path: path,
++        ClockOffsetMS: offset === "" ? null : Number(offset),
++      }, abort.signal);
++      if (!abort.signal.aborted) setComparison(value);
++    } catch (e) {
++      if (!abort.signal.aborted) onError(e);
+     }
+   }
+   const fileOptions = files.map((f) => (
+@@ -809,22 +835,7 @@
+         </div>
+         <button
+           disabled={!clientFlow || !serverFlow}
+-          onClick={async () => {
+-            try {
+-              setComparison(
+-                await api("/method01/compare", "POST", {
+-                  ClientFileID: fileID,
+-                  ServerFileID: serverID,
+-                  ClientFlowID: clientFlow,
+-                  ServerFlowID: serverFlow,
+-                  Path: path,
+-                  ClockOffsetMS: offset === "" ? null : Number(offset),
+-                }),
+-              );
+-            } catch (e) {
+-              onError(e);
+-            }
+-          }}
++          onClick={compare}
+         >
+           Compare selected flows
+         </button>
+--- before/frontend/src/features/research/browserCapabilities.ts
++++ after/frontend/src/features/research/browserCapabilities.ts
+@@ -7,6 +7,7 @@
+   BrowserScheme?: string;
+   BrowserTransport?: string;
+   ManualCompatible?: boolean;
++  ManualTargetRequired?: boolean;
+   DiagnosticVariants?: number[];
+   Limitation: string;
+ };
+--- before/frontend/src/services/api.test.ts
++++ after/frontend/src/services/api.test.ts
+@@ -1,6 +1,7 @@
+ ﻿import { afterEach, describe, expect, it, vi } from "vitest";
+ 
+ afterEach(() => {
++  vi.useRealTimers();
+   vi.unstubAllGlobals();
+   vi.resetModules();
+ });
+@@ -76,8 +77,58 @@
+     const request = client.api("/packets/1", "GET", undefined, abort.signal);
+     client.setChannel("outer");
+     expect(fetcher.mock.calls[0][0]).toBe("/api/v1/packets/1?channel=inner");
+-    expect(fetcher.mock.calls[0][1].signal).toBe(abort.signal);
++    const signal = fetcher.mock.calls[0][1].signal as AbortSignal;
++    expect(signal.aborted).toBe(false);
++    abort.abort();
++    expect(signal.aborted).toBe(true);
+     resolve(new Response("{}", { status: 200 }));
+     await request;
+   });
++  it("times out stalled reads even when a component supplies its own cancellation signal", async () => {
++    vi.useFakeTimers();
++    const fetcher = vi.fn((_target: string, options: RequestInit) =>
++      new Promise<Response>((_resolve, reject) => {
++        options.signal?.addEventListener("abort", () => reject(options.signal?.reason));
++      }),
++    );
++    vi.stubGlobal("fetch", fetcher);
++    const { api, BackendUnavailableError } = await import("./api");
++    const caller = new AbortController();
++    const outcome = api("/flows", "GET", undefined, caller.signal).catch(error => error);
++    await vi.advanceTimersByTimeAsync(8000);
++    expect(await outcome).toBeInstanceOf(BackendUnavailableError);
++    expect((await outcome).message).toContain("did not respond in time");
++    expect(caller.signal.aborted).toBe(false);
++    expect(vi.getTimerCount()).toBe(0);
++  });
++  it("preserves deliberate component cancellation without reporting a backend outage", async () => {
++    const fetcher = vi.fn((_target: string, options: RequestInit) =>
++      new Promise<Response>((_resolve, reject) => {
++        options.signal?.addEventListener("abort", () => reject(options.signal?.reason));
++      }),
++    );
++    vi.stubGlobal("fetch", fetcher);
++    const { api, isConnectionError } = await import("./api");
++    const caller = new AbortController();
++    const outcome = api("/packets", "GET", undefined, caller.signal).catch(error => error);
++    const reason = new Error("Component changed");
++    caller.abort(reason);
++    expect(await outcome).toBe(reason);
++    expect(isConnectionError(await outcome)).toBe(false);
++  });
++  it("keeps the deadline active while reading the response body", async () => {
++    vi.useFakeTimers();
++    vi.stubGlobal("fetch", vi.fn(async (_target: string, options: RequestInit) => ({
++      ok: true,
++      status: 200,
++      json: () => new Promise((_resolve, reject) => {
++        options.signal?.addEventListener("abort", () => reject(options.signal?.reason));
++      }),
++    })));
++    const { api, BackendUnavailableError } = await import("./api");
++    const outcome = api("/flows").catch(error => error);
++    await vi.advanceTimersByTimeAsync(8000);
++    expect(await outcome).toBeInstanceOf(BackendUnavailableError);
++    expect(vi.getTimerCount()).toBe(0);
++  });
+ });
+--- before/frontend/src/services/api.ts
++++ after/frontend/src/services/api.ts
+@@ -9,21 +9,26 @@
+   return error instanceof BackendUnavailableError;
+ }
+ 
+-async function localFetch(target: string, options: RequestInit = {}): Promise<Response> {
+-  const controller = options.signal ? null : new AbortController();
++async function localFetch<T>(target: string, options: RequestInit, read: (response: Response) => Promise<T>): Promise<T> {
++  const controller = new AbortController();
++  const cancel = () => controller.abort(options.signal?.reason);
++  if (options.signal?.aborted) cancel();
++  else options.signal?.addEventListener("abort", cancel, { once: true });
+   const timeout = options.method && options.method !== "GET"
+     ? /\/(cancel|stop)(?:\?|$)/.test(target) ? 20000 : 330000
+     : 8000;
+-  const timer = controller ? setTimeout(() => controller.abort(), timeout) : null;
++  const timer = setTimeout(() => controller.abort(), timeout);
+   try {
+-    return await fetch(target, { ...options, signal: options.signal || controller?.signal });
++    return await read(await fetch(target, { ...options, signal: controller.signal }));
+   } catch (error) {
+     if (options.signal?.aborted) throw error;
+-    throw new BackendUnavailableError(controller?.signal.aborted
++    if (!controller.signal.aborted && !(error instanceof TypeError)) throw error;
++    throw new BackendUnavailableError(controller.signal.aborted
+       ? "The MedoDPI backend did not respond in time. Check its terminal and try again."
+       : backendUnavailableMessage);
+   } finally {
+-    if (timer !== null) clearTimeout(timer);
++    clearTimeout(timer);
++    options.signal?.removeEventListener("abort", cancel);
+   }
+ }
+ export const setChannel = (v: string) => {
+@@ -47,9 +52,10 @@
+   return booting;
+ }
+ async function startSession() {
+-  const r = await localFetch("/api/v1/session", { credentials: "same-origin" });
+-  if (!r.ok) throw Error("Local session could not start");
+-  token = (await r.json()).Token;
++  token = await localFetch("/api/v1/session", { credentials: "same-origin" }, async r => {
++    if (!r.ok) throw Error("Local session could not start");
++    return (await r.json()).Token;
++  });
+ }
+ export async function api<T = any>(
+   path: string,
+@@ -58,7 +64,7 @@
+   signal?: AbortSignal,
+ ): Promise<T> {
+   const target = path.startsWith("/api/v1/") ? path : url(path);
+-  const request = () =>
++  const request = (recover: boolean): Promise<T> =>
+     localFetch(target, {
+       signal,
+       method,
+@@ -68,36 +74,38 @@
+         ...(data !== undefined ? { "Content-Type": "application/json" } : {}),
+       },
+       body: data === undefined ? undefined : JSON.stringify(data),
++    }, async r => {
++      if (r.status === 401 && recover && method === "GET") {
++        await bootstrap();
++        return request(false);
++      }
++      if (!r.ok) {
++        let message = r.statusText;
++        try {
++          message = (await r.json()).error.message;
++        } catch {}
++        throw Error(message);
++      }
++      return r.json();
+     });
+-  let r = await request();
+-  if (r.status === 401 && method === "GET") {
+-    await bootstrap();
+-    r = await request();
+-  }
+-  if (!r.ok) {
+-    let message = r.statusText;
+-    try {
+-      message = (await r.json()).error.message;
+-    } catch {}
+-    throw Error(message);
+-  }
+-  return r.json();
++  return request(true);
+ }
+ export async function upload(file: File): Promise<Stats> {
+-  const r = await localFetch(
++  return localFetch(
+     url("/files/open?name=" + encodeURIComponent(file.name)),
+     {
+       method: "POST",
+       headers: { "X-Medo-Token": token },
+       body: file,
+       credentials: "same-origin",
++    }, async r => {
++      if (!r.ok) {
++        const v = await r.json();
++        throw Error(v.error?.message || "Upload failed");
++      }
++      return r.json();
+     },
+   );
+-  if (!r.ok) {
+-    const v = await r.json();
+-    throw Error(v.error?.message || "Upload failed");
+-  }
+-  return r.json();
+ }
+ export function saveJSON(name: string, v: unknown) {
+   const a = document.createElement("a");
+@@ -110,15 +118,16 @@
+ }
+ 
+ export async function uploadKeyLog(file: File) {
+-  const r = await localFetch(url("/tls/keylog"), {
++  return localFetch(url("/tls/keylog"), {
+     method: "POST",
+     credentials: "same-origin",
+     headers: { "X-Medo-Token": token, "X-Medo-Confirm": "true" },
+     body: file,
++  }, async r => {
++    if (!r.ok) {
++      const e = await r.json();
++      throw Error(e.error?.message || "Key-log import failed");
++    }
++    return r.json();
+   });
+-  if (!r.ok) {
+-    const e = await r.json();
+-    throw Error(e.error?.message || "Key-log import failed");
+-  }
+-  return r.json();
+ }
+--- before/internal/capture/pcap_truncation_regression_test.go
++++ after/internal/capture/pcap_truncation_regression_test.go
+@@ -0,0 +1,46 @@
++package capture_test
++
++import (
++	"bytes"
++	"errors"
++	"io"
++	"medodpi/internal/capture"
++	"os"
++	"path/filepath"
++	"testing"
++
++	"github.com/google/gopacket"
++	"github.com/google/gopacket/layers"
++	"github.com/google/gopacket/pcapgo"
++)
++
++func TestPCAPMissingPacketBodyIsTruncation(t *testing.T) {
++	var data bytes.Buffer
++	writer := pcapgo.NewWriter(&data)
++	if err := writer.WriteFileHeader(65535, layers.LinkTypeEthernet); err != nil {
++		t.Fatal(err)
++	}
++	if err := writer.WritePacket(gopacket.CaptureInfo{CaptureLength: 4, Length: 4}, []byte{1, 2, 3, 4}); err != nil {
++		t.Fatal(err)
++	}
++	truncated := data.Bytes()[:data.Len()-4]
++	reader, err := capture.NewReader(bytes.NewReader(truncated))
++	if err != nil {
++		t.Fatal(err)
++	}
++	if _, _, _, err := reader.Read(); !errors.Is(err, io.ErrUnexpectedEOF) {
++		t.Fatalf("missing packet data reported as %v", err)
++	}
++	m, _ := auditCapture(t)
++	previous := m.Status()
++	path := filepath.Join(t.TempDir(), "missing-packet-body.pcap")
++	if err := os.WriteFile(path, truncated, 0600); err != nil {
++		t.Fatal(err)
++	}
++	if err := m.Import(path, "truncated.pcap"); !errors.Is(err, io.ErrUnexpectedEOF) {
++		t.Fatalf("truncated import accepted: %v", err)
++	}
++	if status := m.Status(); status.FileID != previous.FileID || status.Packets != previous.Packets {
++		t.Fatalf("truncated import replaced previous capture: %+v", status)
++	}
++}
+--- before/internal/capture/pcapng_options_regression_test.go
++++ after/internal/capture/pcapng_options_regression_test.go
+@@ -0,0 +1,109 @@
++package capture_test
++
++import (
++	"bytes"
++	"encoding/binary"
++	"io"
++	"medodpi/internal/capture"
++	"os"
++	"path/filepath"
++	"testing"
++)
++
++func ngBlock(kind uint32, body []byte) []byte {
++	size := 12 + (len(body)+3)&^3
++	out := make([]byte, size)
++	binary.LittleEndian.PutUint32(out, kind)
++	binary.LittleEndian.PutUint32(out[4:], uint32(size))
++	copy(out[8:], body)
++	binary.LittleEndian.PutUint32(out[size-4:], uint32(size))
++	return out
++}
++
++func ngOption(code uint16, value []byte) []byte {
++	out := make([]byte, 4+(len(value)+3)&^3)
++	binary.LittleEndian.PutUint16(out, code)
++	binary.LittleEndian.PutUint16(out[2:], uint16(len(value)))
++	copy(out[4:], value)
++	return out
++}
++
++func ngWithInterfaceOptions(options []byte) []byte {
++	section := simplePacketSection(binary.LittleEndian, 65535, 0, 0)[:28]
++	iface := make([]byte, 8)
++	binary.LittleEndian.PutUint16(iface, 1)
++	binary.LittleEndian.PutUint32(iface[4:], 65535)
++	return append(section, ngBlock(1, append(iface, options...))...)
++}
++
++func TestMalformedPCAPNGOptionsReturnErrors(t *testing.T) {
++	for _, tc := range []struct {
++		name string
++		data []byte
++	}{
++		{"short timestamp offset", ngWithInterfaceOptions(ngOption(14, []byte{1}))},
++		{"empty timestamp resolution", ngWithInterfaceOptions(ngOption(9, nil))},
++		{"binary timestamp overflow", ngWithInterfaceOptions(ngOption(9, []byte{0xc0}))},
++		{"decimal timestamp overflow", ngWithInterfaceOptions(ngOption(9, []byte{64}))},
++		{"empty capture filter", ngWithInterfaceOptions(ngOption(11, nil))},
++		{"option extends beyond block", ngWithInterfaceOptions([]byte{2, 0, 255, 255})},
++		{"short statistics counter", append(ngWithInterfaceOptions(nil), ngBlock(5, append(make([]byte, 12), ngOption(4, []byte{1})...))...)},
++		{"packet body missing after header", append(ngWithInterfaceOptions(nil), ngBlock(6, make([]byte, 20))[:8]...)},
++		{"section magic missing after header", append(ngWithInterfaceOptions(nil), ngWithInterfaceOptions(nil)[:8]...)},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			path := filepath.Join(t.TempDir(), "malformed.pcapng")
++			if err := os.WriteFile(path, tc.data, 0600); err != nil {
++				t.Fatal(err)
++			}
++			if err := capture.ValidateFile(path); err == nil {
++				t.Error("malformed metadata passed preflight")
++			}
++			// Also check direct streaming callers, which do not run file preflight.
++			r, err := capture.NewReader(bytes.NewReader(tc.data))
++			if err == nil {
++				_, _, _, err = r.Read()
++			}
++			if err == nil || err == io.EOF {
++				t.Errorf("malformed streaming metadata was accepted: %v", err)
++			}
++		})
++	}
++}
++
++func TestStreamingPCAPNGBoundsPacketLengthBeforeAllocation(t *testing.T) {
++	body := make([]byte, 20)
++	binary.LittleEndian.PutUint32(body[12:], 1<<30)
++	binary.LittleEndian.PutUint32(body[16:], 1<<30)
++	r, err := capture.NewReader(bytes.NewReader(append(ngWithInterfaceOptions(nil), ngBlock(6, body)...)))
++	if err == nil {
++		_, _, _, err = r.Read()
++	}
++	if err == nil || err == io.EOF {
++		t.Fatalf("impossible packet length did not fail: %v", err)
++	}
++}
++
++func FuzzCaptureReader(f *testing.F) {
++	f.Add(simplePacketSection(binary.LittleEndian, 65535, 4, 4))
++	f.Add(simplePacketSection(binary.BigEndian, 61, 1514, 61))
++	f.Add(ngWithInterfaceOptions(ngOption(9, []byte{0xc0})))
++	f.Add(ngWithInterfaceOptions(ngOption(14, []byte{1})))
++	f.Fuzz(func(t *testing.T, data []byte) {
++		if len(data) > 65536 {
++			t.Skip()
++		}
++		reader, err := capture.NewReader(bytes.NewReader(data))
++		if err != nil {
++			return
++		}
++		// Each record needs a header, so this also catches decoder loops that
++		// accidentally return packets without consuming the input.
++		for i := 0; i <= len(data); i++ {
++			if _, _, _, err := reader.Read(); err != nil {
++				return
++			}
++		}
++		t.Fatal("capture reader made no forward progress")
++	})
++}
+--- before/internal/capture/pcapng_validate.go
++++ after/internal/capture/pcapng_validate.go
+@@ -0,0 +1,180 @@
++package capture
++
++import (
++	"encoding/binary"
++	"fmt"
++	"io"
++)
++
++// Validate each bounded block before pcapgo sees it. Its decoder trusts option
++// lengths and timestamp divisors, including on streaming paths without preflight.
++type validatedNGReader struct {
++	in       io.Reader
++	order    binary.ByteOrder
++	snaplens []uint32
++	pending  []byte
++}
++
++func (r *validatedNGReader) Read(out []byte) (int, error) {
++	if len(out) == 0 {
++		return 0, nil
++	}
++	if len(r.pending) == 0 {
++		block, err := r.readBlock()
++		if err != nil {
++			return 0, err
++		}
++		r.pending = block
++	}
++	n := copy(out, r.pending)
++	r.pending = r.pending[n:]
++	return n, nil
++}
++
++func (r *validatedNGReader) readBlock() ([]byte, error) {
++	var header [12]byte
++	if _, err := io.ReadFull(r.in, header[:8]); err != nil {
++		return nil, err
++	}
++	section := binary.LittleEndian.Uint32(header[:4]) == 0x0a0d0d0a
++	used := 8
++	if section {
++		if _, err := io.ReadFull(r.in, header[8:]); err != nil {
++			if err == io.EOF {
++				err = io.ErrUnexpectedEOF
++			}
++			return nil, err
++		}
++		used = 12
++		switch binary.LittleEndian.Uint32(header[8:]) {
++		case 0x1a2b3c4d:
++			r.order = binary.LittleEndian
++		case 0x4d3c2b1a:
++			r.order = binary.BigEndian
++		default:
++			return nil, fmt.Errorf("invalid PCAPNG byte-order magic")
++		}
++	} else if r.order == nil {
++		return nil, fmt.Errorf("PCAPNG must begin with a section header")
++	}
++	size := r.order.Uint32(header[4:8])
++	if size < 12 || size%4 != 0 || size > 16*1024*1024 {
++		return nil, fmt.Errorf("invalid or excessive PCAPNG block length")
++	}
++	block := make([]byte, int(size))
++	copy(block, header[:used])
++	if _, err := io.ReadFull(r.in, block[used:]); err != nil {
++		if err == io.EOF {
++			err = io.ErrUnexpectedEOF
++		}
++		return nil, err
++	}
++	if r.order.Uint32(block[len(block)-4:]) != size {
++		return nil, fmt.Errorf("mismatched PCAPNG block trailer")
++	}
++	if err := r.validateBlock(block); err != nil {
++		return nil, err
++	}
++	return block, nil
++}
++
++func (r *validatedNGReader) validateBlock(block []byte) error {
++	kind := r.order.Uint32(block[:4])
++	options := -1
++	switch kind {
++	case 0x0a0d0d0a:
++		if len(block) < 28 {
++			return fmt.Errorf("truncated PCAPNG section header")
++		}
++		r.snaplens = nil
++		options = 24
++	case 1:
++		if len(block) < 20 {
++			return fmt.Errorf("truncated PCAPNG interface block")
++		}
++		snaplen := r.order.Uint32(block[12:16])
++		if snaplen > 1024*1024 {
++			return fmt.Errorf("interface snapshot length exceeds 1 MiB")
++		}
++		r.snaplens = append(r.snaplens, snaplen)
++		options = 16
++	case 2, 6:
++		if len(block) < 32 {
++			return fmt.Errorf("truncated PCAPNG packet block")
++		}
++		iface := r.order.Uint32(block[8:12])
++		if kind == 2 {
++			iface = uint32(r.order.Uint16(block[8:10]))
++		}
++		captured, original := r.order.Uint32(block[20:24]), r.order.Uint32(block[24:28])
++		if uint64(iface) >= uint64(len(r.snaplens)) || captured > 1024*1024 || captured > original || uint64((captured+3)&^3) > uint64(len(block)-32) {
++			return fmt.Errorf("invalid PCAPNG packet length or interface")
++		}
++		options = 28 + int((captured+3)&^3)
++	case 3:
++		if len(block) < 16 || len(r.snaplens) == 0 {
++			return fmt.Errorf("invalid PCAPNG simple packet block")
++		}
++		captured := r.order.Uint32(block[8:12])
++		if r.snaplens[0] != 0 {
++			captured = min(captured, r.snaplens[0])
++		}
++		if captured > 1024*1024 || uint64((captured+3)&^3) != uint64(len(block)-16) {
++			return fmt.Errorf("invalid simple packet block length")
++		}
++	case 5:
++		if len(block) < 24 || uint64(r.order.Uint32(block[8:12])) >= uint64(len(r.snaplens)) {
++			return fmt.Errorf("invalid PCAPNG interface statistics block")
++		}
++		options = 20
++	}
++	if options >= 0 {
++		return validateNGOptions(r.order, kind, block[options:len(block)-4])
++	}
++	return nil
++}
++
++func validateNGOptions(order binary.ByteOrder, kind uint32, options []byte) error {
++	for len(options) > 0 {
++		if len(options) < 4 {
++			return fmt.Errorf("truncated PCAPNG option header")
++		}
++		code, size := order.Uint16(options[:2]), int(order.Uint16(options[2:4]))
++		options = options[4:]
++		if code == 0 {
++			if size != 0 {
++				return fmt.Errorf("PCAPNG end-of-options must have zero length")
++			}
++			return nil
++		}
++		padded := (size + 3) &^ 3
++		if padded > len(options) {
++			return fmt.Errorf("PCAPNG option extends beyond its block")
++		}
++		if kind == 1 {
++			switch code {
++			case 9:
++				if size != 1 {
++					return fmt.Errorf("invalid PCAPNG timestamp resolution length")
++				}
++				exponent := options[0] & 0x7f
++				if options[0]&0x80 != 0 && exponent > 63 || options[0]&0x80 == 0 && exponent > 19 {
++					return fmt.Errorf("PCAPNG timestamp resolution exceeds decoder precision")
++				}
++			case 11:
++				if size < 1 {
++					return fmt.Errorf("PCAPNG capture filter is missing its type")
++				}
++			case 14:
++				if size != 8 {
++					return fmt.Errorf("invalid PCAPNG timestamp offset length")
++				}
++			}
++		}
++		if kind == 5 && code >= 2 && code <= 8 && size != 8 {
++			return fmt.Errorf("invalid PCAPNG interface statistics option length")
++		}
++		options = options[padded:]
++	}
++	return nil
++}
+--- before/internal/capture/reader.go
++++ after/internal/capture/reader.go
+@@ -22,7 +22,7 @@
+ 	}
+ 	out := &Reader{}
+ 	if bytes.Equal(h, []byte{0x0a, 0x0d, 0x0d, 0x0a}) {
+-		out.ng, e = pcapgo.NewNgReader(b, pcapgo.NgReaderOptions{WantMixedLinkType: true})
++		out.ng, e = pcapgo.NewNgReader(&validatedNGReader{in: b}, pcapgo.NgReaderOptions{WantMixedLinkType: true})
+ 	} else {
+ 		out.pcap, e = pcapgo.NewReader(b)
+ 	}
+@@ -34,6 +34,11 @@
+ func (r *Reader) Read() ([]byte, gopacket.CaptureInfo, layers.LinkType, error) {
+ 	if r.pcap != nil {
+ 		b, c, e := r.pcap.ReadPacketData()
++		// EOF after a complete record header with promised packet bytes is a
++		// truncated record, not a clean end of the capture.
++		if e == io.EOF && c.CaptureLength > 0 {
++			e = io.ErrUnexpectedEOF
++		}
+ 		return b, c, r.pcap.LinkType(), e
+ 	}
+ 	b, c, e := r.ng.ReadPacketData()
+--- before/internal/capture/validate.go
++++ after/internal/capture/validate.go
+@@ -3,108 +3,42 @@
+ import (
+ 	"context"
+ 	"encoding/binary"
+-	"fmt"
+ 	"io"
+ 	"os"
+ )
+ 
+-// Preflight PCAPNG block lengths before the upstream decoder allocates buffers.
++// Preflight PCAPNG blocks and metadata before the upstream decoder allocates
++// packet buffers or derives timestamp divisors from interface options.
+ func ValidateFile(path string) error { return ValidateFileContext(context.Background(), path) }
+ func ValidateFileContext(ctx context.Context, path string) error {
+-	f, e := os.Open(path)
+-	if e != nil {
+-		return e
++	if err := ctx.Err(); err != nil {
++		return err
++	}
++	f, err := os.Open(path)
++	if err != nil {
++		return err
+ 	}
+ 	defer f.Close()
+-	info, e := f.Stat()
+-	if e != nil {
+-		return e
++	var header [12]byte
++	if _, err := io.ReadFull(f, header[:]); err != nil {
++		return err
+ 	}
+-	header := make([]byte, 12)
+-	if _, e = io.ReadFull(f, header); e != nil {
+-		return e
+-	}
+-	if binary.LittleEndian.Uint32(header) != 0x0a0d0d0a {
++	if binary.LittleEndian.Uint32(header[:4]) != 0x0a0d0d0a {
+ 		return nil
+ 	}
+-	var order binary.ByteOrder = binary.LittleEndian
+-	var offset int64
+-	var firstSnaplen uint32
+-	haveInterface := false
+-	for offset < info.Size() {
+-		if e := ctx.Err(); e != nil {
+-			return e
++	if _, err := f.Seek(0, io.SeekStart); err != nil {
++		return err
++	}
++	r := validatedNGReader{in: f}
++	for {
++		if err := ctx.Err(); err != nil {
++			return err
+ 		}
+-		if _, e = f.ReadAt(header, offset); e != nil {
+-			return e
++		if _, err := r.readBlock(); err != nil {
++			if err == io.EOF {
++				return nil
++			}
++			return err
+ 		}
+-		if binary.LittleEndian.Uint32(header) == 0x0a0d0d0a {
+-			firstSnaplen, haveInterface = 0, false
+-			switch binary.LittleEndian.Uint32(header[8:12]) {
+-			case 0x1a2b3c4d:
+-				order = binary.LittleEndian
+-			case 0x4d3c2b1a:
+-				order = binary.BigEndian
+-			default:
+-				return fmt.Errorf("invalid PCAPNG byte-order magic")
+-			}
+-		}
+-		size := int64(order.Uint32(header[4:8]))
+-		if size < 12 || size%4 != 0 || size > 16*1024*1024 || size > info.Size()-offset {
+-			return fmt.Errorf("invalid or excessive PCAPNG block length")
+-		}
+-		kind := order.Uint32(header[:4])
+-		if kind == 1 {
+-			if size < 20 {
+-				return fmt.Errorf("truncated interface block")
+-			}
+-			var snap [4]byte
+-			if _, e = f.ReadAt(snap[:], offset+12); e != nil {
+-				return e
+-			}
+-			if order.Uint32(snap[:]) > 1024*1024 {
+-				return fmt.Errorf("interface snapshot length exceeds 1 MiB")
+-			}
+-			if !haveInterface {
+-				firstSnaplen, haveInterface = order.Uint32(snap[:]), true
+-			}
+-		}
+-		if kind == 3 {
+-			if size < 16 {
+-				return fmt.Errorf("truncated simple packet block")
+-			}
+-			original := int64(order.Uint32(header[8:12]))
+-			// Simple packets use interface zero. The decoder allocates the lesser
+-			// of the original length and that interface's nonzero snapshot length.
+-			captured := original
+-			if firstSnaplen != 0 {
+-				captured = min(captured, int64(firstSnaplen))
+-			}
+-			if !haveInterface || captured > 1024*1024 || (captured+3)&^3 != size-16 {
+-				return fmt.Errorf("invalid simple packet block length")
+-			}
+-		}
+-		if kind == 6 || kind == 2 {
+-			if size < 32 {
+-				return fmt.Errorf("truncated packet block")
+-			}
+-			sizes := make([]byte, 8)
+-			if _, e = f.ReadAt(sizes, offset+20); e != nil {
+-				return e
+-			}
+-			captured, original := int64(order.Uint32(sizes)), int64(order.Uint32(sizes[4:]))
+-			if captured > 1024*1024 || captured > original || captured > size-32 {
+-				return fmt.Errorf("invalid PCAPNG packet length")
+-			}
+-		}
+-		tail := make([]byte, 4)
+-		if _, e = f.ReadAt(tail, offset+size-4); e != nil {
+-			return e
+-		}
+-		if int64(order.Uint32(tail)) != size {
+-			return fmt.Errorf("mismatched PCAPNG block trailer")
+-		}
+-		offset += size
+ 	}
+-	return nil
+ }
+--- before/internal/experiment/advanced_fixtures.go
++++ after/internal/experiment/advanced_fixtures.go
+@@ -141,9 +141,14 @@
+ 			if reader.LinkType() != layers.LinkTypeEthernet {
+ 				return a, fmt.Errorf("Ethernet PCAP required")
+ 			}
++			// A tiny imported file can advertise an enormous packet allocation.
++			reader.SetSnaplen(1 << 20)
+ 			a.CandidateFrames = nil
+ 			for {
+ 				raw, ci, err := reader.ReadPacketData()
++				if err == io.EOF && ci.CaptureLength > 0 {
++					err = io.ErrUnexpectedEOF
++				}
+ 				if err == io.EOF {
+ 					break
+ 				}
+--- before/internal/experiment/packet.go
++++ after/internal/experiment/packet.go
+@@ -17,10 +17,33 @@
+ 		}
+ 		optionBytes := 0
+ 		for _, option := range s.Options {
+-			optionBytes += max(int(option.OptionLength), 1)
++			if option.OptionType == layers.TCPOptionKindEndList || option.OptionType == layers.TCPOptionKindNop {
++				optionBytes++
++			} else {
++				// FixLengths serializes from OptionData, regardless of the caller's
++				// OptionLength. Bound the bytes which will actually enter the header.
++				optionBytes += 2 + len(option.OptionData)
++			}
+ 		}
+ 		if optionBytes > 40 {
+ 			return nil, fmt.Errorf("TCP options exceed 40 bytes")
++		}
++		ipOptionBytes := 0
++		for _, option := range s.IPOptions {
++			if option.OptionType == 0 || option.OptionType == 1 {
++				ipOptionBytes++
++			} else {
++				if option.OptionLength < 2 || len(option.OptionData) > int(option.OptionLength)-2 {
++					return nil, fmt.Errorf("invalid IPv4 option length")
++				}
++				ipOptionBytes += int(option.OptionLength)
++			}
++		}
++		if ipOptionBytes > 40 {
++			return nil, fmt.Errorf("IPv4 options exceed 40 bytes")
++		}
++		if s.IPv6 && (len(s.IPOptions) > 0 || s.BadIPChecksum) {
++			return nil, fmt.Errorf("IPv4 options and header checksum do not apply to IPv6")
+ 		}
+ 		src, dst := net.IPv4(10, 10, 1, 2), net.IPv4(10, 10, 2, 2)
+ 		sport, dport := uint16(40000), uint16(8080)
+@@ -54,8 +77,12 @@
+ 		if len(raw)-14 > 65535 {
+ 			return nil, fmt.Errorf("fixture exceeds IPv4 total length")
+ 		}
+-		if s.BadChecksum && len(raw) > 50 {
+-			raw[50] ^= 1
++		if s.BadChecksum {
++			checksumAt := 14 + int(ip.IHL)*4 + 16
++			if s.IPv6 {
++				checksumAt = 14 + 40 + 16
++			}
++			raw[checksumAt] ^= 1
+ 		}
+ 		if s.BadIPChecksum && len(raw) > 24 {
+ 			raw[24] ^= 1
+--- before/internal/experiment/packet_bounds_regression_test.go
++++ after/internal/experiment/packet_bounds_regression_test.go
+@@ -0,0 +1,55 @@
++package experiment
++
++import (
++	"testing"
++
++	"github.com/google/gopacket/layers"
++	"medodpi/internal/packet"
++)
++
++func TestEncodeRejectsOptionsExceedingActualHeaderBounds(t *testing.T) {
++	for name, spec := range map[string]Spec{
++		"tcp-undeclared-data": {Options: []layers.TCPOption{{OptionType: 30, OptionData: make([]byte, 39)}}},
++		"tcp-forged-length":   {Options: []layers.TCPOption{{OptionType: 30, OptionLength: 2, OptionData: make([]byte, 39)}}},
++		"ipv4-overflow":       {IPOptions: []layers.IPv4Option{{OptionType: 30, OptionLength: 42, OptionData: make([]byte, 40)}}},
++		"ipv4-short-length":   {IPOptions: []layers.IPv4Option{{OptionType: 30, OptionLength: 1}}},
++		"ipv4-padded-length":  {IPOptions: make([]layers.IPv4Option, 41)},
++	} {
++		t.Run(name, func(t *testing.T) {
++			if _, err := Encode([]Spec{spec}); err == nil {
++				t.Fatal("out-of-bounds packet header was encoded")
++			}
++		})
++	}
++}
++
++func TestEncodeBadChecksumChangesOnlyChecksumBytes(t *testing.T) {
++	for name, spec := range map[string]Spec{
++		"ipv4":         {TTL: 64, Flags: "PA", Seq: 1001, Ack: 5001},
++		"ipv4-options": {TTL: 64, Flags: "PA", Seq: 1001, Ack: 5001, IPOptions: []layers.IPv4Option{{OptionType: 1}, {OptionType: 1}, {OptionType: 1}, {OptionType: 1}}},
++		"ipv6":         {IPv6: true, TTL: 64, Flags: "PA", Seq: 1001, Ack: 5001},
++	} {
++		t.Run(name, func(t *testing.T) {
++			valid, err := Encode([]Spec{spec})
++			if err != nil {
++				t.Fatal(err)
++			}
++			spec.BadChecksum = true
++			invalid, err := Encode([]Spec{spec})
++			if err != nil {
++				t.Fatal(err)
++			}
++			p := packet.Decode(valid[0].Bytes, valid[0].Info, layers.LinkTypeEthernet, 1)
++			q := packet.Decode(invalid[0].Bytes, invalid[0].Info, layers.LinkTypeEthernet, 1)
++			if p.Checksum != "valid" || q.Checksum != "invalid or TX offload artifact" {
++				t.Fatalf("checksum injection did not target TCP: valid=%s invalid=%s", p.Checksum, q.Checksum)
++			}
++			checksumAt := 14 + p.IPHeaderLength + 16
++			for i := range valid[0].Bytes {
++				if i != checksumAt && valid[0].Bytes[i] != invalid[0].Bytes[i] {
++					t.Fatalf("TCP checksum injection changed unrelated byte %d", i)
++				}
++			}
++		})
++	}
++}
+--- before/internal/experiment/pcap_bounds_regression_test.go
++++ after/internal/experiment/pcap_bounds_regression_test.go
+@@ -0,0 +1,30 @@
++package experiment
++
++import (
++	"bytes"
++	"encoding/base64"
++	"encoding/binary"
++	"testing"
++
++	"github.com/google/gopacket/layers"
++	"github.com/google/gopacket/pcapgo"
++)
++
++func TestImportedExperimentPCAPRejectsOversizedAndTruncatedRecords(t *testing.T) {
++	for name, captured := range map[string]uint32{"truncated": 16, "oversized": 1<<20 + 1} {
++		t.Run(name, func(t *testing.T) {
++			var input bytes.Buffer
++			if err := pcapgo.NewWriter(&input).WriteFileHeader(^uint32(0), layers.LinkTypeEthernet); err != nil {
++				t.Fatal(err)
++			}
++			var record [16]byte
++			binary.LittleEndian.PutUint32(record[8:12], captured)
++			binary.LittleEndian.PutUint32(record[12:16], captured)
++			input.Write(record[:])
++			c := defaults(Config{Method: 48, InputBase64: base64.StdEncoding.EncodeToString(input.Bytes())})
++			if _, err := makeAdvancedArtifacts(c); err == nil {
++				t.Fatal("imported capture with an incomplete record was accepted")
++			}
++		})
++	}
++}
+--- before/internal/protocol/httpengine/h2.go
++++ after/internal/protocol/httpengine/h2.go
+@@ -174,7 +174,12 @@
+ 					problem = "decoded HTTP/2 header list exceeds bound"
+ 					break
+ 				}
+-				if err = validateH2Headers(fields, streamHeaders[stream]); err != nil {
++				trailers := streamHeaders[stream]
++				if pendingKind == "HEADERS" && trailers && !pendingEndStream {
++					problem = "HTTP/2 trailers require END_STREAM"
++					break
++				}
++				if err = validateH2Headers(fields, trailers); err != nil {
+ 					problem = err.Error()
+ 					break
+ 				}
+--- before/internal/protocol/httpengine/h2_state_regression_test.go
++++ after/internal/protocol/httpengine/h2_state_regression_test.go
+@@ -1,6 +1,37 @@
+ package httpengine
+ 
+-import "testing"
++import (
++	"bytes"
++	"testing"
++
++	"golang.org/x/net/http2/hpack"
++)
++
++func TestH2TrailersRequireEndStream(t *testing.T) {
++	request, err := Case(27, 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	headerOffset := len(h2Preface) + 9
++	request[headerOffset+4] &^= 1 // Keep the request body direction open.
++	var block bytes.Buffer
++	encoder := hpack.NewEncoder(&block)
++	if err = encoder.WriteField(hpack.HeaderField{Name: "x-checksum", Value: "done"}); err != nil {
++		t.Fatal(err)
++	}
++	for _, flags := range []byte{4, 5} {
++		input := append([]byte(nil), request...)
++		input = append(input, 0, 0, byte(block.Len()), 1, flags, 0, 0, 0, 1)
++		input = append(input, block.Bytes()...)
++		r := Analyze(input, "strict")
++		if flags&1 == 0 && (r.Complete || len(r.Errors) == 0) {
++			t.Fatalf("trailers without END_STREAM were accepted: %+v", r)
++		}
++		if flags&1 != 0 && !r.Complete {
++			t.Fatalf("valid terminal trailers rejected: %v", r.Errors)
++		}
++	}
++}
+ 
+ func TestH2RejectsDATAOutsideOpenDirectionalStream(t *testing.T) {
+ 	request, err := Case(27, 0)
+--- before/internal/protocol/networkengine/network.go
++++ after/internal/protocol/networkengine/network.go
+@@ -114,7 +114,7 @@
+ 			next = h.Next
+ 			pos += size
+ 			// Non-initial fragment data is opaque; its first byte is not an EH.
+-			if d.Fragment && !h.Atomic {
++			if d.Fragment && (d.Offset != 0 || d.More) {
+ 				break
+ 			}
+ 		}
+@@ -335,6 +335,8 @@
+ 		r.Error(0, "Ethernet PCAP required")
+ 		return r
+ 	}
++	// The file header is untrusted; bound allocation before ReadPacketData.
++	reader.SetSnaplen(1 << 20)
+ 	packets := []Datagram{}
+ 	udps := []UDP{}
+ 	groups := map[string][]Fragment{}
+@@ -342,6 +344,9 @@
+ 	invalid := false
+ 	for count := 0; ; count++ {
+ 		raw, ci, err := reader.ReadPacketData()
++		if err == io.EOF && ci.CaptureLength > 0 {
++			err = io.ErrUnexpectedEOF
++		}
+ 		if err == io.EOF {
+ 			break
+ 		}
+@@ -377,7 +382,9 @@
+ 				r.Error(14, e)
+ 			}
+ 		}
+-		if d.Fragment && protocol == "IP" {
++		// RFC 6946: atomic IPv6 fragments are complete independent datagrams.
++		// Their identification must not associate them with a reassembly queue.
++		if d.Fragment && (d.Offset != 0 || d.More) && protocol == "IP" {
+ 			key := fmt.Sprintf("%d/%s/%s/%d/%d", d.Version, d.Source, d.Destination, d.Protocol, d.ID)
+ 			if len(groups) >= 256 && groups[key] == nil {
+ 				r.Error(0, "fragment group bound exceeded")
+--- before/internal/protocol/networkengine/network_test.go
++++ after/internal/protocol/networkengine/network_test.go
+@@ -1,9 +1,84 @@
+ package networkengine
+ 
+ import (
++	"bytes"
++	"encoding/binary"
+ 	"testing"
+ 	"time"
++
++	"github.com/google/gopacket"
++	"github.com/google/gopacket/layers"
++	"github.com/google/gopacket/pcapgo"
+ )
++
++func ipv6AtomicFragment(next byte, payload []byte) []byte {
++	raw := make([]byte, 48, 48+len(payload))
++	raw[0], raw[6], raw[7] = 0x60, 44, 64
++	binary.BigEndian.PutUint16(raw[4:6], uint16(8+len(payload)))
++	raw[23], raw[39] = 1, 2
++	raw[40] = next
++	binary.BigEndian.PutUint32(raw[44:48], 1234)
++	return append(raw, payload...)
++}
++
++func TestIPv6AtomicFragmentContinuesExtensionChain(t *testing.T) {
++	// Fragment -> Destination Options -> Destination Options -> UDP.
++	payload := make([]byte, 24)
++	payload[0], payload[8] = 60, 17
++	binary.BigEndian.PutUint16(payload[20:22], 8)
++	d := ParseIP(ipv6AtomicFragment(60, payload))
++	if len(d.Errors) != 0 || d.Protocol != 17 || d.HeaderLength != 64 || len(d.Payload) != 8 || len(d.Headers) != 3 {
++		t.Fatalf("extension chain after atomic fragment stopped early: %+v", d)
++	}
++}
++
++func TestIPv6AtomicFragmentsAreProcessedIndependently(t *testing.T) {
++	var capture bytes.Buffer
++	w := pcapgo.NewWriter(&capture)
++	if err := w.WriteFileHeader(65535, layers.LinkTypeEthernet); err != nil {
++		t.Fatal(err)
++	}
++	for _, payload := range []string{"first", "second"} {
++		frame := make([]byte, 14)
++		binary.BigEndian.PutUint16(frame[12:14], 0x86dd)
++		frame = append(frame, ipv6AtomicFragment(59, []byte(payload))...)
++		if err := w.WritePacket(gopacket.CaptureInfo{Timestamp: time.Unix(100, 0), CaptureLength: len(frame), Length: len(frame)}, frame); err != nil {
++			t.Fatal(err)
++		}
++	}
++	r := Analyze(capture.Bytes(), "IP", "strict")
++	if !r.Complete || len(r.Errors) != 0 || len(r.Fields["FragmentGroups"].([]Group)) != 0 {
++		t.Fatalf("independent IPv6 atomic fragments were pooled for reassembly: %+v", r)
++	}
++}
++
++func TestNetworkPCAPRejectsOversizedAndTruncatedRecords(t *testing.T) {
++	for name, captured := range map[string]uint32{"truncated": 16, "oversized": 1<<20 + 1} {
++		t.Run(name, func(t *testing.T) {
++			var input bytes.Buffer
++			w := pcapgo.NewWriter(&input)
++			if err := w.WriteFileHeader(^uint32(0), layers.LinkTypeEthernet); err != nil {
++				t.Fatal(err)
++			}
++			// One valid packet ensures a silently discarded record would otherwise
++			// leave the parser claiming the complete capture was analyzed.
++			frame := make([]byte, 14)
++			binary.BigEndian.PutUint16(frame[12:14], 0x86dd)
++			frame = append(frame, ipv6AtomicFragment(59, []byte("payload"))...)
++			if err := w.WritePacket(gopacket.CaptureInfo{Timestamp: time.Unix(100, 0), CaptureLength: len(frame), Length: len(frame)}, frame); err != nil {
++				t.Fatal(err)
++			}
++			var record [16]byte
++			binary.LittleEndian.PutUint32(record[8:12], captured)
++			binary.LittleEndian.PutUint32(record[12:16], captured)
++			input.Write(record[:]) // Advertised payload is absent.
++			r := Analyze(input.Bytes(), "IP", "strict")
++			if r.Complete || len(r.Errors) == 0 {
++				t.Fatalf("malformed record silently discarded: complete=%v errors=%v", r.Complete, r.Errors)
++			}
++		})
++	}
++}
+ 
+ func TestFragmentIdentityBoundariesTimeoutAndConflicts(t *testing.T) {
+ 	at := time.Unix(100, 0)
+--- before/internal/protocol/quicengine/frame_bounds_regression_test.go
++++ after/internal/protocol/quicengine/frame_bounds_regression_test.go
+@@ -0,0 +1,51 @@
++package quicengine
++
++import "testing"
++
++func TestFrameOffsetAndLengthCannotExceedQUICStreamLimit(t *testing.T) {
++	const maximum = uint64(1<<62 - 1)
++	for _, kind := range []byte{6, 0x0e} {
++		for _, offset := range []uint64{maximum - 1, maximum} {
++			frame := []byte{kind}
++			if kind != 6 {
++				frame = appendVar(frame, 0) // STREAM ID.
++			}
++			frame = appendVar(frame, offset)
++			frame = appendVar(frame, 1)
++			frame = append(frame, 'x')
++			_, err := ParseFrames(frame)
++			if offset == maximum && err == nil {
++				t.Fatalf("frame type %d accepted a final offset beyond 62 bits", kind)
++			}
++			if offset < maximum && err != nil {
++				t.Fatalf("valid final stream offset rejected: %v", err)
++			}
++		}
++	}
++	if _, err := CryptoFrame(maximum, []byte{'x'}); err == nil {
++		t.Fatal("CRYPTO builder accepted a final offset beyond 62 bits")
++	}
++	if _, err := CryptoFrame(maximum, nil); err != nil {
++		t.Fatalf("empty CRYPTO frame at maximum offset rejected: %v", err)
++	}
++}
++
++func TestQUICFrameSemanticBounds(t *testing.T) {
++	for _, kind := range []byte{0x12, 0x13, 0x16, 0x17} {
++		for _, count := range []uint64{1 << 60, 1<<60 + 1} {
++			_, err := ParseFrames(appendVar([]byte{kind}, count))
++			if count > 1<<60 && err == nil {
++				t.Fatalf("frame type %d accepted an unencodable stream count", kind)
++			}
++			if count == 1<<60 && err != nil {
++				t.Fatalf("maximum legal stream count rejected: %v", err)
++			}
++		}
++	}
++	if _, err := ParseFrames([]byte{7, 0}); err == nil {
++		t.Fatal("empty NEW_TOKEN accepted")
++	}
++	if _, err := ParseFrames([]byte{7, 1, 'x'}); err != nil {
++		t.Fatalf("nonempty NEW_TOKEN rejected: %v", err)
++	}
++}
+--- before/internal/protocol/quicengine/frames.go
++++ after/internal/protocol/quicengine/frames.go
+@@ -230,6 +230,15 @@
+ 		if e != nil {
+ 			return frames, e
+ 		}
++		if (kind == 6 || kind >= 8 && kind <= 15) && f.DataLength > (1<<62-1)-f.DataOffset {
++			return frames, fmt.Errorf("%s offset plus length exceeds 62-bit stream bound", f.Name)
++		}
++		if (kind == 0x12 || kind == 0x13 || kind == 0x16 || kind == 0x17) && f.Values[0] > 1<<60 {
++			return frames, fmt.Errorf("%s stream count exceeds 2^60", f.Name)
++		}
++		if kind == 7 && f.DataLength == 0 {
++			return frames, fmt.Errorf("NEW_TOKEN token must be nonempty")
++		}
+ 		f.Length = pos - start
+ 		frames = append(frames, f)
+ 	}
+@@ -239,7 +248,7 @@
+ // CryptoFrame encodes a plaintext frame. The caller must protect it with a
+ // QUIC packet AEAD before presenting it as a valid Initial packet.
+ func CryptoFrame(offset uint64, b []byte) ([]byte, error) {
+-	if offset >= 1<<62 || len(b) > MaxDatagramBytes {
++	if offset >= 1<<62 || len(b) > MaxDatagramBytes || uint64(len(b)) > (1<<62-1)-offset {
+ 		return nil, fmt.Errorf("CRYPTO frame bounds exceeded")
+ 	}
+ 	out := []byte{6}
+--- before/internal/protocol/tcpanalysis/pcap_bounds_regression_test.go
++++ after/internal/protocol/tcpanalysis/pcap_bounds_regression_test.go
+@@ -0,0 +1,28 @@
++package tcpanalysis
++
++import (
++	"bytes"
++	"encoding/binary"
++	"testing"
++
++	"github.com/google/gopacket/layers"
++	"github.com/google/gopacket/pcapgo"
++)
++
++func TestTCPPCAPRejectsOversizedAndTruncatedRecords(t *testing.T) {
++	for name, captured := range map[string]uint32{"truncated": 16, "oversized": 1<<20 + 1} {
++		t.Run(name, func(t *testing.T) {
++			var input bytes.Buffer
++			if err := pcapgo.NewWriter(&input).WriteFileHeader(^uint32(0), layers.LinkTypeEthernet); err != nil {
++				t.Fatal(err)
++			}
++			var record [16]byte
++			binary.LittleEndian.PutUint32(record[8:12], captured)
++			binary.LittleEndian.PutUint32(record[12:16], captured)
++			input.Write(record[:])
++			if _, err := AnalyzePCAP(input.Bytes()); err == nil {
++				t.Fatal("capture with an incomplete record was accepted")
++			}
++		})
++	}
++}
+--- before/internal/protocol/tcpanalysis/tcp.go
++++ after/internal/protocol/tcpanalysis/tcp.go
+@@ -39,10 +39,15 @@
+ 	if e != nil {
+ 		return out, e
+ 	}
++	// Never allocate a packet buffer from the input's advertised snapshot size.
++	r.SetSnaplen(1 << 20)
+ 	tr := flow.New()
+ 	var n uint64
+ 	for {
+ 		raw, ci, e := r.ReadPacketData()
++		if e == io.EOF && ci.CaptureLength > 0 {
++			e = io.ErrUnexpectedEOF
++		}
+ 		if e != nil {
+ 			if errors.Is(e, io.EOF) {
+ 				break
+--- before/internal/server/audit_regression_test.go
++++ after/internal/server/audit_regression_test.go
+@@ -0,0 +1,268 @@
++package server
++
++import (
++	"bufio"
++	"bytes"
++	"context"
++	"encoding/json"
++	"errors"
++	"fmt"
++	"io"
++	"net"
++	"net/http"
++	"net/http/httptest"
++	"net/url"
++	"os"
++	"path/filepath"
++	"runtime"
++	"strings"
++	"sync"
++	"testing"
++	"time"
++
++	"medodpi/internal/capture"
++	"medodpi/internal/experiment"
++)
++
++func TestCaptureUploadClearsPreviousExperimentContext(t *testing.T) {
++	for _, channel := range []string{"primary", "inner", "outer"} {
++		t.Run(channel, func(t *testing.T) {
++			s, err := New(t.TempDir())
++			if err != nil {
++				t.Fatal(err)
++			}
++			defer s.Close()
++			engine := s.Capture
++			if channel == "inner" {
++				engine = s.Inner
++			} else if channel == "outer" {
++				engine = s.Outer
++			}
++			if err := engine.SetContext("live", "previous-run", "previous-vpn"); err != nil {
++				t.Fatal(err)
++			}
++			frames, err := experiment.Baseline(experiment.Config{})
++			if err != nil {
++				t.Fatal(err)
++			}
++			path := filepath.Join(t.TempDir(), "fixture.pcap")
++			if err := experiment.WriteCapture(path, frames); err != nil {
++				t.Fatal(err)
++			}
++			data, err := os.ReadFile(path)
++			if err != nil {
++				t.Fatal(err)
++			}
++			response := inventoryRequest(t, s, http.MethodPost, "/files/open?name=fixture.pcap&channel="+channel, data, true, nil)
++			if response.Code != http.StatusOK {
++				t.Fatalf("upload: %d %s", response.Code, response.Body.String())
++			}
++			status := engine.Status()
++			if status.Channel != channel || status.CorrelationID != "" || status.VPNSessionID != "" {
++				t.Fatalf("import attributed to previous experiment: %+v", status)
++			}
++			raw, err := s.Store.Get("capture", status.FileID)
++			if err != nil {
++				t.Fatal(err)
++			}
++			var file capture.File
++			if err := json.Unmarshal(raw, &file); err != nil {
++				t.Fatal(err)
++			}
++			if file.Channel != channel || file.CorrelationID != "" || file.VPNSessionID != "" {
++				t.Fatalf("saved import attributed to previous experiment: %+v", file)
++			}
++			if err := engine.SetContext("live", "saved-run", "saved-vpn"); err != nil {
++				t.Fatal(err)
++			}
++			response = inventoryRequest(t, s, http.MethodPost, "/files/open?name=invalid.pcap&channel="+channel, []byte("invalid"), true, nil)
++			status = engine.Status()
++			if response.Code != http.StatusBadRequest || status.Channel != "live" || status.CorrelationID != "saved-run" || status.VPNSessionID != "saved-vpn" {
++				t.Fatalf("failed import changed the previous context: status=%+v response=%d", status, response.Code)
++			}
++		})
++	}
++}
++
++func TestRestoredCaptureAcceptsDotPrefixedDirectoryWithinDataRoot(t *testing.T) {
++	root := t.TempDir()
++	s, err := New(root)
++	if err != nil {
++		t.Fatal(err)
++	}
++	path := filepath.Join(root, "..captures", "fixture.pcap")
++	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
++		s.Close()
++		t.Fatal(err)
++	}
++	if err := os.WriteFile(path, []byte("capture data"), 0600); err != nil {
++		s.Close()
++		t.Fatal(err)
++	}
++	file := capture.File{ID: "dot-prefixed-capture", Path: path, Name: "fixture.pcap", Channel: "primary"}
++	if err := s.Store.Put("capture", file.ID, file); err != nil {
++		s.Close()
++		t.Fatal(err)
++	}
++	s.Close()
++	s, err = New(root)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.Close()
++	if _, found := s.Capture.File(file.ID); !found {
++		t.Fatal("valid capture under ..captures disappeared after restart")
++	}
++}
++
++func TestBrowserHTTPProxyRelaysFinalResponseAfterEarlyHints(t *testing.T) {
++	endpoint, err := net.Listen("tcp", "127.0.0.1:0")
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer endpoint.Close()
++	done := make(chan error, 1)
++	go func() {
++		conn, err := endpoint.Accept()
++		if err != nil {
++			done <- err
++			return
++		}
++		defer conn.Close()
++		_ = conn.SetDeadline(time.Now().Add(3 * time.Second))
++		_, err = http.ReadRequest(bufio.NewReader(conn))
++		if err == nil {
++			_, err = io.WriteString(conn, "HTTP/1.1 103 Early Hints\r\nLink: </style.css>; rel=preload\r\n\r\nHTTP/1.1 200 OK\r\nContent-Length: 13\r\nConnection: close\r\n\r\nfinal content")
++		}
++		done <- err
++	}()
++	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
++	defer cancel()
++	ready := make(chan struct{})
++	target := "http://" + endpoint.Addr().String()
++	b := &browserRun{ctx: ctx, directIP: "127.0.0.1", methodStarted: true, processingOK: true, processingReady: ready,
++		s: &Server{Experiments: &experiment.Manager{}},
++		c: experiment.Config{Method: 24, Variant: 1, Browser: &experiment.BrowserConfig{URL: target, Mode: "DIRECT"}},
++		r: &experiment.Result{Live: &experiment.LiveExecution{}},
++	}
++	b.processingOnce.Do(func() { close(ready) })
++	proxy := httptest.NewServer(http.HandlerFunc(b.handleCONNECT))
++	defer proxy.Close()
++	defer func() { b.cancelTunnels(); b.workers.Wait() }()
++	proxyURL, _ := url.Parse(proxy.URL)
++	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL)}
++	defer transport.CloseIdleConnections()
++	client := &http.Client{Transport: transport, Timeout: 3 * time.Second}
++	response, err := client.Get(target + "/")
++	if err != nil {
++		t.Fatalf("final response lost after 103 Early Hints: %v", err)
++	}
++	defer response.Body.Close()
++	body, err := io.ReadAll(response.Body)
++	if err != nil || response.StatusCode != http.StatusOK || !bytes.Equal(body, []byte("final content")) {
++		t.Fatalf("final response corrupted: status=%d body=%q error=%v", response.StatusCode, body, err)
++	}
++	if err := <-done; err != nil {
++		t.Fatal(err)
++	}
++}
++
++func TestBrowserHTTPResponseRejectsTooManyInformationalResponses(t *testing.T) {
++	var stream bytes.Buffer
++	for i := 0; i < 33; i++ {
++		fmt.Fprint(&stream, "HTTP/1.1 103 Early Hints\r\n\r\n")
++	}
++	fmt.Fprint(&stream, "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n")
++	_, err := readBrowserHTTPResponse(&stream, &http.Request{Method: http.MethodGet})
++	if err == nil {
++		t.Fatal("unbounded informational response sequence accepted")
++	}
++}
++
++func TestManualProxyPreflightDNSHonorsRequestCancellation(t *testing.T) {
++	if runtime.GOOS != "linux" {
++		t.Skip("browser execution requires Linux")
++	}
++	s, err := New(t.TempDir())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.Close()
++	started := make(chan struct{})
++	release := make(chan struct{})
++	var once sync.Once
++	var releaseOnce sync.Once
++	releaseResolver := func() { releaseOnce.Do(func() { close(release) }) }
++	resolver := net.DefaultResolver
++	net.DefaultResolver = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
++		once.Do(func() { close(started) })
++		select {
++		case <-ctx.Done():
++			return nil, ctx.Err()
++		case <-release:
++			return nil, fmt.Errorf("test resolver released")
++		}
++	}}
++	defer func() { releaseResolver(); net.DefaultResolver = resolver }()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	request := httptest.NewRequest(http.MethodPost, "http://127.0.0.1/api/v1/live/browser/proxy/start", strings.NewReader(`{"Method":39,"Trials":1,"Execution":"live","Confirmed":true,"Browser":{"Browser":"manual","Listen":"127.0.0.1:18080","URL":"https://slow-preflight.example.","Mode":"VPN_TUN","Interface":"medodpi-test-tun","Authorized":true}}`)).WithContext(ctx)
++	request.Header.Set("X-Medo-Token", s.Token)
++	response := httptest.NewRecorder()
++	done := make(chan struct{})
++	go func() { defer close(done); s.Handler().ServeHTTP(response, request) }()
++	select {
++	case <-started:
++	case <-time.After(time.Second):
++		t.Fatal("preflight never reached DNS")
++	}
++	cancel()
++	select {
++	case <-done:
++	case <-time.After(time.Second):
++		// Release the resolver before failing so an old uncancellable preflight
++		// cannot keep Server.Close waiting for this request's lock.
++		releaseResolver()
++		<-done
++		t.Fatal("cancelled browser preflight kept waiting for DNS")
++	}
++}
++
++func TestBlockedBrowserPreflightStorageHonorsCancellation(t *testing.T) {
++	s, err := New(t.TempDir())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.Close()
++	connection, err := s.Store.DB.Conn(context.Background())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer connection.Close()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	done := make(chan error, 1)
++	go func() {
++		_, err := s.runBrowserExperiment(ctx, experiment.Config{Method: 13, Browser: &experiment.BrowserConfig{}})
++		done <- err
++	}()
++	deadline := time.After(time.Second)
++	for s.Store.DB.Stats().WaitCount == 0 {
++		select {
++		case <-deadline:
++			t.Fatal("browser preflight never reached blocked storage")
++		case <-time.After(time.Millisecond):
++		}
++	}
++	cancel()
++	select {
++	case err := <-done:
++		if !errors.Is(err, context.Canceled) {
++			t.Fatalf("cancelled preflight returned %v", err)
++		}
++	case <-time.After(time.Second):
++		connection.Close()
++		<-done
++		t.Fatal("cancelled browser preflight kept waiting for storage")
++	}
++}
+--- before/internal/server/browser_http.go
++++ after/internal/server/browser_http.go
+@@ -5,6 +5,7 @@
+ 	"bytes"
+ 	"encoding/hex"
+ 	"fmt"
++	"io"
+ 	"net"
+ 	"net/http"
+ 	"net/url"
+@@ -179,7 +180,7 @@
+ 		}
+ 		return
+ 	}
+-	response, err := http.ReadResponse(bufio.NewReader(upstream), r)
++	response, err := readBrowserHTTPResponse(upstream, r)
+ 	if err != nil {
+ 		fail(err)
+ 		return
+@@ -193,3 +194,23 @@
+ 		fail(err)
+ 	}
+ }
++
++// HTTP/1 informational responses can precede the final response. In
++// particular, modern sites send 103 Early Hints; closing after the first header
++// block loses the document and makes the browser report an empty response.
++func readBrowserHTTPResponse(upstream io.Reader, request *http.Request) (*http.Response, error) {
++	reader := bufio.NewReader(upstream)
++	for informational := 0; ; informational++ {
++		response, err := http.ReadResponse(reader, request)
++		if err != nil {
++			return nil, err
++		}
++		if response.StatusCode >= 200 || response.StatusCode == http.StatusSwitchingProtocols {
++			return response, nil
++		}
++		_ = response.Body.Close()
++		if informational >= 31 {
++			return nil, fmt.Errorf("upstream sent too many informational responses")
++		}
++	}
++}
+--- before/internal/server/browser_live.go
++++ after/internal/server/browser_live.go
+@@ -103,7 +103,7 @@
+ 		*preflight.Browser = *c.Browser
+ 		preflight.Browser.Mode = "DIRECT"
+ 		preflight.Browser.Interface = "any"
+-		if err := validateBrowserRequest(preflight); err != nil {
++		if err := validateBrowserRequestContext(r.Context(), preflight); err != nil {
+ 			failure(w, 400, err)
+ 			return
+ 		}
+@@ -144,7 +144,7 @@
+ 				if connectedSession != nil {
+ 					c.Browser.VPNSession = connectedSession.ID
+ 				}
+-				if err = validateBrowserRequest(c); err == nil {
++				if err = validateBrowserRequestContext(r.Context(), c); err == nil {
+ 					break
+ 				}
+ 			}
+@@ -266,7 +266,7 @@
+ 			variants, paths = []int{}, []string{}
+ 			limitation = "This browser adapter requires Linux. " + limitation
+ 		}
+-		rows = append(rows, map[string]any{"ID": m.ID, "Name": m.Name, "BrowserTransport": transport, "ManualCompatible": len(variants) > 0 && !experiment.BrowserQUICMethod(m.ID), "BrowserPaths": paths, "BrowserScheme": browserMethodScheme(m.ID), "DiagnosticVariants": diagnostics, "NativeMode": m.TestModes, "Protocol": m.Protocol, "LIVEButton": len(variants) > 0, "LiveVariants": liveVariants, "BrowserVariants": variants, "BrowserCompatible": len(variants) > 0, "Active": "NOT_TESTED", "VPN": "NOT_TESTED", "Pipeline": "NOT_TESTED", "Limitation": limitation})
++		rows = append(rows, map[string]any{"ID": m.ID, "Name": m.Name, "BrowserTransport": transport, "ManualCompatible": len(variants) > 0 && !experiment.BrowserQUICMethod(m.ID), "ManualTargetRequired": experiment.BrowserTCPMethod(m.ID) || experiment.BrowserHTTPMethod(m.ID) || m.ID <= 5, "BrowserPaths": paths, "BrowserScheme": browserMethodScheme(m.ID), "DiagnosticVariants": diagnostics, "NativeMode": m.TestModes, "Protocol": m.Protocol, "LIVEButton": len(variants) > 0, "LiveVariants": liveVariants, "BrowserVariants": variants, "BrowserCompatible": len(variants) > 0, "Active": "NOT_TESTED", "VPN": "NOT_TESTED", "Pipeline": "NOT_TESTED", "Limitation": limitation})
+ 	}
+ 	return map[string]any{
+ 		"Methods":            rows,
+@@ -314,6 +314,13 @@
+ }
+ 
+ func validateBrowserRequest(c experiment.Config) error {
++	return validateBrowserRequestContext(context.Background(), c)
++}
++
++func validateBrowserRequestContext(ctx context.Context, c experiment.Config) error {
++	if err := ctx.Err(); err != nil {
++		return err
++	}
+ 	if c.Browser == nil {
+ 		return fmt.Errorf("browser configuration is required")
+ 	}
+@@ -367,8 +374,8 @@
+ 	if (experiment.BrowserTCPMethod(c.Method) || experiment.BrowserHTTPMethod(c.Method)) && b.Mode == "VPN_PROXY" {
+ 		return fmt.Errorf("this adapter requires DIRECT or a routed VPN_TUN path")
+ 	}
+-	if experiment.BrowserTCPReceiverMethod(c.Method) && b.URL == "" {
+-		return fmt.Errorf("receiver TCP methods need an exact HTTPS target")
++	if experiment.BrowserTCPMethod(c.Method) && b.URL == "" {
++		return fmt.Errorf("packet TCP methods need an exact HTTPS target")
+ 	}
+ 	if c.Method >= 1 && c.Method <= 5 {
+ 		if manual && b.URL == "" {
+@@ -419,7 +426,9 @@
+ 			return nil
+ 		}
+ 		u, _ := url.Parse(b.URL)
+-		ips, lookupErr := net.DefaultResolver.LookupIPAddr(context.Background(), u.Hostname())
++		lookupCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
++		defer cancel()
++		ips, lookupErr := net.DefaultResolver.LookupIPAddr(lookupCtx, u.Hostname())
+ 		if lookupErr != nil {
+ 			return fmt.Errorf("target DNS resolution failed")
+ 		}
+@@ -488,9 +497,11 @@
+ 		r.Live.Pipeline[0].Detail = e.Error()
+ 		r.Ended = time.Now().UTC()
+ 		r.Live.Ended = r.Ended
+-		return r, s.Store.Put("experiment", r.ID, r)
+-	}
+-	if err = validateBrowserRequest(c); err != nil {
++		saveCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
++		defer cancel()
++		return r, s.Store.PutBatchContext(saveCtx, []storage.Record{{Kind: "experiment", ID: r.ID, Body: r}})
++	}
++	if err = validateBrowserRequestContext(ctx, c); err != nil {
+ 		return blocked(err)
+ 	}
+ 	compatibility, err := experiment.Validate(c)
+@@ -723,7 +734,7 @@
+ // its own bounded context so unavailable storage cannot keep the test running.
+ func (b *browserRun) persistResult(ctx context.Context) error {
+ 	err := b.s.Store.PutBatchContext(ctx, []storage.Record{{Kind: "experiment", ID: b.r.ID, Body: b.r}})
+-	if ctx.Err() == nil {
++	if err == nil || ctx.Err() == nil {
+ 		return err
+ 	}
+ 	b.mu.Lock()
+--- before/internal/server/browser_manual.go
++++ after/internal/server/browser_manual.go
+@@ -53,7 +53,7 @@
+ 			failure(w, 400, fmt.Errorf("select the manual Firefox/browser proxy"))
+ 			return
+ 		}
+-		if err := validateBrowserRequest(c); err != nil {
++		if err := validateBrowserRequestContext(r.Context(), c); err != nil {
+ 			failure(w, 400, err)
+ 			return
+ 		}
+--- before/internal/server/browser_proxy.go
++++ after/internal/server/browser_proxy.go
+@@ -107,6 +107,9 @@
+ 		mainPort = browserDefaultPort(main.Scheme)
+ 	}
+ 	isMain := main.Hostname() != "" && strings.EqualFold(host, main.Hostname()) && port == mainPort
++	if (b.c.Method >= 1 && b.c.Method <= 5 || experiment.BrowserTCPMethod(b.c.Method)) && !isMain {
++		return nil, fmt.Errorf("packet methods are restricted to the selected test hostname")
++	}
+ 	if !isMain {
+ 		if port != "443" || strings.EqualFold(host, "localhost") || strings.HasSuffix(strings.ToLower(host), ".localhost") || strings.HasSuffix(strings.ToLower(host), ".local") {
+ 			return nil, fmt.Errorf("additional browser destinations require public HTTPS on port 443")
+@@ -424,12 +427,11 @@
+ 		http.Error(w, "Invalid CONNECT destination", http.StatusBadRequest)
+ 		return
+ 	}
+-	if b.c.Browser.Browser == "manual" && b.c.Method >= 1 && b.c.Method <= 5 && !strings.EqualFold(r.Host, authorized) {
+-		http.Error(w, "Raw TCP methods are restricted to the selected test hostname", http.StatusForbidden)
+-		return
+-	}
+-	if experiment.BrowserTCPReceiverMethod(b.c.Method) && !strings.EqualFold(r.Host, authorized) {
+-		http.Error(w, "Receiver TCP methods are restricted to the selected test hostname", http.StatusForbidden)
++	// Packet methods authorize one endpoint. Chromium's own background
++	// requests must not receive the chosen packet operation or contribute
++	// unrelated proof requirements to this experiment's capture.
++	if (b.c.Method >= 1 && b.c.Method <= 5 || experiment.BrowserTCPMethod(b.c.Method)) && !strings.EqualFold(r.Host, authorized) {
++		http.Error(w, "Packet methods are restricted to the selected test hostname", http.StatusForbidden)
+ 		return
+ 	}
+ 	// Register workers under the same lock as STOP. No hijacked connection can
+--- before/internal/server/browser_proxy_test.go
++++ after/internal/server/browser_proxy_test.go
+@@ -3,10 +3,12 @@
+ import (
+ 	"bufio"
+ 	"context"
++	"fmt"
+ 	"io"
+ 	"net"
+ 	"net/http"
+ 	"net/http/httptest"
++	"strings"
+ 	"testing"
+ 	"time"
+ 
+@@ -191,3 +193,41 @@
+ 		})
+ 	}
+ }
++
++func TestBrowserPacketAdaptersRejectUnselectedAuthorities(t *testing.T) {
++	for _, method := range experiment.Methods() {
++		if method.ID > 5 && !experiment.BrowserTCPMethod(method.ID) {
++			continue
++		}
++		for _, browser := range []string{"chromium", "manual"} {
++			t.Run(fmt.Sprintf("method%d/%s", method.ID, browser), func(t *testing.T) {
++				b := browserRun{ctx: context.Background(), c: experiment.Config{Method: method.ID, Browser: &experiment.BrowserConfig{
++					Browser: browser, URL: "https://selected.example/", Mode: "DIRECT",
++				}}}
++				request := httptest.NewRequest(http.MethodConnect, "http://background.example:443/", nil)
++				request.Host = "background.example:443"
++				response := httptest.NewRecorder()
++				b.handleCONNECT(response, request)
++				if response.Code != http.StatusForbidden {
++					t.Fatalf("unselected destination accepted before tunnel ownership: %d", response.Code)
++				}
++				if browser == "manual" {
++					c := b.c
++					c.Trials, c.Execution, c.Confirmed = 1, "live", true
++					config := *c.Browser
++					config.URL, config.Listen, config.Interface, config.Authorized = "", "127.0.0.1:18080", "any", true
++					c.Browser = &config
++					if err := validateBrowserRequest(c); err == nil {
++						t.Fatal("packet adapter accepted an unscoped manual session")
++					}
++				}
++				if conn, err := b.dialUpstream("background.example:443"); err == nil || !strings.Contains(err.Error(), "selected test hostname") {
++					if conn != nil {
++						_ = conn.Close()
++					}
++					t.Fatalf("unselected packet path reached upstream resolution: %v", err)
++				}
++			})
++		}
++	}
++}
+--- before/internal/server/method01.go
++++ after/internal/server/method01.go
+@@ -34,8 +34,7 @@
+ 	if e != nil || file.Path == "" {
+ 		return method01.CaptureReport{}, fmt.Errorf("capture not found")
+ 	}
+-	rel, e := filepath.Rel(s.Root, file.Path)
+-	if e != nil || rel == ".." || len(rel) > 3 && rel[:3] == "../" {
++	if !pathWithinRoot(s.Root, file.Path) {
+ 		return method01.CaptureReport{}, fmt.Errorf("capture outside data directory")
+ 	}
+ 	if e = capture.ValidateFileContext(ctx, file.Path); e != nil {
+--- before/internal/server/path_windows_test.go
++++ after/internal/server/path_windows_test.go
+@@ -0,0 +1,17 @@
++package server
++
++import "testing"
++
++func TestWindowsCapturePathContainment(t *testing.T) {
++	root := `C:\MedoDPI\data`
++	for _, path := range []string{`C:\MedoDPI\data\capture.pcap`, `C:\MedoDPI\data\..captures\capture.pcap`} {
++		if !pathWithinRoot(root, path) {
++			t.Fatalf("valid capture rejected: %s", path)
++		}
++	}
++	for _, path := range []string{`C:\MedoDPI\capture.pcap`, `C:\MedoDPI\data-other\capture.pcap`, `D:\capture.pcap`} {
++		if pathWithinRoot(root, path) {
++			t.Fatalf("capture outside the data directory accepted: %s", path)
++		}
++	}
++}
+--- before/internal/server/server.go
++++ after/internal/server/server.go
+@@ -96,7 +96,7 @@
+ 	for _, b := range old {
+ 		var f capture.File
+ 		if json.Unmarshal(b, &f) == nil {
+-			if rel, e := filepath.Rel(abs, f.Path); e == nil && !strings.HasPrefix(rel, "..") {
++			if pathWithinRoot(abs, f.Path) {
+ 				switch f.Channel {
+ 				case "inner":
+ 					s.Inner.Register(f)
+@@ -386,8 +386,7 @@
+ 				return
+ 			}
+ 			if e == nil && json.Unmarshal(raw, &f) == nil && (f.Channel == s.channel(r) || (f.Channel == "" && s.channel(r) == "primary")) {
+-				rel, e := filepath.Rel(s.Root, f.Path)
+-				ok = e == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
++				ok = pathWithinRoot(s.Root, f.Path)
+ 			}
+ 		}
+ 		if !ok {
+@@ -659,13 +658,29 @@
+ 		failure(w, 400, fmt.Errorf("capture upload failed or exceeds 512 MiB"))
+ 		return
+ 	}
++	// Imported analyzer data starts a new observation context. A previous live
++	// test or paired VPN capture must not become this file's attribution. Restore
++	// the original context on failure along with ImportContext's packet state.
++	previous := engine.Status()
++	if e = engine.SetContext(s.channel(r), "", ""); e != nil {
++		os.Remove(path)
++		failure(w, 409, e)
++		return
++	}
+ 	if e = engine.ImportContext(r.Context(), path, name); e != nil {
++		_ = engine.SetContext(previous.Channel, previous.CorrelationID, previous.VPNSessionID)
+ 		os.Remove(path)
+ 		failure(w, 400, e)
+ 		return
+ 	}
+ 	respond(w, engine.Status())
+ }
++
++func pathWithinRoot(root, path string) bool {
++	rel, err := filepath.Rel(root, path)
++	return err == nil && filepath.IsLocal(rel)
++}
++
+ func (s *Server) report(w http.ResponseWriter, r *http.Request) {
+ 	if f := r.URL.Query().Get("format"); f != "" && f != "json" && f != "csv" {
+ 		failure(w, 400, fmt.Errorf("unsupported report format"))
+--- before/internal/vpntransport/packet.go
++++ after/internal/vpntransport/packet.go
+@@ -0,0 +1,76 @@
++package vpntransport
++
++import (
++	"encoding/binary"
++	"fmt"
++	"github.com/google/gopacket"
++	"github.com/google/gopacket/layers"
++	"medodpi/internal/packet"
++	"net"
++)
++
++func method3Candidate(raw []byte, variant int) ([]byte, bool, error) {
++	return method3Decoy(raw, variant, "")
++}
++func method3Decoy(raw []byte, variant int, decoy string) ([]byte, bool, error) {
++	if len(raw) < 40 || raw[0]>>4 != 4 {
++		return nil, false, nil
++	}
++	ihl := int(raw[0]&0x0f) * 4
++	if ihl < 20 || len(raw) < ihl+20 {
++		return nil, false, nil
++	}
++	fragment := binary.BigEndian.Uint16(raw[6:8])
++	if fragment&0x3fff != 0 {
++		return nil, false, nil
++	}
++	if raw[9] != 6 {
++		return nil, false, nil
++	}
++	if variant != 0 && variant != 1 {
++		return nil, false, fmt.Errorf("unsupported outer Method 3 variant")
++	}
++	tcpLen := int(binary.BigEndian.Uint16(raw[2:4]))
++	if tcpLen < ihl+20 || tcpLen > len(raw) {
++		return nil, false, fmt.Errorf("queued IPv4 packet has invalid length")
++	}
++	p := gopacket.NewPacket(raw[:tcpLen], layers.LayerTypeIPv4, gopacket.Default)
++	if p.ErrorLayer() != nil || p.Layer(layers.LayerTypeTCP) == nil {
++		return nil, false, fmt.Errorf("queued packet is not a complete TCP packet")
++	}
++	tcp := p.Layer(layers.LayerTypeTCP).(*layers.TCP)
++	if tcp.SYN || tcp.FIN || tcp.RST || len(tcp.Payload) == 0 {
++		return nil, false, nil
++	}
++	if variant == 1 {
++		return append([]byte(nil), raw[:tcpLen]...), true, nil
++	}
++	out := append([]byte(nil), raw[:tcpLen]...)
++	if decoy != "" {
++		hello, err := packet.BuildClientHello(decoy, 0)
++		if err != nil {
++			return nil, false, err
++		}
++		record := append([]byte{22, 3, 1, byte(len(hello) >> 8), byte(len(hello))}, hello...)
++		headerLen := int(raw[ihl+12]>>4) * 4
++		out = append(out[:ihl+headerLen], record...)
++		binary.BigEndian.PutUint16(out[2:4], uint16(len(out)))
++	}
++	out[ihl+16], out[ihl+17] = 0, 0
++	checksum := packet.TCPChecksum(net.IP(out[12:16]), net.IP(out[16:20]), out[ihl:])
++	binary.BigEndian.PutUint16(out[ihl+16:ihl+18], checksum^1)
++	out[10], out[11] = 0, 0
++	binary.BigEndian.PutUint16(out[10:12], packet.Sum(out[:ihl]))
++	return out, true, nil
++}
++
++func destinationMatches(raw []byte, target net.IP, port uint16) bool {
++	if len(raw) < 20 || raw[0]>>4 != 4 {
++		return false
++	}
++	ihl := int(raw[0]&0x0f) * 4
++	if ihl < 20 || len(raw) < ihl+4 || raw[9] != 6 || !net.IP(raw[16:20]).Equal(target.To4()) {
++		return false
++	}
++	return binary.BigEndian.Uint16(raw[ihl+2:ihl+4]) == port
++}
+--- before/internal/vpntransport/runner_linux.go
++++ after/internal/vpntransport/runner_linux.go
+@@ -15,12 +15,9 @@
+ 	"time"
+ 
+ 	nfqueue "github.com/florianl/go-nfqueue/v2"
+-	"github.com/google/gopacket"
+-	"github.com/google/gopacket/layers"
+ 	"github.com/google/nftables"
+ 	"github.com/google/nftables/expr"
+ 	"golang.org/x/sys/unix"
+-	"medodpi/internal/packet"
+ )
+ 
+ func startPlatform(ctx context.Context, c Config, ip net.IP, update func(func(*Status))) (Status, func() error, error) {
+@@ -216,72 +213,6 @@
+ 	})
+ }
+ 
+-func method3Candidate(raw []byte, variant int) ([]byte, bool, error) {
+-	return method3Decoy(raw, variant, "")
+-}
+-func method3Decoy(raw []byte, variant int, decoy string) ([]byte, bool, error) {
+-	if len(raw) < 40 || raw[0]>>4 != 4 {
+-		return nil, false, nil
+-	}
+-	ihl := int(raw[0]&0x0f) * 4
+-	if ihl < 20 || len(raw) < ihl+20 {
+-		return nil, false, nil
+-	}
+-	fragment := binary.BigEndian.Uint16(raw[6:8])
+-	if fragment&0x3fff != 0 {
+-		return nil, false, nil
+-	}
+-	if raw[9] != 6 {
+-		return nil, false, nil
+-	}
+-	if variant != 0 && variant != 1 {
+-		return nil, false, fmt.Errorf("unsupported outer Method 3 variant")
+-	}
+-	tcpLen := int(binary.BigEndian.Uint16(raw[2:4]))
+-	if tcpLen < ihl+20 || tcpLen > len(raw) {
+-		return nil, false, fmt.Errorf("queued IPv4 packet has invalid length")
+-	}
+-	p := gopacket.NewPacket(raw[:tcpLen], layers.LayerTypeIPv4, gopacket.Default)
+-	if p.ErrorLayer() != nil || p.Layer(layers.LayerTypeTCP) == nil {
+-		return nil, false, fmt.Errorf("queued packet is not a complete TCP packet")
+-	}
+-	tcp := p.Layer(layers.LayerTypeTCP).(*layers.TCP)
+-	if tcp.SYN || tcp.FIN || tcp.RST || len(tcp.Payload) == 0 {
+-		return nil, false, nil
+-	}
+-	if variant == 1 {
+-		return append([]byte(nil), raw[:tcpLen]...), true, nil
+-	}
+-	out := append([]byte(nil), raw[:tcpLen]...)
+-	if decoy != "" {
+-		hello, err := packet.BuildClientHello(decoy, 0)
+-		if err != nil {
+-			return nil, false, err
+-		}
+-		record := append([]byte{22, 3, 1, byte(len(hello) >> 8), byte(len(hello))}, hello...)
+-		headerLen := int(raw[ihl+12]>>4) * 4
+-		out = append(out[:ihl+headerLen], record...)
+-		binary.BigEndian.PutUint16(out[2:4], uint16(len(out)))
+-	}
+-	out[ihl+16], out[ihl+17] = 0, 0
+-	checksum := packet.TCPChecksum(net.IP(out[12:16]), net.IP(out[16:20]), out[ihl:])
+-	binary.BigEndian.PutUint16(out[ihl+16:ihl+18], checksum^1)
+-	out[10], out[11] = 0, 0
+-	binary.BigEndian.PutUint16(out[10:12], packet.Sum(out[:ihl]))
+-	return out, true, nil
+-}
+-
+-func destinationMatches(raw []byte, target net.IP, port uint16) bool {
+-	if len(raw) < 20 || raw[0]>>4 != 4 {
+-		return false
+-	}
+-	ihl := int(raw[0]&0x0f) * 4
+-	if ihl < 20 || len(raw) < ihl+4 || raw[9] != 6 || !net.IP(raw[16:20]).Equal(target.To4()) {
+-		return false
+-	}
+-	return binary.BigEndian.Uint16(raw[ihl+2:ihl+4]) == port
+-}
+-
+ func transmitRaw(raw []byte, mark uint32, iface string) error {
+ 	if len(raw) < 20 {
+ 		return fmt.Errorf("candidate packet is too short")
+--- before/scripts/build.cmd
++++ after/scripts/build.cmd
+@@ -1,32 +1,41 @@
+-@echo off
+-setlocal
+-cd /d "%~dp0.."
+-set "GOPATH=%CD%\.cache\gopath"
+-set "GOMODCACHE=%CD%\.cache\gomod"
+-set "GOCACHE=%CD%\.cache\gobuild"
+-set "npm_config_cache=%CD%\.cache\npm"
+-pushd frontend
+-call npm.cmd ci --no-audit --no-fund
+-if errorlevel 1 goto fail
+-call npm.cmd run lint
+-if errorlevel 1 goto fail
+-call npm.cmd run test
+-if errorlevel 1 goto fail
+-call npm.cmd run build
+-if errorlevel 1 goto fail
+-popd
+-go test ./...
+-if errorlevel 1 exit /b 1
+-go vet ./...
+-if errorlevel 1 exit /b 1
+-go build -trimpath -o bin\medodpi.exe ./cmd/medodpi
+-if errorlevel 1 exit /b 1
+-go build -trimpath -o bin\client-agent.exe ./cmd/client-agent
+-if errorlevel 1 exit /b 1
+-go build -trimpath -o bin\server-agent.exe ./cmd/server-agent
+-if errorlevel 1 exit /b 1
+-echo Build passed. Run start.cmd.
+-exit /b 0
+-:fail
+-popd
+-exit /b 1
++@echo off
++setlocal
++cd /d "%~dp0.."
++set "GOPATH=%CD%\.cache\gopath"
++set "GOMODCACHE=%CD%\.cache\gomod"
++set "GOCACHE=%CD%\.cache\gobuild"
++set "npm_config_cache=%CD%\.cache\npm"
++set "BUILDVCS_FLAG="
++git rev-parse --is-inside-work-tree >nul 2>&1
++if errorlevel 1 set "BUILDVCS_FLAG=-buildvcs=false"
++pushd frontend
++call npm.cmd ci --no-audit --no-fund
++if errorlevel 1 goto fail
++call npm.cmd run lint
++if errorlevel 1 goto fail
++call npm.cmd run test
++if errorlevel 1 goto fail
++call npm.cmd run build
++if errorlevel 1 goto fail
++popd
++go test ./...
++if errorlevel 1 exit /b 1
++go vet ./...
++if errorlevel 1 exit /b 1
++go build %BUILDVCS_FLAG% -trimpath -o bin\medodpi.exe ./cmd/medodpi
++if errorlevel 1 exit /b 1
++go build %BUILDVCS_FLAG% -trimpath -o bin\client-agent.exe ./cmd/client-agent
++if errorlevel 1 exit /b 1
++go build %BUILDVCS_FLAG% -trimpath -o bin\server-agent.exe ./cmd/server-agent
++if errorlevel 1 exit /b 1
++if exist bin\medodpi-check.exe (
++  copy /y bin\medodpi.exe bin\medodpi-check.exe >nul
++  if errorlevel 1 exit /b 1
++)
++node scripts/write-checksums.mjs
++if errorlevel 1 exit /b 1
++echo Build passed. Run start.cmd.
++exit /b 0
++:fail
++popd
++exit /b 1
+--- before/scripts/build.sh
++++ after/scripts/build.sh
+@@ -24,4 +24,10 @@
+ for target in medodpi client-agent server-agent; do
+   GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build "${buildvcs_flag[@]}" -trimpath -o "bin/$target.exe" "./cmd/$target"
+ done
++# Older source bundles included this application alias. Refresh it when present
++# so no executable in bin/ retains code from a previous release.
++if [ -f bin/medodpi-check.exe ]; then
++  cp bin/medodpi.exe bin/medodpi-check.exe
++fi
++node scripts/write-checksums.mjs
+ printf 'Build passed. Native binaries and Windows amd64 executables are in bin/. Run ./bin/medodpi --data ./data\n'
+--- before/scripts/write-checksums.mjs
++++ after/scripts/write-checksums.mjs
+@@ -0,0 +1,31 @@
++import { createHash } from "node:crypto";
++import { createReadStream } from "node:fs";
++import { access, rename, writeFile } from "node:fs/promises";
++import path from "node:path";
++import { fileURLToPath } from "node:url";
++
++const root = fileURLToPath(new URL("../", import.meta.url));
++const names = ["medodpi", "client-agent", "server-agent"];
++const files = [
++  ...names.map((name) => `bin/${name}`),
++  ...names.map((name) => `bin/${name}.exe`),
++  ...names.map((name) => `bin/linux-amd64/${name}`),
++  "bin/medodpi-check.exe",
++];
++const lines = [];
++for (const file of files.sort()) {
++  const absolute = path.join(root, file);
++  try {
++    await access(absolute);
++  } catch (error) {
++    if (error.code === "ENOENT") continue;
++    throw error;
++  }
++  const hash = createHash("sha256");
++  for await (const chunk of createReadStream(absolute)) hash.update(chunk);
++  lines.push(`${hash.digest("hex")}  ${file}\n`);
++}
++const output = path.join(root, "bin", "SHA256SUMS");
++const temporary = output + ".tmp";
++await writeFile(temporary, lines.join(""));
++await rename(temporary, output);

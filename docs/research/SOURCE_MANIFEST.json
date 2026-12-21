@@ -1,0 +1,275 @@
+[
+  {
+    "File": "source-ambiguities.html",
+    "Bytes": 512553,
+    "SHA256": "9da994cb602720c4175f5c1713132726af0d4d98995bbc5cc14161b04bba7411",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-ambiguities.txt",
+    "Bytes": 131606,
+    "SHA256": "d40f48655a7a9b9790cb26d19c21dc71913eaccedb66cd1f2bf9fb16ca9c8bb5",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-ambiguitiespdf.pdf",
+    "Bytes": 7620992,
+    "SHA256": "4cd8a8894485caeb4609ab7998fbba3924ed474f7fe4bbbd7e77030044c33300",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-arxivquic.xml",
+    "Bytes": 7599,
+    "SHA256": "e579f4e6814cd1a3222144749da526212aa6e671c495d98ed182d24b49a431ef",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-arxivsmuggling.xml",
+    "Bytes": 746,
+    "SHA256": "8f20e780810e980315fdd937e337225baf5f0a68bb6bdfca3e741d99d063bd5b",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-arxivtls2.xml",
+    "Bytes": 737,
+    "SHA256": "0138f2aeb1f7b7ef4fc95b37fe6e5b894275bdac17b413478624395c9f565c0e",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefevasion.json",
+    "Bytes": 24012,
+    "SHA256": "adf1b53f367a1b4df1bd39aac55480b265d2ec10e1ca1f74f9890ebc664090ea",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefevasiononly.json",
+    "Bytes": 244648,
+    "SHA256": "8b82414f2b15ef74199bb7a3ab8690ad211f1869fcd16f79ed47744b112a771a",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefiran.json",
+    "Bytes": 6941,
+    "SHA256": "6c1e14f0f22a334967c5499a2454abdc742aaa833e5031d50b723a2b94b96c57",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefnew.json",
+    "Bytes": 96947,
+    "SHA256": "c773c1538546dd9755c9d532abe907d9031862451632b655cdb8c7ecd4bc1a6b",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefparser.json",
+    "Bytes": 57611,
+    "SHA256": "66d23f725a8adaff18ca3c88f74a14856902398d5807b88f819c9ed8cb617eeb",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefprotocol.json",
+    "Bytes": 108883,
+    "SHA256": "493c70e84ce87f8a7531d15da25e86e0d2bcaf0caf139b2064ece1b5459a72fd",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossrefquicstep.json",
+    "Bytes": 4166,
+    "SHA256": "acf574b31ffe6caa96cfed25dd0e495b09591a306a41ac490d34237a6c0a1b5c",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-crossreftls.json",
+    "Bytes": 13322,
+    "SHA256": "2cb9725620b38882b06bd05107ef84aba5d641206b50e8aeb53767cffbc5dd07",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-foci2025.html",
+    "Bytes": 7365,
+    "SHA256": "b8748b4a7b5d11ac4b1d3687b8e1af3a3a65f222037f0064086f416feafa7bd9",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-geneva2020.pdf",
+    "Bytes": 641976,
+    "SHA256": "652a76eb45814626d63056844e046087e3f8d8d90e217b54ad5d0d43d606752d",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-geneva2020.txt",
+    "Bytes": 116486,
+    "SHA256": "7c845ce2ae8b773cf39c70a570a33a6849a822880a45c1ecde8b882f4f46044d",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-genevaweb.html",
+    "Bytes": 22086,
+    "SHA256": "31a3ee389069619c0509ead6ad5061e940590a3a0949f901d21abdb9e9012f6b",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-intang2017.pdf",
+    "Bytes": 756801,
+    "SHA256": "14148ebf6f56cae01a20631a1b91a401db5332a7f33fb8e6d5a69f5cafc381dd",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-intang2017.txt",
+    "Bytes": 111452,
+    "SHA256": "9c4ce5d90952714dbf9e5adfab44028db9687854a2d40a994700f03b13182835",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-iran2020.pdf",
+    "Bytes": 150002,
+    "SHA256": "0dbbe3796447ccd359d2c6064adb11c906f153a127a6cf8448368a564e53a5eb",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-iran2020.txt",
+    "Bytes": 47183,
+    "SHA256": "41c965e63bec217a91abd5f00e09be78c610aabc47496c18265c50167adb3127",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-iran2020page.html",
+    "Bytes": 30929,
+    "SHA256": "5bc232f9435f199ecdc0a5aa8f5b20c98f8f276b445c99fb9008c281dbaa2d0f",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-iran2025.pdf",
+    "Bytes": 535700,
+    "SHA256": "81b4c94e955762e21c690694df32e1a27f05c650d14fdf08f3f835430f69063d",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-iran2025.txt",
+    "Bytes": 52973,
+    "SHA256": "43bc96da8b728da7b26e81424ea100803a922564fc7ae10cb3e4b21187a5e4fb",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-openalexdns.json",
+    "Bytes": 188716,
+    "SHA256": "c522bd3d749b163f5c321f6afae2a5b5159fc202c5d7a18a9f959261076f3836",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-quicquick.pdf",
+    "Bytes": 412930,
+    "SHA256": "5090c3d2db3b1d5bc7bdcba248709d29b5b1e4e39db70b383165e113f61f4e16",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-quicquick.txt",
+    "Bytes": 56328,
+    "SHA256": "9e6c472675edf799e4621c8758b135d75152cd525a515965900c99882fcad194",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-quicstep.txt",
+    "Bytes": 133756,
+    "SHA256": "fb0a38de6a2fd2b774208895e490f634c4acc0cd0ca4000de9916a176d8c0df3",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-quicsteppage.html",
+    "Bytes": 5271,
+    "SHA256": "552911fd1c5ad242b6bd8d2a5f4197d63e6df350c0f01ec789a0d178a24982ae",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-quicsteppdf.pdf",
+    "Bytes": 1029588,
+    "SHA256": "863b9f562b5e04539e6dfe77535cd75d8473538d1904d645d85e645f5e689fec",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc1035.txt",
+    "Bytes": 122549,
+    "SHA256": "d14ae809fc9b41bbcae26bb38c937c9515808b944f3252b00de9fe0e95f4fdfb",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc5891.txt",
+    "Bytes": 38105,
+    "SHA256": "c9b898f6214c2241b25e4697d6b928ea805099bb136f0e92c48a531490672cda",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc8446.txt",
+    "Bytes": 337736,
+    "SHA256": "47871bc8820a2c3b6ea89f061055577058862cf543686b82d10131239702b3bd",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc9000.txt",
+    "Bytes": 403442,
+    "SHA256": "f88aae47f8b18e102024916e975e919201d8dde689cba79b01079eaedd402e22",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc9001.txt",
+    "Bytes": 126175,
+    "SHA256": "3bbaecdf5afd278052a2c48348ce118c4ff8d0cf6b9915549858171b3f98a591",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc9112.txt",
+    "Bytes": 109913,
+    "SHA256": "e4f426bac6206b67fdf9e0da826154f70588db2133a0a86b15cde4ff725d8937",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc9113.txt",
+    "Bytes": 191811,
+    "SHA256": "a00ef91b64e111a282e77ec66980f5242e77c0bb5e33e0927e3b6757080506de",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  },
+  {
+    "File": "source-rfc9293.txt",
+    "Bytes": 263696,
+    "SHA256": "6d9ac8be4b0286f8c3d337addf442b2eb6a9b14e1366594ea7fbc273f93dc2d9",
+    "RetrievedAt": "2026-12-04",
+    "Role": "primary protocol/research source or source-discovery metadata; see RESEARCH_REFERENCES.md"
+  }
+]

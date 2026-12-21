@@ -1,0 +1,971 @@
+                           Come as You Are: Helping Unmodified Clients
+                            Bypass Censorship with Server-side Evasion
+                                         Kevin Bock George Hughey Louis-Henri Merino
+                                    Tania Arya Daniel Liscinsky Regina Pogosian Dave Levin
+                                                                               University of Maryland
+
+ABSTRACT                                                                                              1    INTRODUCTION
+Decades of work on censorship evasion have resulted in myriad                                         For a client inside of a censoring regime to access censored con-
+ways to empower clients with the ability to access censored con-                                      tent, it seems quite natural that the client would have to deploy
+tent, but to our knowledge all of them have required some de-                                         something. Indeed, to the best of our knowledge, all prior work in
+gree of client-side participation. Having to download and run anti-                                   censorship evasion has required some degree of deployment at the
+censorship software can put users at risk, and does not help the                                      clients within the censoring regime. Proxies [12, 15], decoy rout-
+many users who do not even realize they are being censored in the                                     ing [40, 41], VPNs, anonymous communication protocols [13], do-
+first place.                                                                                          main fronting [16], protocol obfuscation [24, 25, 37], and recent ad-
+   In this paper, we present the first purely server-side censorship                                  vances that confuse censors by manipulating packets [9, 21, 23, 36]—
+evasion strategies—11 in total. We extend a recent tool, Geneva, to                                   all of these prior solutions require various degrees of active partici-
+automate the discovery and implementation of server-side strate-                                      pation on behalf of clients.
+gies, and we apply it to four countries (China, India, Iran, and Kaza-                                    Unfortunately, active participation on the part of clients can
+khstan) and five protocols (DNS-over-TCP, FTP, HTTP, HTTPS,                                           limit the reach of censorship evasion techniques. In some scenarios,
+and SMTP). We also perform follow-on experiments to understand                                        installing anti-censorship software can put users at risk [30]. For
+why the strategies Geneva finds work, and to glean new insights                                       users who are willing to take on this risk, it can be difficult to boot-
+into how censors operate. Among these, we find that China runs a                                      strap censorship evasion, as the anti-censorship tools themselves
+completely separate network stack (each with its own unique bugs)                                     may be censored [4, 39]. Worse yet, there are many users who do
+for each application-layer protocol that it censors.                                                  not seek out tools to evade censorship because they do not even
+   The server-side techniques we find are easier and safer to deploy                                  know they are being censored [44].
+than client-side strategies. Our code and data are publicly available.                                    Ideally, servers located outside of a censoring regime would be
+                                                                                                      able to help clients evade censorship without the client having to
+CCS CONCEPTS                                                                                          install any extra software whatsoever. If possible, this could result
+                                                                                                      in a more open Internet for users who are otherwise unable (or
+• Social and professional topics → Technology and censor-
+                                                                                                      unfamiliar with how) to access censored content.
+ship; • General and reference → Measurement;
+                                                                                                          To our knowledge, there has been no prior work that has ex-
+                                                                                                      plored evasion techniques that involve no client-side participation
+KEYWORDS                                                                                              whatsoever. This is not for lack of want; rather, at first glance, it
+Censorship; Geneva; Server-side                                                                       would appear that server-side-only techniques could not possibly
+                                                                                                      provide a sufficient solution. To see why, let us consider all of the
+ACM Reference Format:                                                                                 packets that are transmitted that lead up to an HTTP connection be-
+Kevin Bock, George Hughey, Louis-Henri Merino, Tania Arya, Daniel Liscin-                             ing censored due to the client issuing a GET request for a censored
+sky, Regina Pogosian, and Dave Levin. 2020. Come as You Are: Helping Un-                              keyword. First, the client would initiate a TCP three-way hand-
+modified Clients Bypass Censorship with Server-side Evasion. In Annual con-                           shake, during which the client sends a SYN, the server responds
+ference of the ACM Special Interest Group on Data Communication on the appli-                         with a SYN+ACK, and the client responds with an ACK. Then, the
+cations, technologies, architectures, and protocols for computer communication
+                                                                                                      client would send a PSH+ACK packet containing the HTTP request
+(SIGCOMM ’20), August 10–14, 2020, Virtual Event, USA. ACM, New York,
+                                                                                                      with the censored keyword, at which point the censor would tear
+NY, USA, 13 pages. https://doi.org/10.1145/3387514.3405889
+                                                                                                      down the connection (e.g., by injecting RST packets to both the
+                                                                                                      client and the server). Note that the only packet a server sends before
+                                                                                                      a typical censorship event is just a SYN+ACK—this would seem to
+Permission to make digital or hard copies of all or part of this work for personal or                 leave very little room for a censorship evasion strategy.
+classroom use is granted without fee provided that copies are not made or distributed
+for profit or commercial advantage and that copies bear this notice and the full citation                 In this paper, we present the first purely server-side censorship
+on the first page. Copyrights for components of this work owned by others than the                    evasion strategies—11 in total, spanning four countries (China,
+author(s) must be honored. Abstracting with credit is permitted. To copy otherwise, or                India, Iran, and Kazakhstan). Like a recent string of papers [9, 21,
+republish, to post on servers or to redistribute to lists, requires prior specific permission
+and/or a fee. Request permissions from permissions@acm.org.                                           23, 36], these strategies do not involve a custom protocol, but rather
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                   operate by manipulating packets of existing applications, e.g., by
+© 2020 Copyright held by the owner/author(s). Publication rights licensed to the                      inserting, duplicating, tampering, or dropping packets. We verify
+Association for Computing Machinery.
+ACM ISBN 978-1-4503-7955-7/20/08. . . $15.00                                                          that each of these strategies (sometimes with small tweaks) work
+https://doi.org/10.1145/3387514.3405889
+
+
+
+
+                                                                                                586
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                                                      Bock et al.
+
+
+with completely unmodified clients running any major operating                  will accept—unlike traditional off-path attackers who must guess
+system.                                                                         sequence numbers, query IDs, or port numbers [10, 20]. On-path
+   To find these strategies, we make use of an existing tool, called            censors have been observed to inject TCP RSTs to tear down con-
+Geneva [9], which has been shown to be able to automate the dis-                nections [3, 9, 11, 21, 23, 36, 38] and DNS lemon responses to thwart
+covery of client-side strategies. While this required several modest            address lookup [5, 6].
+extensions to the tool, we do not claim them as a primary con-                     To reconstruct application-layer messages and track sequence
+tribution of this paper. Rather, our primary contributions are the              numbers, on-path censors maintain a Transmission Control Block
+discovery that server-side strategies are possible at all, and the              (TCB) for each flow. A TCB comprises sequence numbers, received
+various insights we have gained from follow-up experiments that                 packets, and other information about the connection. A consid-
+explain why the strategies Geneva found work. Though the specific               erable amount of work has gone into modeling and understand-
+circumvention strategies may be patchable, the underlying insights              ing how censors synchronize and re-synchronize their TCB state
+they allowed us to glean are, we believe, more fundamental. These               with the ongoing connection’s [23, 36]. Prior work has found, for
+findings include:                                                               instance, that the presence of a SYN+ACK packet with an incor-
+ • Server-side-only circumvention strategies are possible! We suc-              rect acknowledgement number will cause the GFW to enter a “re-
+    ceeded in finding them in every country we tested (China, India,            synchronization state,” after which it will update its TCB using
+    Iran, and Kazakhstan) and for all of the protocols we were able             the next SYN+ACK packet from the server or the next data packet
+    to trigger censorship with (DNS-over-TCP, FTP, HTTP, HTTPS,                 from the client [36]. Prior work tacitly assumed that censors enter
+    and SMTP).                                                                  these re-synchronization states in the same way regardless of the
+ • The so-called Great Firewall (GFW) of China has a more nuanced               application-layer protocol being censored; we show in §5 that this
+   “resynchronization state” than previously reported [9, 36].                  is not the case.
+ • China uses different network stacks for each of the protocols that              Maintaining a TCB on a per-flow basis is challenging at scale, and
+    it censors; circumvention strategies that work for one application-         thus on-path censors naturally take several shortcuts. For example,
+    layer protocol (e.g., HTTPS) do not necessarily work for another            prior work has found that when on-path censors believe that a TCP
+    (e.g., HTTP or SMTP).                                                       connection has been terminated (e.g., if one of the endpoints sent
+   The rest of this paper is organized as follows. §2 reviews nation-           a valid RST packet), then they delete the corresponding TCB and
+state censorship and prior work. §3 empirically shows that, unfor-              ignore subsequent packets on that connection [9, 11, 23, 36]. Such
+tunately, client-side techniques do not generalize to server-side. §4           shortcuts make censors more scalable, but also more susceptible to
+presents our experiment methodology. We present 11 new server-                  evasion.
+side evasion strategies in §5, and through further examination, shed
+                                                                                In-path Censors In-path (man-in-the-middle) censors also per-
+new light on the inner workings of censorship in China, India, Iran,
+                                                                                form DPI to determine whether to block a connection, but they
+and Kazakhstan. §6 explores our theory that censors employ differ-
+                                                                                can do more than just inject a RST or lemon response. For example,
+ent network stacks for each censored application. §7 shows that our
+                                                                                an in-path censor is able to simply drop a connection’s packets
+server-side strategies work for a wide diversity of client OSes. We
+                                                                                altogether. Alternatively (as we will see in Kazakhstan), an in-path
+discuss deployment considerations in §8 and ethical considerations
+                                                                                censor can also hijack a connection entirely, inject a block-page,
+in §9. Finally, §10 concludes.
+                                                                                and prevent the client’s packets from reaching the server. Evad-
+                                                                                ing an in-path censor requires tricking the censor into believing
+2     BACKGROUND AND RELATED WORK                                               that a connection should not be censored, for instance by hiding
+Here, we review nation-state network censors, and we provide an                 the true identity of the server [13, 40, 41], obfuscating the proto-
+overview of prior work on evading such censors.                                 col [18, 25, 37], or modifying the packets in such a way that the
+                                                                                censor no longer recognizes the forbidden query as a target.
+2.1    Nation-state Censors
+We focus on nation-state-level censors. These are very powerful                 Measuring Censors There has been a wide range of work mea-
+entities who are able to inspect [21], inject [5], and sometimes also           suring how censors work. This can be broadly broken down into
+drop [31] traffic throughout their countries. Nation-state censors              two broad categories:
+operate in two broad ways: on-path (man-on-the-side) or in-path                    First are studies into what specific content or destinations cen-
+(man-in-the-middle) [9, 36]. Our experiments span both kinds; we                sors block [27, 28, 31, 34]. Our work is largely orthogonal to these
+describe them here.                                                             prior efforts; our primary goal is not to discover who or what is
+On-path Censors On-path (man-on-the-side) censors can obtain                    being censored, but to understand how it is being censored (and
+copies of packets, allowing them to overhear all communication                  evade it).
+on a connection. To determine whether or not to censor, these                      Second is the body of work that studies how censors operate [5,
+attackers perform deep-packet inspection (DPI) and typically look               7, 14, 19, 26, 42, 43]. Our work is complementary to these prior
+for keywords they wish to censor, such as DNS queries [5, 6, 43] or             efforts, in that we are able to lend new insights into how several
+resources in HTTP GETs [11, 23, 36].                                            censors perform on-path censorship, as well as gaps in their logic
+   On-path censors are also able to inject packets to both ends of              and bugs in their implementations. For instance, we believe we
+the connection. Because they are able to view all traffic on the                are the first to observe that censors use different transport-layer
+connection, they can trivially inject packets that the end-hosts                techniques depending on the overlying application.
+
+
+
+
+                                                                          587
+Come as You Are: Helping Unmodified Clients
+Bypass Censorship with Server-side Evasion                                                 SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA
+
+2.2    Evasion via Packet Manipulation                                          Like with all genetic algorithms, Geneva composes basic “genetic
+There is a long history of evading on-path and in-path censorship               building blocks” to form more sophisticated actions. In particular, it
+through the application of packet-manipulation strategies. At a high            composes five packet-manipulation building blocks: (1) duplicate
+level, these techniques alter and inject packets at one of the com-             (which duplicates a given packet), (2) fragment (which fragments
+municating endpoints (typically the client). In so doing, their goal            a packet at the IP- or TCP-layer), (3) tamper (which modifies fields
+is to either de-synchronize the censor’s state (e.g., by injecting TTL-         in a packet header), (4) drop (which discards a packet), and (5) send
+limited RSTs [29]) or to confuse the censor into not recognizing a              (which sends the packet). For completeness, we include in the Ap-
+censored keyword (e.g., by segmenting TCP packets).                             pendix a short guide to Geneva’s syntax; for more details, see [9].
+                                                                                Bock et al. showed that Geneva’s simple primitives can be com-
+Client-side evasion The earliest packet-manipulation strategies
+                                                                                bined to reconstruct virtually all previously discovered circumven-
+to evade on-path censors come from an open-source project from
+                                                                                tion strategies. Geneva trains against real censors by running from
+2011, sniffjoke [3]. sniffjoke introduced a handful of client-side
+                                                                                within a censoring nation-state, and it uses its genetic algorithm to
+strategies, such as injecting packets with random sequence numbers
+                                                                                generate, mutate, and evaluate new strategies. Because it is non-
+or injecting packets that shift the sequence number but corrupt the
+                                                                                deterministic, Geneva is in essence like a network fuzzer [22, 35],
+payload. Unfortunately, many of the specific strategies sniffjoke
+                                                                                and as a result has discovered both gaps in censors’ logic as well as
+employed have long been defunct, but its broad approaches were
+                                                                                bugs in their implementations.
+later re-discovered by other work [23, 36].
+                                                                                   We extend this prior work in two fundamental ways: First, like all
+   Recently, there have been four key efforts towards evading
+                                                                                prior censorship circumvention strategies of which we are aware [13,
+on-path censors. Khattak et al. [21], lib·erate [23], INTANG [36],
+                                                                                21, 23, 36, 40, 41], Geneva was previously only run client-side. In
+and Geneva [9] introduced myriad client-side packet-manipulation
+                                                                                this paper, we apply Geneva to discover purely server-side strate-
+strategies. Each of these focused primarily on strategies that ma-
+                                                                                gies with no extra deployment at the client. Second, like with other
+nipulated IPv4 and TCP packets, along with a handful of strategies
+                                                                                similar systems, Geneva was only ever evaluated using HTTP, and
+that manipulated HTTP.
+                                                                                the authors tacitly assumed that if a circumvention strategy oper-
+   Our work is complementary to these prior efforts. Whereas prior
+                                                                                ates only at TCP/IP, then the strategy will work for all TCP-based
+published work focused strictly on client-side strategies, we explore
+                                                                                applications. In this paper, we evaluate over a wide range of appli-
+server-side. Also, prior work focused almost exclusively on HTTP;
+                                                                                cations (DNS-over-TCP, FTP, HTTP, HTTPS, and SMTP) and show
+we explore strategies for more protocols, and show that many
+                                                                                that this assumption is false.
+strategies that work for one protocol do not work for another. Our
+                                                                                   First, we answer a natural question: do previously discovered
+results from investigating multiple protocols lead us to refine prior
+                                                                                client-side results generalize to server-side?
+work’s findings. For instance, Wang et al. [36] showed that the
+GFW was capable of reassembling TCP streams to detect censored
+keywords in HTTP requests; our result confirms this for HTTP, but
+show that the GFW is frequently incapable of doing so over FTP,
+                                                                                3   CLIENT-SIDE STRATEGIES DO NOT
+indicating that censors use different transport-layer techniques                    GENERALIZE
+depending on the application.                                                   Prior work has identified a wealth of client-side strategies for cir-
+Server-side evasion To the best of our knowledge, all prior cen-                cumventing censorship. Some of these strategies are tailored specif-
+sorship evasion systems require some degree of client-side evasion              ically to the client; for instance, “Segmentation” strategies split up a
+software. Even techniques that rely on server-side features, such               client’s HTTP GET request across multiple TCP packets, exploiting
+as domain fronting [16] or decoy routing [41], require client-side              an apparent bug in some censors’ packet reassembly code [9]. How-
+changes. However, there are two server-side strategies that are                 ever, other client-side strategies appear as if they would work from
+similar in spirit. In 2010, Beardsley and Qian [8] demonstrated that            the server, as well. For example, a seminal circumvention strategy
+a variant of TCP simultaneous open was able to bypass some intru-               has the client send a TCP RST with a TTL large enough to reach
+sion detection systems; these do not appear to work against censors,            the censor but too small to reach the server [9, 21, 23, 29, 36]. As a
+but we show in §5 that Geneva discovered multiple simultaneous                  result of this strategy, the censor believes the connection has been
+open-based strategies that work against China’s GFW. brdgrd [38]                torn down and thus pays no attention to future packets from that
+intercepted packets sent by a Tor bridge to the Tor client, and em-             connection, allowing the client to send requests that would have
+ployed a relatively simple strategy—it lowered the TCP window                   otherwise been censored. Should such strategies not also work from
+size of outbound SYN+ACK packets. This caused Tor clients to seg-               the server?
+ment their TLS handshake packets, splitting the set of supported                   We experimentally evaluated whether client-side strategies can
+ciphersuites across multiple TCP packets. At that time, the GFW                 be translated to work from the server-side, as well. Starting with all
+was unable to reassemble TCP segments, and thus this strategy                   36 of the currently working client-side strategies discovered by Bock
+avoided detection and blocking. In 2013, the GFW added the ability              et al. [9], we manually identified 11 strategies that had no obvious
+to reassemble TCP segments, rendering brdgrd defunct. Since then,               server-side analog (such as Segmentation) and discarded them. All
+we are aware of no other work on this topic: all prior literature in            of the remaining 25 strategies involved sending an “insertion packet”
+this space has explored only client-side strategies [9, 21, 23, 36].            (a packet that is processed by the censor but not by the server,
+                                                                                like the TTL-limited RST) during or immediately after the 3-way
+Geneva Geneva employs a genetic algorithm to automatically
+                                                                                handshake.
+discover packet-manipulation strategies to circumvent censorship.
+
+
+
+
+                                                                          588
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                                                                                Bock et al.
+
+
+    The only packet a server typically sends before the censored                                    Country     Vantage Points      Protocols
+query is a SYN+ACK. For each strategy, we generate two new server-                                  China       Beijing, Shanghai   DNS, FTP, HTTP,
+side analogs: one that sends the insertion packet before the SYN+ACK,                                           Shenzen, Zhengzhou HTTPS, SMTP
+and one that sends it after. We then tested these strategies with                                 India         Bangalore           HTTP
+clients at vantage points within China connecting to a server we                                  Iran          Tehran, Zanjan      HTTP, HTTPS
+control at a vantage point in the US.                                                             Kazakhstan Qaraghandy, Almaty HTTP
+    Unfortunately, none of these strategies worked when run server-                           Table 1: Client locations and protocols used in our experi-
+side. This is surprising: many of the “TCB Teardown” strategies                               ments.
+found by Bock et al. [9] involve the client sending tear-down pack-
+ets (insertion packets with RST or RST+ACK flags) immediately after                           to understand the meanings behind any particular packet header
+receiving the server’s SYN+ACK; these server-side analogs also send                           fields. As a result, converting Geneva from client-side to server-side
+tear-down packets immediately after the SYN+ACK, the only dif-                                was relatively straightforward, requiring only minor changes to its
+ference being that they come from the server. We considered the                               implementation.
+possibility that network delays were causing the server’s tear-down                              We configured Geneva to initialize each population pool with
+packets to arrive at the censor after the client’s censored query1 .                          300 individuals, and allowed evolution to take place for 50 genera-
+To account for this, we instrumented our client to delay sending                              tions, or until population convergence occurs. Although Geneva is
+its query until it received the insertion packets, but this was also                          capable of evolving not only how it manipulates packets but also
+unsuccessful at evading censorship.                                                           which packets it triggers on, we observed that for DNS-over-TCP,
+    In other words, for some of these strategies, the only difference                         HTTP, HTTPS, and SMTP, the only packet the server could trigger
+was whether it was the client or the server that sent the insertion                           on before a censorship event was the SYN+ACK packet. Thus, as a
+packets, and yet none of them work. We considered that the censor                             slight optimization, for these protocols, we restricted Geneva to
+may be treating inbound packets differently than outbound—for                                 only be able to trigger on SYN+ACKs.
+instance, it may have been the case that the censor simply ignores
+inbound RST packets. To test for this, we also ran the server from                            4.2     Data Collection Methodology
+inside China and the client in the US, but the strategies continued                           Over the span of five months, we ran Geneva server-side in six
+to fail. This indicates that the GFW tries to determine which host                            countries—Australia, Germany, Ireland, Japan, South Korea, and the
+is the client (the one who initiated the connection), and processes                           US—on five protocols: DNS (over TCP), FTP, HTTP, HTTPS, and
+the client’s packets differently than the server’s.                                           SMTP (all over IPv4). We used unmodified clients within four nation-
+    Collectively, these results show that client-side strategies do not                       state censors—China, India, Iran, and Kazakhstan—to connect to our
+generalize to server-side. Moreover, the results show that clients’                           servers. For each nation-state censor, we trained on each protocol
+and servers’ packets are processed differently, and therefore the cen-                        for which we were able to trigger censorship; all four countries
+sors’ shortcomings that previous work exploited client-side do not                            censored HTTP, but only China censored all six protocols.2 Table 1
+necessarily lend insight into how to circumvent from server-side. In                          shows the client locations and protocols we used throughout our
+short: server-side censorship circumvention requires a blank-slate                            experiments. Within each censored regime, we find no significant
+approach.                                                                                     difference in strategy effectiveness across the different vantage
+                                                                                              points or external servers.
+4 SERVER-SIDE METHODOLOGY                                                                        Each country and protocol required a slightly different configu-
+4.1 Geneva Extensions                                                                         ration to trigger censorship:
+New Protocols Bock et al. [9] previously applied Geneva only to                                • DNS-over-TCP (China): We make a censored request with an un-
+HTTP. We have extended Geneva to be able to train over a variety                                 modified DNS client to open resolvers (Google and Cloudflare),
+of applications across a variety of protocols. Specifically, we added                            as well as resolvers we control outside China.
+support for DNS-over-TCP, FTP, HTTPS, and SMTP.                                                • FTP (China): We sign into FTP servers we control and issue
+                                                                                                 requests for files with sensitive keywords as names (e.g., ul-
+Non-additions We also explored applying server-side evasion
+                                                                                                 trasurf).
+to Tor Bridges and Telegram MTProxy servers [32, 33]. Although
+                                                                                               • HTTP (all countries): In China, we issue GET requests with a cen-
+Tor and Telegram are both blocked at the IP and DNS level, we are
+                                                                                                 sored keyword in the URL parameters (for instance, ?q=ultrasurf).
+unable to trigger active probing to private unpublished Tor bridges
+                                                                                                 In India, Iran, and Kazakhstan, we issue GET requests with a
+or MTProxies. The Tor team is aware that Tor does not currently
+                                                                                                 blacklisted website in the Host: header.
+trigger active probing, and these findings are consistent with recent
+                                                                                               • HTTPS (China and Iran): We perform a TLS handshake with a
+reports [9, 36]. We focus our efforts on the protocols that are getting
+                                                                                                 forbidden URL (e.g., youtube.com in Iran and www.wikipedia.org
+censored today, and we leave a deeper exploration of server-side
+                                                                                                 in China) in the Server Name Indication (SNI) field.
+training over other anti-censorship protocols to later work.
+                                                                                               • SMTP (China): We connect to SMTP servers we control and,
+Server-side Evasion Geneva is largely agnostic to packet seman-                                  from our unmodified clients, send an email to a forbidden email
+tics; it is able to recompute checksums, but it is not configured                                address, xiazai@upup.info [17].
+1 This is not an issue when clients send both the tear-down and the query, because we         2 Contrary to the findings by Aryan et al. [7], we find that Iran no longer censors
+can generally expect packets to arrive FIFO.                                                  DNS-over-TCP at all.
+
+
+
+
+                                                                                        589
+Come as You Are: Helping Unmodified Clients
+Bypass Censorship with Server-side Evasion                                                SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA
+
+
+In all of the above settings, we configure Geneva to consider cen-              Strategy                                Success Rates
+sorship to have been avoided if the connection is not forcibly torn               # Description                DNS FTP HTTP HTTPS SMTP
+down and if the client receives the correct, unaltered data.                    China
+                                                                                  – No evasion                   2% 3%      3%      3%  26%
+Residual Censorship In China, we observe that different proto-                    1 Sim. Open, Injected RST     89% 52%    54%     14%  70%
+cols are handled differently by the GFW. For example, over HTTP,                  2 Sim. Open, Injected Load    83% 36%    54%     55%  59%
+the GFW has residual censorship: for approximately 90 seconds after               3 Corrupt ACK, Sim. Open      26% 65%     4%      4%  23%
+a forbidden request is censored, all TCP requests to the server IP and            4 Corrupt ACK Alone            7% 33%     5%      5%  22%
+port elicit tear-down packets from the GFW immediately following                  5 Corrupt ACK, Injected Load 15% 97%      4%      3%  25%
+                                                                                  6 Injected Load, Induced RST 82% 55%     52%     54%  55%
+the three-way handshake. Prior work has documented the existence
+                                                                                  7 Injected RST, Induced RST   83% 85%    54%      4%  66%
+of residual censorship in some cases for HTTPS; however, we do                    8 TCP Window Reduction         3% 47%     2%      3% 100%
+not observe this behavior from any of our vantage points during
+                                                                                India
+our experiments and confirm that as of time of writing, HTTPS
+                                                                                  – No evasion                  100% 100%       2%     100%    100%
+residual censorship is not active in China. Further, we do not ob-                8 TCP Window Reduction           –    –     100%        –       –
+serve this behavior from any of our vantage points in China for
+                                                                                Iran
+SMTP, DNS-over-TCP, or FTP; after the forbidden request on these
+                                                                                  – No evasion                  100% 100%       0%       0%    100%
+protocols is censored, the user is free to make a second follow-up
+                                                                                  8 TCP Window Reduction           –    –     100%     100%       –
+request immediately.
+                                                                                Kazakhstan
+Evasion Success Rates It has been shown that, somewhat sur-                      – No evasion                   100% 100%       0%     100%    100%
+prisingly, some packet-manipulation strategies succeed only some                 8 TCP Window Reduction            –    –     100%        –       –
+of the time; for instance, Bock et al. [9] found some client-side                9 Triple Load                     –    –     100%        –       –
+strategies that work roughly 50% of the time. Throughout the paper,              10 Double GET                     –    –     100%        –       –
+we present the success rates of the various strategies Geneva has                11 Null Flags                     –    –     100%        –       –
+found. For DNS in particular, this requires some special considera-             Table 2: Summary of server-side-only strategies and their
+tion, because, according to RFC 7766 [2] on DNS-over-TCP: DNS                   success rates. All of these strategies manipulate only TCP, and yet,
+clients SHOULD retry unanswered queries if the connection closes                against China’s GFW, their success rates are application-dependent.
+before receiving all outstanding responses. No specific retry algorithm         Kazakhstan’s HTTPS and Iran’s DNS-over-TCP censorship infras-
+is specified in this document. Censorship by the GFW qualifies as               tructure are currently inactive.
+a premature connection close, and thus results in retries, but the
+RFC leaves the exact number of retries up to the implementer. This              5.1    Server-side Evasion in China
+serves to greatly improve the success rates of any server-side strate-
+                                                                                We applied Geneva from the server side against the GFW across
+gies for DNS-over-TCP: even if the strategy works only 50% of
+                                                                                DNS, FTP, SMTP, HTTP, and HTTPS. Geneva identified 8 distinct
+the time, with just 2 retries (3 total queries), the success rates will
+                                                                                server-side only strategies that are successful at least 50% of the
+improve to 87.5%.
+                                                                                time for at least one protocol in China: 4 for DNS, 5 for FTP, 1 for
+    We have found that, in practice, applications choose different
+                                                                                SMTP, 4 for HTTP, and 2 for HTTPS. We provide packet waterfall
+numbers of DNS retries. Some dig versions make only 1 retry,
+                                                                                diagrams in Figure 1 which show the resulting server- and client-
+others retry repeatedly (sometimes 3–5 times), and others allow
+                                                                                behaviors when the strategies are run. Although the strategies
+the user to specify how many. Python’s DNS library tries 3 times
+                                                                                require no client-side modifications whatsoever, they induce client-
+over TCP when faced with the GFW’s TCP RSTs. Google Chrome
+                                                                                side behavior that assists in circumventing censorship. In the rest
+on Windows retries 4 times after a censorship event (for a total of 5
+                                                                                of this subsection, we explore each of these strategies, explain why
+requests per page load). Chrome also periodically retries failed page
+                                                                                they work, and describe what they teach us about China’s GFW.
+loads (often over 20 times, we have observed). To be consistent with
+most DNS clients, we test all of our strategies with a maximum of
+3 tries.                                                                         Strategy 1: Simultaneous Open, Injected RST (China)
+                                                                                 DNS (89%), FTP (52%), HTTP (54%), HTTPS (14%), SMTP (70%)
+Follow-up Experiments At the end of each run, Geneva out-
+puts the packet-manipulation strategies that succeeded (and failed).              [TCP:flags:SA]-
+We then perform follow-up experiments to understand why the                           duplicate(
+strategies work (or fail) and to glean information about how these                        tamper{TCP:flags:replace:R},
+various censors operate. We describe the specific steps we take                           tamper{TCP:flags:replace:S})-| \/
+in-line with our results.
+                                                                                Simultaneous Open Strategy 1 triggers on outbound SYN+ACK
+5   SERVER-SIDE RESULTS                                                         packets. Instead of sending the SYN+ACK, it replaces it with two
+Here, we detail newly discovered strategies that defeat censors from            packets—a RST and a SYN—and sends them instead. How does an
+the server-side. Table 2 summarizes our results across all countries            unmodified client respond to this strange sequence of packets?
+(China, India, Iran, and Kazakhstan) and applications (DNS-over-                  First, the RST packet is actually ignored by the client, because it
+TCP, FTP, HTTP, HTTPS, and SMTP).                                               does not have the ACK flag set and the TCP connection is not yet
+
+
+
+
+                                                                          590
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                                                                                                                                           Bock et al.
+
+Client            Server   Client            Server   Client            Server   Client            Server   Client            Server    Client            Server   Client               Server Client           Server   Client            Server
+
+           SYN                        SYN                        SYN                        SYN                        SYN                         SYN                         SYN                        SYN                       SYN
+
+                                      RST                        SYN                   SYN/ACK                    SYN/ACK                                                     FIN
+         SYN/ACK                                                                                                                              SYN/ACK                                                     RST                  SYN/ACK
+                                                                                      (bad ackno)                (bad ackno)                                                (w/ load)                                        (small window)
+                                                              SYN                                                                            (bad ackno)
+                                      SYN
+                                                           (corrupted)                       SYN                     SYN/ACK                                             SYN/ACK                     SYN/ACK
+           ACK                                                                                                                                     RST                  (bad ackno)                 (bad ackno)                     ACK
+                                    SYN/ACK
+         PSH/ACK                                                                             RST                        RST                                                   RST                         RST
+          (query)                     ACK                      SYN/ACK                                                                                                                                                         PSH/ACK
+                                                                                                                                                 SYN/ACK                                                                    (query segment)
+           ACK                                                   ACK                      SYN/ACK                      ACK                       (w/ load)
+                                    PSH/ACK                                                                                                                                 SYN/ACK                     SYN/ACK                PSH/ACK
+                                     (query)                                                ACK                      PSH/ACK                                                                                                (query segment)
+         PSH/ACK                                                                                                                                   ACK                        ACK                         ACK
+         (response)                                              ACK                                                  (query)
+                                      ACK                                                 PSH/ACK                                                PSH/ACK                    PSH/ACK                     PSH/ACK                PSH/ACK
+                                                               PSH/ACK                                                                            (query)                    (query)                     (query)            (query segment)
+                                                                                           (query)                     ACK
+                                    PSH/ACK                     (query)
+                                    (response)                                              ACK                                                    ACK                        ACK                         ACK                       ACK
+                                                                                                                     PSH/ACK
+                                                                 ACK                                                 (response)                  PSH/ACK                    PSH/ACK                     PSH/ACK
+                                                                                          PSH/ACK                                                (response)                 (response)                  (response)                PSH/ACK
+                                                               PSH/ACK                    (response)                                                                                                                              (response)
+                                                               (response)
+
+
+                               Strategy 1                 Strategy 2                Strategy 3                 Strategy 4                  Strategy 5                  Strategy 6                  Strategy 7                Strategy 8
+ Normal behavior           Simultaneous open,         Simultaneous open,          Corrupted ACK,             Corrupted ACK,              Corrupted ACK,              Corrupted load,              Injected RST,             TCP window
+                              injected RST               injected load           simultaneous open                alone                   injected load               induced RST                 induced RST                 reduction
+
+
+Figure 1: Server-side evasion strategies in China. All of the strategies work without modifications to the client, and yet they induce
+client-side behavior that helps circumvent censorship. (Standard packets at the beginning and the end are grayed out to emphasize the
+critical differences from normal behavior.)
+
+
+in a synchronized state. Despite RFC 793 [1] suggesting that the                                                                  client. At this point, the GFW should just properly resynchronize
+connection be torn down, we find that in practice, TCP implementa-                                                                onto our connection—but it does not. Why?
+tions across all modern operating systems ignore this RST. Second,                                                                   When TCP simultaneous open is performed, the sequence num-
+the injected SYN packet serves to initiate TCP simultaneous open.                                                                 ber does not advance during the handshake in the same fashion
+    RFC 793 [1] requires TCP implementations to support simultane-                                                                as it does in a regular TCP three-way handshake. During TCP si-
+ous open. Originally, simultaneous open was meant to occur when                                                                   multaneous open, the SYN+ACK packet sent by the client retains
+two hosts attempt to open a connection by sending SYN packets to                                                                  the same sequence number as the original SYN packet, and 1 is
+each other at the same time. However, a server can simulate simul-                                                                not added to the sequence number until the ACK packet is sent.
+taneous open by responding to a SYN packet from the client with a                                                                 Therefore, if the GFW’s resynchronization state is not aware that
+SYN packet of its own. To the client, this resembles simultaneous                                                                 simultaneous open is being performed, it will synchronize onto this
+open, since the client receives a SYN packet, and therefore must re-                                                              SYN+ACK packet and assume that the sequence number has already
+spond with a SYN+ACK packet. This strategy employs simultaneous                                                                   been incremented by 1, as it would be if this were an ACK packet
+open by first sending an inert RST packet, then by setting up the                                                                 finishing the regular 3-way handshake. As such, the GFW will fail
+connection with a SYN packet.                                                                                                     to advance its sequence number by 1 when the request is sent by
+    When used for HTTP, Strategy 1 has a success rate of 54%. We                                                                  the client, making the GFW desynchronized by 1 byte from the real
+see similar success rates for FTP and for each single DNS-over-TCP                                                                connection.
+query (recall that DNS will try up to 3 times).                                                                                      To test this theory, we instrumented a client-side request to
+    It is tempting to assume that this strategy works because the                                                                 decrement the sequence number of the forbidden request by 1
+injected RST tears down the connection, and the SYN packet looks                                                                  while the strategy is run on the server side. If the theory holds, we
+like an entirely new connection in the reverse direction (thereby                                                                 expect to experience censorship approximately 50% of the time (as
+making the censored request sent by the client ignored). However,                                                                 this is how frequently China’s censors enter the resynchronization
+this is not the case—as demonstrated above, injected RST packets                                                                  state [36]). Indeed, when we perform this experiment, that is exactly
+either inside or outside the 3-way handshake from the server are                                                                  the result we see. Note that if we perform this sequence number
+unable to tear down a connection. Another potential theory is                                                                     adjustment experiment without running the server-side strategy,
+that the GFW simply cannot properly handle TCP simultaneous                                                                       we never experience censorship as expected, because the real query
+open; this too, however, is incorrect: if the RST is removed from the                                                             is now desynchronized from the connection.
+strategy, the strategy fails. Instead, we hypothesize that this strategy                                                             This experiment suggests that Strategy 1 actually performs a
+is far more nuanced, and is actually performing a desynchronization                                                               desynchronization attack against the GFW, and that a bug exists in
+attack by exploiting a bug in the GFW’s resynchronization state.                                                                  the GFW’s resynchronization state handling of simultaneous open.
+    Prior work has hypothesized that the presence of a RST packet                                                                 As we will see, this bug is quite powerful, and Geneva identifies it
+during the three-way handshake can put the GFW in a resynchro-                                                                    repeatedly in our experiments.
+nization state with about 50% probability [9, 36]. Therefore, we                                                                     Strangely, Strategy 1 does not work well against HTTPS. We
+expect the injected RST packet not to tear down the connection,                                                                   hypothesize this is because the RST does not cause the GFW to
+but instead to put the GFW into the resynchronization state. Wang                                                                 enter the resynchronization state for HTTPS, but does for the other
+et al. hypothesized that the only packets sent by the server that the                                                             protocols. The rest of this section explores a number of cases in
+GFW resynchronizes on are SYN+ACK packets, so the next packet                                                                     which TCP/IP-level attacks work well for one application-level
+for the GFW to resynchronize on is the SYN+ACK packet sent by the                                                                 protocol but not another; §6 offers an explanation why this occurs.
+
+
+
+
+                                                                                                                     591
+Come as You Are: Helping Unmodified Clients
+Bypass Censorship with Server-side Evasion                                               SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA
+
+
+ Strategy 2: Simultaneous Open, Injected Load (China)                          variants of this species in which the order of the two packets is
+ DNS (83%), FTP (36%), HTTP (54%), HTTPS (55%), SMTP (59%)                     reversed.
+  [TCP:flags:SA]-
+      tamper{TCP:flags:replace:S}(                                              Strategy 4: Corrupt ACK Alone (China)
+          duplicate(,                                                           DNS (7%), FTP (33%), HTTP (5%), HTTPS (5%), SMTP (22%)
+              tamper{TCP:load:corrupt}),)-| \/                                   [TCP:flags:SA]-
+                                                                                     duplicate(
+                                                                                        tamper{TCP:ack:corrupt},)-| \/
+   Strategy 2 also relies on simultaneous open, but with a slightly
+different mechanism. Rather than injecting a RST, it changes the                  Strategy 4 is identical to Strategy 3, but without simultaneous
+outgoing SYN+ACK packet into two SYN packets: the first SYN is well-           open. This shows that, although simultaneous open is not required
+formed and the second has a random payload. It has comparable                  to evade FTP censorship, it improves the success rate (33% vs. 65%).
+success to Strategy 1, though slightly worse for FTP (36% vs. 52%)
+and SMTP (59% vs. 70%), and better for HTTPS (55% vs. 14%).
+   Like with the first strategy, when the first SYN packet reaches              Strategy 5: Corrupt ACK, Injected Load (China)
+the client, it triggers simultaneous open, prompting the client to              DNS (15%), FTP (97%), HTTP (4%), HTTPS (3%), SMTP (25%)
+respond with a SYN+ACK. Since both SYN packets are sent simulta-                 [TCP:flags:SA]-
+neously, both likely cross the GFW before the client responds. The                   duplicate(
+second SYN packet with a payload will induce the GFW to enter the                       tamper{TCP:ack:corrupt},
+resynchronization state, and like last time, the next packet available                  tamper{TCP:load:corrupt})-| \/
+for it to resynchronize on is the SYN+ACK packet from the client,
+again desynchronizing the GFW by 1 from the connection. We
+confirmed this by repeating the prior experiment on this strategy.                Strategy 5 offers an even greater improvement in success rate.
+   Strategy 2 does not damage the TCP connection despite the                   This strategy sends a SYN+ACK with a corrupted ack number, fol-
+client being unmodified. Although it is uncommon for SYN packets               lowed by another SYN+ACK with a random payload. As with the
+to carry a payload, this is permitted by the RFC (this behavior is             previous strategies, the corrupted ack number induces the client
+required by TCP Fast Open), and the payload is ignored by the                  to send a RST packet, which the GFW resynchronizes on. This RST
+client (though the client does respond with an ACK to acknowledge              is critical to the strategy’s success: if we instrument the client to
+the current sequence number).                                                  drop this induced RST, the strategy stops being effective.
+                                                                                  Strategy 5 is highly successful (97%), but again, largely only
+                                                                               applicable to FTP. We do not yet understand the reason for the
+ Strategy 3: Corrupted ACK, Simultaneous Open (China)                          improvement in success rate with the inclusion of simultaneous
+ DNS (26%), FTP (65%), HTTP (4%), HTTPS (4%), SMTP (23%)                       open or an inert payload.
+  [TCP:flags:SA]-                                                                 We draw special attention here to the specific order that the
+      duplicate(                                                               injected packets are sent (first, corrupted ack, followed by injected
+          tamper{TCP:ack:corrupt},                                             payload). When we reverse the order of the packets, the strategy is
+          tamper{TCP:flags:replace:S})-| \/                                    ineffective. However, Geneva discovered a successful species almost
+                                                                               identical to this experimental ineffective strategy, requiring only
+                                                                               one modification:
+    Geneva identified one final strategy relying on simultaneous
+open. Strategy 3 copies the SYN+ACK packet: it corrupts the ack                 Strategy 6: Injected Load, Induced RST (China)
+number of the first, and converts the second to a SYN. The SYN+ACK              DNS (82%), FTP (55%), HTTP (52%), HTTPS (54%), SMTP (55%)
+with the corrupted ack number induces the client to send a RST                   [TCP:flags:SA]-
+packet, before responding with a SYN+ACK to initiate the TCP si-                     duplicate(
+multaneous open. However, unlike Strategies 1 and 2, this strategy                       duplicate(
+is the most successful for FTP.                                                              tamper{TCP:flags:replace:F}(
+    Wang et al. [36], while studying HTTP censorship, hypothesized                               tamper{TCP:load:corrupt},),
+that a SYN+ACK from the server with an incorrect ack number is                               tamper{TCP:ack:corrupt}),)-| \/
+sufficient to trigger the GFW’s resynchronization state. We observe
+that this is no longer true for; however, it does work for FTP censor-
+ship. Therefore, when the SYN+ACK with the corrupted ack number                Resynchronization State, Revisited Strategy 6 replaces the
+is sent, the FTP portion of the GFW enters the resynchronization               outbound SYN+ACK with three packets: (1) A FIN with a random
+state and resynchronizes on the next packet from the client—the                payload, (2) A SYN+ACK with a corrupted ack number, and (3) The
+RST induced by the incorrect ack number. Because the RST packet                original SYN+ACK. Note the apparent similarity with Strategy 5: an
+has the incorrect sequence number, the GFW will become desyn-                  inert payload and SYN+ACK with corrupted ack are both sent to the
+chronized from the connection. Geneva also identified successful               client, but Geneva found that adding the FIN makes the strategy
+
+
+
+
+                                                                         592
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                                                          Bock et al.
+
+
+more effective for all but FTP. We also found that this strategy                   Strategy 8: TCP Window Reduction (China)
+works equally well if an ACK flag is sent instead of FIN.                          DNS (3%), FTP (47%), HTTP (2%), HTTPS (3%), SMTP (100%)
+   When the FIN (or ACK) packet with the payload arrives at the
+                                                                                     [TCP:flags:SA]-
+client, it is ignored, and like with previous strategies, when the cor-
+                                                                                      tamper{TCP:window:replace:10}(
+rupted SYN+ACK packet arrives, it induces a RST. However, unlike
+                                                                                       tamper{TCP:options-wscale:replace:},)-|\/
+the previous strategies, this RST packet is not a critical component
+of the strategy, but rather a vestigial side-effect of it—if we instru-
+ment the client to drop the RST, the strategy is still equally effective.
+This is because the GFW is resynchronizing not on the RST, but                    indicating that the GFW indeed synchronized on this packet, and
+instead on the SYN+ACK packet with an incorrect ack number.                       confirming our new model of GFW’s resynchronization state.
+   This presents a stark difference from Strategy 5—once the cor-                 TCP Window Reduction Strategy 8 works by reducing the
+rupted ack number caused the GFW to enter the resynchronization                   TCP window size and removing wscale options from the SYN+ACK
+state over FTP, the GFW did not resynchronize on the next packet                  packet, inducing the client to segment the forbidden request. This
+in the connection (which would be a SYN+ACK with the correct                      strategy is almost the exact same strategy identified by brdgrd [38]
+sequence and ack numbers), but rather on the next packet from                     in 2012. The fact that this strategy works at all is highly surprising—
+the client (the RST with an incorrect sequence number). This has a                the GFW has had the capacity to reassemble segments since brdgrd
+surprising implication: depending on the reason the GFW enters                    became defunct in 2012. It appears that the portion of the GFW
+the resynchronization state, it behaves differently.                              responsible for FTP censorship is incapable of reassembling TCP
+   In summary, our hypothesis for the new behavior of the resyn-                  segments. This strategy is also the most effective at evading SMTP
+chronization state is as follows:                                                 censorship in China, and as we show next, it is highly effective in
+                                                                                  other countries, as well.
+   (1) A payload from the server on a non-SYN+ACK packet causes
+       the GFW to resynchronize on the next SYN+ACK packet from
+                                                                                  5.2    Server-side Evasion in India & Iran
+       the server or the next packet from the client with the ACK
+       flag set for every protocol.                                               Our vantage points in India are all within the Airtel ISP, and we
+   (2) A RST from the server causes the GFW to resynchronize                      confirm that Airtel only censors over HTTP [43]. Our vantage
+       on the next packet it sees from the client for each protocol               points in Iran are in Zanjan and Tehran; here, HTTP, HTTPS, and
+       except HTTPS.                                                              DNS is censored (though DNS-over-TCP is uncensored, so we will
+   (3) A SYN+ACK with a corrupted ack number only causes a                        focus on HTTP and HTTPS here).
+       resync for FTP, and it resynchronizes on the next packet                      Airtel’s censorship injects an HTTP 200 with a block page with a
+       from the client.                                                           FIN+PSH+ACK packet instead of tearing down the connection. Iran’s
+                                                                                  censorship simply “blackholes” the traffic, dropping the offending
+   We test this theory with Strategy 7, which begins by copying the               packet and all future packets from the client in the flow for 1 minute.
+SYN+ACK packet twice. To the first duplicate, the flags are changed               In India, as reported by Yadav et al., we also observe a follow-up
+to RST, to the second duplicate, the ack number is corrupted, and                 RST packet from the middlebox for good measure [43].
+the third is left unchanged. All three packets are then sent. The first              We find that both countries only censor on each protocol’s de-
+RST packet is ignored by the client, the corrupted ACK induces the                fault ports (80, 443); hosting a web server on any other port defeats
+client to send a RST, and finally the client responds to the server’s             censorship completely. Both countries’ middleboxes also do not
+SYN+ACK with an ACK to properly finish the handshake.                             seem to track connection state at all: sending a forbidden request
+                                                                                  without performing a three-way handshake to the server elicits a
+                                                                                  censorship response.
+ Strategy 7: Injected RST, Induced RST (China)
+                                                                                     Given the lack of state tracking for these middleboxes, the prob-
+ DNS (83%), FTP (85%), HTTP (54%), HTTPS (4%), SMTP (66%)
+                                                                                  lem of server-side evasion becomes even more challenging: there is
+   [TCP:flags:SA]-                                                                no censor state to invalidate or teardown, so the only feasible strate-
+       duplicate(                                                                 gies are those that mutate the client’s forbidden request in a manner
+           duplicate(                                                             that cannot be processed by the censor. When deployed from the
+               tamper{TCP:flags:replace:R},                                       server side, Geneva identifies one such strategy in both countries
+               tamper{TCP:ack:corrupt}),)-|                                       that we have already seen: TCP Window Reduction (Strategy 8).
+                                                                                     Again, simply by reducing the TCP window size of the SYN+ACK
+                                                                                  packet, it induces the client to segment the forbidden request. This
+   If our above new model for the resynchronization state holds                   works because the middleboxes in both countries appear incapable
+true, we expect the first RST packet of Strategy 7 to put the GFW                 of reassembling TCP segments, so once the forbidden request is
+in the resynchronization state for every protocol but HTTPS, and                  segmented, it is uncensored.
+resynchronize not on the next packet it sees in the connection or                    This result, combined with the similar success of this strategy in
+the next SYN+ACK, but on the next packet it sees from the client,                 China against FTP and SMTP, suggests a pattern of generalizability
+which is the induced RST with an incorrect sequence number.                       for client-side strategies. Client-side strategy species that work by
+   To test this, we instrumented a client to adjust its sequence num-             performing simple segmentation can be re-deployed at the server-
+bers to match that in the RST packet. This resulted in censorship,                side in the form of a strategy that induces simple segmentation.
+
+
+
+
+                                                                            593
+Come as You Are: Helping Unmodified Clients
+Bypass Censorship with Server-side Evasion                                                       SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA
+
+
+Client            Server   Client            Server   Client                Server        We find the size of the payload injected by the server does not
+                                                                                      affect the success of the strategy; whether just 1 byte is injected or
+           SYN                        SYN                        SYN
+                                                                                      hundreds, the strategy is equally effective. This suggests that it is
+       SYN/ACK                   SYN/ACK                           ं
+      (rand load)              (benign GET)                    (no flags)             the presence of the payloads, not the length of the payloads, that
+                                                                                      causes the censor to fail.
+       SYN/ACK                   SYN/ACK                       SYN/ACK
+      (rand load)              (benign GET)                                               We also find that it is critical that each of the SYN+ACK packets
+       SYN/ACK                                                   ACK                  have the payload. If we instrument the strategy instead to send just
+      (rand load)                     ACK
+                                                                                      one SYN+ACK with a payload (either first, in the middle, or last), the
+                                                               PSH/ACK
+           ACK                        ACK                       (query)               strategy fails, or if we instrument the strategy to send two SYN+ACK
+           ACK                      PSH/ACK                                           with a payload (back-to-back in the beginning, back-to-back at the
+                                                                 ACK
+           ACK                       (query)                                          end, and with an empty SYN+ACK in between), the strategy fails. The
+         PSH/ACK                                               PSH/ACK                strategy only works if three back-to-back packets with a payload
+                                      ACK                      (response)
+          (query)                                                                     are sent during the handshake.
+                                    PSH/ACK
+           ACK                      (response)                                            We first test if this strategy is causing a desynchronization in the
+         PSH/ACK
+                                                                                      censor. If the censor advances its TCB upon seeing the SYN+ACK
+         (response)                                                                   payload, we do not know if the censor will advance it for all of the
+                                                                                      packets, or just some subset of them. To test each of these cases,
+     Strategy 9                Strategy 10               Strategy 11
+                                                                                      we instrumented the client to increment the sequence number of
+   Triple Random              Double Benign               Null Flags                  its forbidden request by single, double, and triple the length of the
+      Payload                  HTTP GET                                               injected payload. However, none of these instrumented requests
+                                                                                      trigger censorship, suggesting that this attack does not perform a
+Figure 2: Server-side evasion strategies that are successful                          desynchronization attack against the censor.
+against HTTP in Kazakhstan.                                                               Instead, we hypothesize the censor monitors connections specif-
+                                                                                      ically for patterns that resemble normal HTTP connections, and
+                                                                                      seeing payloads from the server during the handshake violates this
+5.3      Server-side Evasion in Kazakhstan                                            model, causing it to ignore the connection. However, we do not
+Kazakhstan has deployed multiple types of censorship. Previous                        understand why three payloads are required to enter this state. The
+works have explored weaknesses in their now-defunct HTTPS man-                        next strategies identified by Geneva support this hypothesis.
+in-the-middle [9]. Here, we focus on their in-network DPI censor-
+ship of HTTP. Like the Airtel ISP, the censor steps in when a forbid-                  Strategy 10: Double GET (Kazakhstan)                 HTTP (100%)
+den URL is specified in the Host: header of an HTTP GET request.
+When the censor activates, it first performs a man-in-the-middle,                        [TCP:flags:SA]-
+so all packets in the TCP stream (including the forbidden request)                           tamper{TCP:load:replace:GET / HTTP1.}(
+for approximately 15 seconds are intercepted by the censor and                                   duplicate,)-| \/
+will not reach the server. The censor then injects a FIN+PSH+ACK
+packet with a block page to inform the user the page is blocked and                      Strategy 10 duplicates the outbound SYN+ACK packet and sets
+the connection terminates.                                                            the load to the first few bytes of a well-formed, benign HTTP GET
+   We provide an overview of our successful server-side evasion                       request. Since this payload is on the SYN+ACK, the client ignores it,
+strategies against Kazakhstan in Figure 2.                                            and the TCP connection is unharmed, but the payload is processed
+                                                                                      by the censor. The above strategy shows the minimum portion of a
+ Strategy 9: Triple Load (Kazakhstan)                 HTTP (100%)                     HTTP GET request required for the strategy to work (if the “.” is
+                                                                                      removed, the strategy stops working). As long as the GET request
+  [TCP:flags:SA]-
+                                                                                      is well-formed up to the “.”, the strategy works; for example, the
+      tamper{TCP:load:corrupt}(
+                                                                                      strategy works equally well if we specify the rest of the GET request
+          duplicate(
+                                                                                      or use a different or longer path. We also find that the duplicate is
+              duplicate,),)-| \/
+                                                                                      required for this strategy to work; if the GET is only sent once, the
+                                                                                      strategy does not work.
+   Strategy 9 takes the outbound SYN+ACK packet, adds a random                           Frankly, we do not understand why this strategy works. We
+payload, and then duplicates it twice, effectively sending three                      hypothesize the request is just enough to pass a regular expression
+back-to-back SYN+ACK packets with payloads. The payloads and                          or pattern matching inside the censor, and seeing the well-formed
+duplicate packets are ignored by the client, and the client completes                 GET request is sufficient for the censor to think the server is actually
+the 3-way handshake. This strategy works 100% of the time in                          the client. To confirm the censor is processing injected packets, we
+Kazakhstan.                                                                           try probing the censor by injecting forbidden GET requests. We
+   Strangely, we find that Strategy 9 is effective only if the packet                 find two ways to inject the content such that it elicits a response
+with the load is sent at least three times. Increasing the number                     from the censor: injecting two GET requests during the handshake,
+of duplicates does not reduce the effectiveness of the strategy, but                  or performing simultaneous open and injecting one GET request
+removing any of them renders the strategy unsuccessful.                               after during the handshake.
+
+
+
+
+                                                                                594
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                                                                             Bock et al.
+
+
+   We do not understand why two requests are required to elicit a                                                                          Network path
+                                                                                                                        …                                                  …
+
+
+
+
+                                                                                                         HTTPS
+
+                                                                                                                 SMTP
+                                                                                                  HTTP
+response during the handshake; we hypothesize the first request
+
+
+
+
+                                                                                      DNS
+
+                                                                                            FTP
+is needed to break out of the censor’s “handshake” state and the                                                            DNS      FTP      HTTP        HTTPS     SMTP
+second request is then processed. To test this hypothesis, we try                                 TCP                       TCP      TCP       TCP        TCP        TCP
+injecting a forbidden request followed by a benign request, and                                   IP                        IP        IP        IP         IP         IP
+no censorship occurs. This indicates that when content is injected
+before a connection is established, it is the second request that the             (a) Single censorship box                       (b) Multiple censorship boxes
+censor processes.
+                                                                                  Figure 3: Single versus multiple censorship boxes. A standard
+ Strategy 11: Null Flags (Kazakhstan)                  HTTP (100%)                assumption is that evasion strategies that work for one application
+                                                                                  will work for another within a given country. However, our results
+    [TCP:flags:SA]-
+                                                                                  indicate that China’s GFW uses distinct censorship boxes for each
+        duplicate(
+                                                                                  protocol, each with their own network stacks (and bugs).
+           tamper{TCP:flags:replace:},)-| \/
+
+                                                                                  Our multi-box theory suggests that the GFW can never fail closed
+   Strategy 11 duplicates outbound SYN+ACK packet. To the first
+                                                                                  because, although one box may not recognize a packet, it must
+duplicate, all of the TCP flags are cleared before it is sent, and the
+                                                                                  assume that another box might. If each censorship box were fail-
+second duplicate is sent unchanged. We find this strategy works
+                                                                                  closed, the GFW would destroy every connection.
+100% of the time. Although Geneva first discovered this strategy
+                                                                                     To see if we can detect the presence of multiple boxes, we sought
+by clearing the TCP flags, it also identified the strategy works as
+                                                                                  to locate them via TTL-limited censored probes [43]. We instru-
+long as FIN, RST, SYN, and ACK are not used. We hypothesize the
+                                                                                  mented a client to perform 3-way handshakes with servers of vari-
+censor is monitoring for “normal” TCP handshake patterns, and
+                                                                                  ous protocols, and then send the query repeatedly with increment-
+when those patterns are violated, the connection is ignored.
+                                                                                  ing TTLs until it elicits a response from a censor. We found that, in
+   Finally, as expected, Strategy 8 also works in Kazakhstan: induc-
+                                                                                  China, censorship occurred at the same number of hops for each
+ing client segmentation is sufficient to defeat the censor.
+                                                                                  protocol at each vantage point. This indicates that, if there are
+                                                                                  indeed multiple boxes, then China collocates them.
+6    MULTIPLE CENSORSHIP BOXES
+The server-side evasion strategies from §5 exhibit a surprising prop-             7    CLIENT COMPATIBILITY
+erty: although they strictly operate at the level of TCP (specifically
+                                                                                  The evasion strategies presented in §5 take advantage of esoteric
+the 3-way handshake), they have varying success rates depending
+                                                                                  features of TCP that appear to have faulty implementations in
+on the higher-layer application within a given country. This defies
+                                                                                  nation-state censors’ firewalls. Server-side deployment risks mak-
+expectation: our evasion strategies exploit gaps in censors’ logic or
+                                                                                  ing the server unreachable to any client that also has the same
+implementation at the transport layer, and thus those same gaps
+                                                                                  shortcomings. Conversely, strategies that work for a diverse set of
+ought to be exploitable by all higher-layer applications. Exceptions
+                                                                                  clients are readily deployable. Here, we comprehensively evaluate
+to this indicate either a cross-layer violation or a different network
+                                                                                  of all of the strategies against a diversity of client operating systems,
+stack implementation for each application—two phenomena that
+                                                                                  and we provide some anecdotal evidence across different link types.
+are necessarily rare in the layered design of the Internet.
+   The remaining explanation is that China uses distinct boxes—                   Experiment Setup We formed a private network consisting of an
+with distinct network stack implementations—for each of the appli-                Ubuntu 18.04.3 server running each of the server-side TCP strate-
+cation protocols they censor. We depict this in Figure 3.                         gies (using Apache2.4 for HTTP and HTTPS). For our clients, we
+   This raises an important question: how does the censor know                    used 17 different versions of 6 popular operating systems: Win-
+which box to apply? This is not as simple as triggering on port                   dows (XP SP3, 7 Ultimate SP1, 8.1 Pro, 10 Enterprise (17134), Server
+numbers; recall that, in our experiments, we randomize the server’s               2003 Datacenter, Server 2008 Datacenter, Server 2013 Standard,
+port numbers, and yet still experience censorship for each protocol.              Server 2018 Standard), MacOS (10.15), iOS (13.3), Android (10),
+Indeed, most of the GFW’s censorship is not port-specific.                        Ubuntu (12.04.5, 14.04.3, 16.04.4, 18.04.1), and CentOS (6, 7). We
+   We posit that each of the GFW’s separate censorship boxes in-                  tried each protocol and each server-side strategy against each client.
+dividually track all TCP connections until it identifies network                  OS Results We found that all but three strategies worked on every
+traffic that matches its target protocol (i.e., until the request). Note,         version of every client OS. The only exceptions were Strategies 5, 9,
+however, that most of our strategies complete before the end of the               and 10, each of which failed to work on any of the versions of
+3-way handshake—before it can be determined which application                     Windows and MacOS. These three strategies all involve sending
+is using it. Thus, if our theory is correct, then when an application-            a SYN+ACK with a payload; Linux’s TCP stack ignores these, but
+specific TCP-level strategy is used, all of the protocols’ processing             Windows’ and MacOS’s do not.
+engines react, but only some of them respond incorrectly.                            However, we can slightly alter Strategies 5, 9, and 10 to make
+   Separate censoring boxes would also explain why the GFW never                  them work with all clients. The key insight is that these strategies
+“fails closed”; i.e., it does not default to censorship if it observes            work on Linux precisely because Linux ignores the payload (but
+packets that are not associated with a TCB or that it cannot parse.               censors do not). However, we can modify the strategy in other ways
+
+
+
+
+                                                                            595
+Come as You Are: Helping Unmodified Clients
+Bypass Censorship with Server-side Evasion                                               SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA
+
+
+to make the client ignore the packet while the censor still accepts            was done from machines directly under our control. Geneva gener-
+it; this is commonly referred to as an “insertion” packet, and there           ates relatively little traffic while training [9] and does not spoof IP
+are other ways to create insertion packets [9]. For instance, we can           addresses or ports. We follow the precedent of evaluating strategies
+send the payload packets with a corrupted chksum (so they are                  strictly serially, which rate-limits how quickly it creates connec-
+processed by the censor but not the client), and send the original             tions and sends data. We believe this mitigates any potential impact
+SYN+ACK packet unmodified afterwards. We re-evaluated these                    it may have had on other hosts on the same network.
+three strategies with this modification, and found that with this
+small change, the strategies worked for all client operating systems.          Ethical Considerations of Server-side Evasion In traditional,
+An area of future work is evolving strategies directly against many            client-side tools for censorship evasion, the user is directly respon-
+operating systems to avoid requiring these post-hoc modifications.             sible for attempting to evade the censor, and is taking a deliberate
+Results Can Vary by Network We close this section with an                      action to do so. As such, the user has the opportunity to both decide
+anecdotal observation. In addition to the tests on our private net-            and consent to the evasion, and (ideally) is knowledgeable of the risk
+work, we also tested all strategies from a Pixel 3 running Android             associated with attempting to (and/or failing to) evade censorship.
+10 on wifi and two cellular networks: T-Mobile, and AT&T in a                     However, such an opportunity may not always be present when
+non-censoring country (anonymized for submission). All strategies              server-side strategies are applied to traditional, non-evasive proto-
+worked over wifi, and all worked on the two cellular networks                  cols (like DNS, FTP, HTTP, and SMTP). Every server-side strategy
+except Strategies 1 and 3 for T-Mobile and Strategies 1, 2, and 3              discussed in this work runs during the 3-way handshake, so the
+(all of the simultaneous open strategies) for AT&T. We speculate               user has no in-band opportunity to be informed or consent to the
+that the failures were caused by other in-network middleboxes.                 server applying strategies over their connection. This raises an eth-
+This indicates that, while the client may not be an issue with some            ical question: Should servers have to seek informed consent from
+server-side strategies, the client’s network might.                            users before evading censorship on their behalf?
+   These results collectively demonstrate that, when deploying                    There are several precedents that lead us to believe that such
+server-side strategies, it is important to test across a wide range of         consent is not necessary. Various evasion techniques are regularly
+clients and network middleboxes. Fortunately, many of the strate-              deployed without explicit support from users, such as wider de-
+gies we have found appear to work across a very wide range of                  ployments of HSTS, HTTPS, or encrypted SNI, and new techniques
+networks and client types, but for practical deployments, a global             such as DNS-over-TLS and DNS-over-HTTPS.
+study of network compatibility would be an important and inter-                   Whatever the answer to this question, we did not face any of
+esting avenue of future work.                                                  these concerns during our experimentation: our servers were not
+                                                                               public-facing, served no sensitive content, and were not connected
+8   DEPLOYMENT CONSIDERATIONS                                                  to by anyone besides our own clients.
+Where to Deploy? Though we refer to them as “server-side,” the
+strategies we have presented could be deployed at any point in
+the path between the censor and the server. For instance, a reverse
+                                                                               10    CONCLUSION
+proxy (such as a CDN), a common hosting platform (like Amazon                  We have presented eleven server-side packet-manipulation strate-
+AWS), or even a middlebox along the path (like in TapDance [40])               gies for evading nation-state censors—ten of which are novel and,
+could run our strategies by manipulating packets in-flight. However,           to our knowledge, the only working server-side strategies today.
+for ease of deployment, we anticipate that our strategies will mainly          Our results lend greater insight into how the national censors in
+be run at whichever host is performing the 3-way handshake with                China, India, Iran, and Kazakhstan operate: we find, for instance,
+the client. Our strategies incur little computation or communication           that the GFW appears to use separate censoring systems for each
+overhead (at most three extra payloads), so we expect that they                application it censors, and that each such system has gaps in its
+could be deployed even in performance-critical settings.                       logic, bugs in its implementation, and different network stacks—
+Which Strategies to Use? As our results have shown, strategies                 all of which we have shown can be exploited to evade censorship.
+that work in one country or ISP do not necessarily work in another.            Such heterogeneity severely complicates the process of evading cen-
+Thus, in deployment, the server must determine which strategy                  sorship. Fortunately, we have shown that, by applying automated
+to use on a per-client basis. This may prove challenging, as the               tools like Geneva [9], it is possible to efficiently evade (across mul-
+server must make its determination based only on the client’s SYN              tiple protocols) and understand a threat as nuanced (and buggy) as
+packet. Coarse-grained, country-level IP geolocation may suffice               nation-state censors. Our code and data are publicly available at
+for nation-states that exhibit mostly consistent censorship behavior           https://geneva.cs.umd.edu.
+throughout their borders (like China). However, for countries with
+region-specific behavior (such as Iran or Russia), finer-grained de-
+termination of ISP may be required. Rapid, accurate determination
+                                                                               ACKNOWLEDGMENTS
+of which strategies to use is an important area of future work.                We thank the anonymous reviewers for their helpful feedback. We
+                                                                               also thank our collaborators from the OTF and OONI communi-
+9   ETHICAL CONSIDERATIONS                                                     ties, who have contributed insights and resources that made this
+                                                                               work possible. This research was supported in part by the Open
+Ethical Experiments We designed our experiments to have min-
+                                                                               Technology Fund and NSF grants CNS-1816802 and CNS-1943240.
+imal impact on other hosts and users. All of our testing and training
+
+
+
+
+                                                                         596
+SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA                                                                                                                     Bock et al.
+
+
+REFERENCES                                                                                       [28] Paul Pearce, Ben Jones, Frank Li, Roya Ensafi, Nick Feamster, Nick Weaver, and
+ [1] 1981. Transmission Control Protocol. RFC 793. RFC Editor. https://www.                           Vern Paxson. 2017. Global Measurement of DNS Manipulation. In USENIX Security
+     rfc-editor.org/rfc/rfc793.txt                                                                    Symposium.
+ [2] 2016. DNS Transport over TCP - Implementation Requirements. RFC 7766. RFC                   [29] Thomas H. Ptacek and Timothy N. Newsham. 1998. Insertion, Evasion, and
+     Editor. https://tools.ietf.org/html/rfc7766                                                      Denial of Service: Eluding Network Intrusion Detection. In Secure Networks.
+ [3] Claudio Agosti and Giovanni Pellerano. 2011. SniffJoke: transparent TCP con-                [30] Sigal Samuel. 2019. China is installing a secret surveillance app on touristsâĂŹ
+     nection scrambler. https://github.com/vecna/sniffjoke. (2011).                                   phones. https://www.vox.com/future-perfect/2019/7/3/20681258/
+ [4] agrabeli.     2017.               Internet     Censorship    in     Iran:     Find-              china-uighur-surveillance-app-tourist-phone. (2019).
+     ings     from      2014-2017.                 https://blog.torproject.org/                  [31] Rachee Singh, Rishab Nithyanand, Sadia Afroz, Paul Pearce, Michael Carl
+     internet-censorship-iran-findings-2014-2017. (2017).                                             Tschantz, Phillipa Gill, and Vern Paxson. 2017. Characterizing the Nature and
+ [5] Anonymous. 2012. The Collateral Damage of Internet Censorship. ACM SIG-                          Dynamics of Tor Exit Blocking. In USENIX Security Symposium.
+     COMM Computer Communication Review (CCR) 42, 3 (2012), 21–27.                               [32] TelegramMessenger. 2019.              MTProxy.           https://github.com/
+ [6] Anonymous. 2014. Towards a Comprehensive Picture of the Great Firewall’s                         TelegramMessenger/MTProxy. (2019).
+     DNS Censorship. In USENIX Workshop on Free and Open Communications on the                   [33] Inc. The Tor Project. [n. d.]. Tor Project: Bridges. https://2019.www.
+     Internet (FOCI).                                                                                 torproject.org/docs/bridges.html.en. ([n. d.]).
+ [7] Simurgh Aryan, Homa Aryan, and J. Alex Halderman. 2013. Internet Censorship                 [34] Benjamin VanderSloot, Allison McDonald, Will Scott, J. Alex Halderman, and
+     in Iran: A First Look. In USENIX Workshop on Free and Open Communications on                     Roya Ensafi. 2018. Quack: Scalable Remote Measurement of Application-Layer
+     the Internet (FOCI).                                                                             Censorship. In USENIX Security Symposium.
+ [8] Tod Beardsley and Jin Qian. 2010. The TCP Split Handshake: Practical Effects                [35] Spandan Veggalam, Sanjay Rawat, Istvan Haller, and Herbert Bos. 2016. IFuzzer:
+     on Modern Network Equipment. Network Protocols and Algorithms 2, 1 (2010),                       An Evolutionary Interpreter Fuzzer using Genetic Programming. In European
+     197–217.                                                                                         Symposium on Research in Computer Security (ESORICS).
+ [9] Kevin Bock, George Hughey, Xiao Qiang, and Dave Levin. 2019. Geneva: Evolv-                 [36] Zhongjie Wang, Yue Cao, Zhiyun Qian, Chengyu Song, and Srikanth V. Krishna-
+     ing Censorship Evasion. In ACM Conference on Computer and Communications                         murthy. 2017. Your State is Not Mine: A Closer Look at Evading Stateful Internet
+     Security (CCS).                                                                                  Censorship. In ACM Internet Measurement Conference (IMC).
+[10] Yue Cao, Zhiyun Qian, Zhongjie Wang, Tuan Dao, Srikanth V. Krishnamurthy,                   [37] Zachary Weinberg, Jeffrey Wang, Vinod Yegneswaran, Linda Briesemeister,
+     and Lisa M. Marvel. 2016. Off-Path TCP Exploits: Global Rate Limit Considered                    Steven Cheung, Frank Wang, and Dan Boneh. 2012. StegoTorus: A Camou-
+     Dangerous. In USENIX Security Symposium.                                                         flage Proxy for the Tor Anonymity System. In ACM Conference on Computer and
+[11] Richard Clayton, Steven J. Murdoch, and Robert N. M. Watson. 2006. Ignoring the                  Communications Security (CCS).
+     Great Firewall of China. In Privacy Enhancing Technologies Symposium (PETS).                [38] Philipp Winter. 2012. brdgrd (Bridge Guard). https://github.com/
+[12] Roger Dingledine. 2012.                 Obfsproxy: the next step in the                          NullHypothesis/brdgrd. (2012).
+     censorship       arms     race.               https://blog.torproject.org/                  [39] Philipp Winter and Stefan Lindskog. 2012. How the Great Firewall of China
+     obfsproxy-next-step-censorship-arms-race. (2012).                                                is Blocking Tor. In USENIX Workshop on Free and Open Communications on the
+[13] Roger Dingledine, Nick Mathewson, and Paul Syverson. 2004. Tor: The Second-                      Internet (FOCI).
+     Generation Onion Router. In USENIX Security Symposium.                                      [40] Eric Wustrow, Colleen M. Swanson, and J. Alex Halderman. 2014. TapDance: End-
+[14] Roya Ensafi, David Fifield, Philipp Winter, Nick Feamster, Nicholas Weaver,                      to-Middle Anticensorship without Flow Blocking. In USENIX Annual Technical
+     and Vern Paxson. 2015. Examining How the Great Firewall Discovers Hidden                         Conference.
+     Circumvention Servers. In ACM Internet Measurement Conference (IMC).                        [41] Eric Wustrow, Scott Wolchok, Ian Goldberg, and J. Alex Halderman. 2011. Telex:
+[15] David Fifield, Nate Hardison, Jonathan Ellithorpe, Emily Stark, Dan Boneh, Roger                 Anticensorship in the Network Infrastructure. In USENIX Annual Technical Con-
+     Dingledine, and Phil Porras. 2012. Evading Censorship with Browser-Based                         ference.
+     Proxies. In Privacy Enhancing Technologies Symposium (PETS).                                [42] Xueyang Xu, Morley Mao, and J. Alex Halderman. 2011. Internet Censorship in
+[16] David Fifield, Chang Lan, Rod Hynes, Percy Wegmann, and Vern Paxson. 2015.                       China: Where Does the Filtering Occur?. In Passive and Active Network Measure-
+     Blocking-resistant communication through domain fronting. In Privacy Enhanc-                     ment Workshop (PAM).
+     ing Technologies Symposium (PETS).                                                          [43] Tarun Kumar Yadav, Akshat Sinha, Devashish Gosain, Piyush Kumar Sharma,
+[17] fqrouter. 2015. Detailed GFW’s three blocking methods for SMTP pro-                              and Sambuddho Chakravarty. 2018. Where The Light Gets In: Analyzing Web
+     tocol.            https://web.archive.org/web/20151121091522/http:                               Censorship Mechanisms in India. In ACM Internet Measurement Conference (IMC).
+     //fqrouter.tumblr.com/post/43400982633/%E8%AF%A6%E8%BF%                                     [44] Li Yuan. 2018. A Generation Grows Up in China Without Google, Face-
+     B0gfw%E5%AF%B9smtp%E5%8D%8F%E8%AE%AE%E7%9A%84%E4%B8%89%E7%                                       book or Twitter. https://www.nytimes.com/2018/08/06/technology/
+     A7%8D%E5%B0%81%E9%94%81%E6%89%8B%E6%B3%95. (2015).                                               china-generation-blocked-internet.html. (2018).
+[18] Amir Houmansadr, Chad Brubaker, and Vitaly Shmatikov. 2013. The Parrot is
+     Dead: Observing Unobservable Network Communications. In IEEE Symposium                      Appendices are supporting material that has not been peer-reviewed.
+     on Security and Privacy.
+[19] Jill Jermyn and Nicholas Weaver. 2017. Autosonda: Discovering Rules and Trig-
+     gers of Censorship Devices. In USENIX Workshop on Free and Open Communica-                  APPENDIX: GENEVA’S SYNTAX
+     tions on the Internet (FOCI).
+[20] Dan Kaminsky. 2008. It’s The End of the Cache As We Know It. http://                        For completeness, we include in this appendix a review of Geneva’s
+     kurser.lobner.dk/dDist/DMK_BO2K8.pdf. (2008).                                               syntax, which we use throughout the paper. For more details, please
+[21] Sheharbano Khattak, Mobin Javed, Philip D. Anderson, and Vern Paxson. 2013.                 see [9].
+     Towards Illuminating a Censorship Monitor’s Model to Facilitate Evasion. In
+     USENIX Workshop on Free and Open Communications on the Internet (FOCI).                     Actions Geneva forms action sequences by composing any number
+[22] George T. Klees, Andrew Ruef, Benjamin Cooper, Shiyi Wei, and Michael Hicks.
+     2018. Evaluating Fuzz Testing. In ACM Conference on Computer and Communica-                 of its five genetic building blocks, all of which mirror the packet
+     tions Security (CCS).                                                                       manipulations that can occur at the network layer:
+[23] Fangfan Li, Abbas Razaghpanah, Arash Molavi Kakhki, Arian Akhavan Niaki,
+     David Choffnes, Phillipa Gill, and Alan Mislove. 2017. lib.erate, (n): A library               (1) duplicate(A1 , A2 ) duplicates a given packet and applies
+     for exposing (traffic-classification) rules and avoiding them efficiently. In ACM                  action sequence A1 to the first copy and then A2 to the
+     Internet Measurement Conference (IMC).
+[24] Richard McPherson, Amir Houmansadr, and Vitaly Shmatikov. 2016. Covert-
+                                                                                                        second.
+     Cast: Using Live Streaming to Evade Internet Censorship. In Privacy Enhancing                  (2) fragment{protocol:offset:inOrder}(A1 , A2 )
+     Technologies Symposium (PETS).                                                                     performs IP-level packet fragmentation or transport-layer
+[25] Hooman Mohajeri Moghaddam, Baiyu Li, Mohammad Derakhshani, and Ian
+     Goldberg. 2012. SkypeMorph: Protocol Obfuscation for Tor Bridges. In ACM                           packet segmentation, thereby replacing one packet with two
+     Conference on Computer and Communications Security (CCS).                                          packets, and can deliver the fragments in- or out-of-order. It
+[26] Zubair Nabi. 2013. The Anatomy of Web Censorship in Pakistan. In USENIX                            applies A1 to the first fragment and A2 to the second.
+     Workshop on Free and Open Communications on the Internet (FOCI).
+[27] Kei Yin Ng, Anna Feldman, and Chris Leberknight. 2018. Detecting Censorable                    (3) tamper{protocol:field:mode[:newValue]}(A)
+     Content on Sina Weibo: A Pilot Study. In Hellenic Conference on Artificial Intelli-                modifies a particular field in the protocol header (or pay-
+     gence (SETN).
+                                                                                                        load) of the packet. There are two modes: replace changes
+
+
+
+
+                                                                                           597
+Come as You Are: Helping Unmodified Clients
+Bypass Censorship with Server-side Evasion                                          SIGCOMM ’20, August 10–14, 2020, Virtual Event, USA
+
+
+        the field to the newValue, whereas corrupt sets the field         Syntax Geneva represents its packet-manipulation strategies
+        to an equal number of random bits. tamper recomputes the          with a domain-specific language that composes the above actions.
+        appropriate checksums and lengths, unless field itself is         Geneva’s syntax for representing a trigger:action-sequence pair
+        a checksum or length; corrupt does not recompute check-           is [<trigger>]-<action sequence>-|. A Geneva strategy can
+        sums.                                                             have a trigger:action-sequence pair for both inbound and outbound
+    (4) drop discards the packet.                                         packets; the syntax for this is <outbound> \/ <inbound>.
+    (5) send sends the packet.                                               As an example, Strategy 1 in §5 includes an outbound action se-
+   Note that these primitives can be composed to construct any            quence that triggers on SYN+ACK packets. It duplicates the SYN+ACK
+stream of packets, so long as tamper supports their protocol              packet: it converts the first copy into a RST packet by overwriting
+and field. In its original implementation [9], Geneva’s tamper            the TCP flags, and likewise it converts the second copy to a SYN
+supported modifications of IPv4 and TCP; we explain in §4 how we          packet, and sends them both in that order. (Note that there is no
+extend this to also support IPv6, UDP, DNS, and FTP.                      “send” listed for the tamper; to simplify presentation, when no
+Triggers Geneva applies each action sequence only to packets that         action is given, it defaults to send.) This strategy has no inbound
+match a particular protocol:field:value. For example, a trigger           action sequence. As we have shown, this is an effective server-side
+of TCP:flags:S would apply to all TCP SYN packets. Geneva’s               evasion strategy for evading censorship of DNS, FTP, HTTP, and
+triggers demand an exact match: for instance, TCP:flags:S does            HTTPS in China.
+not match SYN+ACK packets.
+
+
+
+
+                                                                    598
+

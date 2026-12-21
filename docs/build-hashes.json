@@ -1,0 +1,18 @@
+﻿[
+    {
+        "Path":  "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\bin\\medodpi.exe",
+        "Hash":  "94ED543D7AAF1AF15000A00FC187BC45C540529B04B0AB5C0DB14FEE8FBCDD8F"
+    },
+    {
+        "Path":  "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\bin\\linux-amd64\\medodpi",
+        "Hash":  "3F111CFFD5BB948381BE0F5E8B82BDF8879DD4D590F00697F0ED29A9555D1B88"
+    },
+    {
+        "Path":  "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\bin\\linux-amd64\\client-agent",
+        "Hash":  "BBBCB9F38E3163352F313FB7CDC2BDDABAC69FF1E8508317A2AAE5571EAA1FBB"
+    },
+    {
+        "Path":  "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\bin\\linux-amd64\\server-agent",
+        "Hash":  "4A2A7819AE85CCD6CC5C2360778DAF6A73EFB092A5A38F2C447F18479DF3091A"
+    }
+]

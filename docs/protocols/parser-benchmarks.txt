@@ -1,0 +1,14 @@
+﻿goos: windows
+goarch: amd64
+pkg: medodpi/internal/protocol/httpengine
+cpu: 13th Gen Intel(R) Core(TM) i7-13650HX
+BenchmarkHTTPAnalyze-20    	  525667	      2111 ns/op	  33.64 MB/s	    4144 B/op	      47 allocs/op
+PASS
+ok  	medodpi/internal/protocol/httpengine	1.149s
+goos: windows
+goarch: amd64
+pkg: medodpi/internal/protocol/dnsengine
+cpu: 13th Gen Intel(R) Core(TM) i7-13650HX
+BenchmarkDNSAnalyze-20    	   17824	     77746 ns/op	   8.63 MB/s	  142128 B/op	     847 allocs/op
+PASS
+ok  	medodpi/internal/protocol/dnsengine	2.086s

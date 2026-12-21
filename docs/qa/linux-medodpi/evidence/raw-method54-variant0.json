@@ -1,0 +1,5594 @@
+{
+  "ID": "075a85e5133339825727e051",
+  "Method": 54,
+  "Name": "HTTP Host-Header-Aware Segmentation",
+  "Execution": "LIVE_ACTIVE",
+  "Outcome": "ENDPOINT_REJECTED",
+  "Evidence": "Current candidate handshake drives raw TCP calculations. Application outcome and captured operation are separate; no middlebox effectiveness is inferred.",
+  "Profile": "",
+  "Error": "",
+  "Started": "2026-12-05T07:17:54.29741278Z",
+  "Ended": "2026-12-05T07:17:59.59472147Z",
+  "Config": {
+    "Method": 54,
+    "Profile": "permissive",
+    "Trials": 1,
+    "Seq": 1001,
+    "Ack": 5001,
+    "Window": 16384,
+    "Scale": 0,
+    "TSval": 100000,
+    "Payload": "GET /LAB HTTP/1.1\r\nHost: example.test\r\n\r\n",
+    "Variant": 0,
+    "Execution": "live-endpoint",
+    "Input": "",
+    "InputBase64": "",
+    "Hostname": "",
+    "Transport": "",
+    "ObservationMode": "",
+    "Protocol": "",
+    "ParserProfiles": null,
+    "Padding": 0,
+    "SegmentSize": 0,
+    "TimeoutMS": 15000,
+    "Confirmed": true,
+    "LiveInterface": "lo",
+    "LiveFilter": "",
+    "LiveTarget": "127.0.0.1",
+    "NetworkMode": "CONTROLLED_LAB",
+    "TCPResearch": null
+  },
+  "Baseline": {
+    "Name": "",
+    "Observations": null,
+    "Accepted": 0,
+    "Rejected": 0,
+    "StreamHash": "",
+    "Stream": null,
+    "Evidence": "",
+    "Flows": null
+  },
+  "Inspector": {
+    "Name": "",
+    "Observations": null,
+    "Accepted": 0,
+    "Rejected": 0,
+    "StreamHash": "",
+    "Stream": null,
+    "Evidence": "",
+    "Flows": null
+  },
+  "EndpointModel": {
+    "Name": "",
+    "Observations": null,
+    "Accepted": 0,
+    "Rejected": 0,
+    "StreamHash": "",
+    "Stream": null,
+    "Evidence": "",
+    "Flows": null
+  },
+  "Trials": [
+    {
+      "Number": 1,
+      "Outcome": "ENDPOINT_REJECTED",
+      "Diverged": false,
+      "DurationMS": 5295.213,
+      "BaselineEndpoint": {
+        "Implementation": "Linux raw IPv4 TCP / application-owned endpoint",
+        "Version": "go1.26.0",
+        "Address": "127.0.0.1:46557",
+        "Outcome": "APPLICATION_REQUEST_SUCCEEDED",
+        "Error": "",
+        "RequestSHA256": "",
+        "ResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+        "ExpectedResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+        "ProtocolAccepted": true,
+        "ApplicationSucceeded": true,
+        "DurationMS": 0.49,
+        "HandshakeComplete": false,
+        "InputBytes": 0,
+        "WireBytes": 0,
+        "WriteChunks": 0,
+        "Method": "",
+        "RequestTarget": "",
+        "Host": "",
+        "WireInputSHA256": ""
+      },
+      "Endpoint": {
+        "Implementation": "Linux raw IPv4 TCP / application-owned endpoint",
+        "Version": "go1.26.0",
+        "Address": "127.0.0.1:46557",
+        "Outcome": "ENDPOINT_REJECTED",
+        "Error": "read tcp4 127.0.0.1:37008-\u003e127.0.0.1:46557: i/o timeout",
+        "RequestSHA256": "",
+        "ResponseSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "ExpectedResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+        "ProtocolAccepted": false,
+        "ApplicationSucceeded": false,
+        "DurationMS": 3000.674,
+        "HandshakeComplete": false,
+        "InputBytes": 0,
+        "WireBytes": 122,
+        "WriteChunks": 1,
+        "Method": "",
+        "RequestTarget": "",
+        "Host": "",
+        "MethodEvidence": {
+          "Plan": {
+            "Method": 54,
+            "Variant": 0,
+            "Client": "127.0.0.1:37008",
+            "Server": "127.0.0.1:46557",
+            "ObservedAt": "2026-12-05T07:17:55.700979359Z",
+            "State": {
+              "ID": "ab08e0802dfa",
+              "Client": "[127.0.0.1]:37008",
+              "Server": "[127.0.0.1]:46557",
+              "Transport": "TCP",
+              "State": "ESTABLISHED",
+              "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+              "Start": "2026-12-05T07:17:55.47045Z",
+              "End": "2026-12-05T07:17:55.470478Z",
+              "Directions": [
+                {
+                  "Endpoint": "[127.0.0.1]:37008",
+                  "Initial": 1406693858,
+                  "Next": 1406693859,
+                  "Ack": 3623930770,
+                  "Window": 64,
+                  "Scale": 10,
+                  "EffectiveWindow": 65536,
+                  "TSRecent": 3417541943,
+                  "TimestampOffered": true,
+                  "SYNDataBytes": 0,
+                  "Packets": 2,
+                  "Bytes": 0,
+                  "Retransmissions": 0,
+                  "OutOfOrder": 0,
+                  "Overlaps": 0,
+                  "DuplicateACKs": 0,
+                  "Truncated": false
+                },
+                {
+                  "Endpoint": "[127.0.0.1]:46557",
+                  "Initial": 3623930769,
+                  "Next": 3623930770,
+                  "Ack": 1406693859,
+                  "Window": 65483,
+                  "Scale": 10,
+                  "EffectiveWindow": 65483,
+                  "TSRecent": 369345147,
+                  "TimestampOffered": true,
+                  "SYNDataBytes": 0,
+                  "Packets": 1,
+                  "Bytes": 0,
+                  "Retransmissions": 0,
+                  "OutOfOrder": 0,
+                  "Overlaps": 0,
+                  "DuplicateACKs": 0,
+                  "Truncated": false
+                }
+              ],
+              "Packets": 3,
+              "Bytes": 214,
+              "Resets": 0,
+              "Handshake": true,
+              "HandshakeMissing": false,
+              "WindowNegotiated": true,
+              "SYNACKSeen": true,
+              "SYNACKAcknowledgement": 1406693859,
+              "Protocols": [
+                "TCP"
+              ]
+            },
+            "Config": {
+              "Method": 54,
+              "Profile": "permissive",
+              "Trials": 1,
+              "Seq": 1001,
+              "Ack": 5001,
+              "Window": 16384,
+              "Scale": 0,
+              "TSval": 100000,
+              "Payload": "GET /LAB HTTP/1.1\r\nHost: example.test\r\n\r\n",
+              "Variant": 0,
+              "Execution": "live-endpoint",
+              "Input": "",
+              "InputBase64": "",
+              "Hostname": "",
+              "Transport": "",
+              "ObservationMode": "",
+              "Protocol": "",
+              "ParserProfiles": null,
+              "Padding": 0,
+              "SegmentSize": 0,
+              "TimeoutMS": 15000,
+              "Confirmed": true,
+              "LiveInterface": "lo",
+              "LiveFilter": "",
+              "LiveTarget": "127.0.0.1",
+              "NetworkMode": "CONTROLLED_LAB",
+              "TCPResearch": null
+            },
+            "Packets": [
+              "RQAAegAAAABABnx8fwAAAX8AAAGQkLXdU9hx49gAy5KAGABAbc8AAAgKy7ONNxYDwnsAAEdFVCAvaG9zdC1ib3VuZGFyeSBIVFRQLzEuMQ0KSG9zdDogZXhhbXBsZS50ZXN0DQpDb25uZWN0aW9uOiBjbG9zZQ0KDQo="
+            ],
+            "PacketSHA256": [
+              "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578"
+            ]
+          },
+          "Generated": 1,
+          "Transmitted": 1,
+          "ServerReadBytes": 36,
+          "ServerReadSHA256": "98a3735f3acbff420793b9aa0c4ee43fedf836030dbbb5972ada0b3bee1c4b0f",
+          "ServerReadError": ""
+        },
+        "WireInputSHA256": ""
+      }
+    }
+  ],
+  "Files": [],
+  "PathContext": null,
+  "SelectedStrategy": 0,
+  "Type": "",
+  "Classification": "ENDPOINT_REJECTED",
+  "Environment": "OWNED_LINUX_LOOPBACK",
+  "ObservationMode": "CONTROLLED_LAB",
+  "Platform": "",
+  "Analysis": null,
+  "BaselineAnalysis": null,
+  "Comparison": null,
+  "Compatibility": {
+    "Method": 0,
+    "Mode": "",
+    "Available": false,
+    "Dependencies": null,
+    "Missing": null,
+    "Evidence": ""
+  },
+  "Artifacts": null,
+  "Endpoint": {
+    "Implementation": "Linux raw IPv4 TCP / application-owned endpoint",
+    "Version": "go1.26.0",
+    "Address": "127.0.0.1:46557",
+    "Outcome": "ENDPOINT_REJECTED",
+    "Error": "read tcp4 127.0.0.1:37008-\u003e127.0.0.1:46557: i/o timeout",
+    "RequestSHA256": "",
+    "ResponseSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "ExpectedResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+    "ProtocolAccepted": false,
+    "ApplicationSucceeded": false,
+    "DurationMS": 3000.674,
+    "HandshakeComplete": false,
+    "InputBytes": 0,
+    "WireBytes": 122,
+    "WriteChunks": 1,
+    "Method": "",
+    "RequestTarget": "",
+    "Host": "",
+    "MethodEvidence": {
+      "Plan": {
+        "Method": 54,
+        "Variant": 0,
+        "Client": "127.0.0.1:37008",
+        "Server": "127.0.0.1:46557",
+        "ObservedAt": "2026-12-05T07:17:55.700979359Z",
+        "State": {
+          "ID": "ab08e0802dfa",
+          "Client": "[127.0.0.1]:37008",
+          "Server": "[127.0.0.1]:46557",
+          "Transport": "TCP",
+          "State": "ESTABLISHED",
+          "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+          "Start": "2026-12-05T07:17:55.47045Z",
+          "End": "2026-12-05T07:17:55.470478Z",
+          "Directions": [
+            {
+              "Endpoint": "[127.0.0.1]:37008",
+              "Initial": 1406693858,
+              "Next": 1406693859,
+              "Ack": 3623930770,
+              "Window": 64,
+              "Scale": 10,
+              "EffectiveWindow": 65536,
+              "TSRecent": 3417541943,
+              "TimestampOffered": true,
+              "SYNDataBytes": 0,
+              "Packets": 2,
+              "Bytes": 0,
+              "Retransmissions": 0,
+              "OutOfOrder": 0,
+              "Overlaps": 0,
+              "DuplicateACKs": 0,
+              "Truncated": false
+            },
+            {
+              "Endpoint": "[127.0.0.1]:46557",
+              "Initial": 3623930769,
+              "Next": 3623930770,
+              "Ack": 1406693859,
+              "Window": 65483,
+              "Scale": 10,
+              "EffectiveWindow": 65483,
+              "TSRecent": 369345147,
+              "TimestampOffered": true,
+              "SYNDataBytes": 0,
+              "Packets": 1,
+              "Bytes": 0,
+              "Retransmissions": 0,
+              "OutOfOrder": 0,
+              "Overlaps": 0,
+              "DuplicateACKs": 0,
+              "Truncated": false
+            }
+          ],
+          "Packets": 3,
+          "Bytes": 214,
+          "Resets": 0,
+          "Handshake": true,
+          "HandshakeMissing": false,
+          "WindowNegotiated": true,
+          "SYNACKSeen": true,
+          "SYNACKAcknowledgement": 1406693859,
+          "Protocols": [
+            "TCP"
+          ]
+        },
+        "Config": {
+          "Method": 54,
+          "Profile": "permissive",
+          "Trials": 1,
+          "Seq": 1001,
+          "Ack": 5001,
+          "Window": 16384,
+          "Scale": 0,
+          "TSval": 100000,
+          "Payload": "GET /LAB HTTP/1.1\r\nHost: example.test\r\n\r\n",
+          "Variant": 0,
+          "Execution": "live-endpoint",
+          "Input": "",
+          "InputBase64": "",
+          "Hostname": "",
+          "Transport": "",
+          "ObservationMode": "",
+          "Protocol": "",
+          "ParserProfiles": null,
+          "Padding": 0,
+          "SegmentSize": 0,
+          "TimeoutMS": 15000,
+          "Confirmed": true,
+          "LiveInterface": "lo",
+          "LiveFilter": "",
+          "LiveTarget": "127.0.0.1",
+          "NetworkMode": "CONTROLLED_LAB",
+          "TCPResearch": null
+        },
+        "Packets": [
+          "RQAAegAAAABABnx8fwAAAX8AAAGQkLXdU9hx49gAy5KAGABAbc8AAAgKy7ONNxYDwnsAAEdFVCAvaG9zdC1ib3VuZGFyeSBIVFRQLzEuMQ0KSG9zdDogZXhhbXBsZS50ZXN0DQpDb25uZWN0aW9uOiBjbG9zZQ0KDQo="
+        ],
+        "PacketSHA256": [
+          "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578"
+        ]
+      },
+      "Generated": 1,
+      "Transmitted": 1,
+      "ServerReadBytes": 36,
+      "ServerReadSHA256": "98a3735f3acbff420793b9aa0c4ee43fedf836030dbbb5972ada0b3bee1c4b0f",
+      "ServerReadError": ""
+    },
+    "WireInputSHA256": ""
+  },
+  "BaselineEndpoint": {
+    "Implementation": "Linux raw IPv4 TCP / application-owned endpoint",
+    "Version": "go1.26.0",
+    "Address": "127.0.0.1:46557",
+    "Outcome": "APPLICATION_REQUEST_SUCCEEDED",
+    "Error": "",
+    "RequestSHA256": "",
+    "ResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+    "ExpectedResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+    "ProtocolAccepted": true,
+    "ApplicationSucceeded": true,
+    "DurationMS": 0.49,
+    "HandshakeComplete": false,
+    "InputBytes": 0,
+    "WireBytes": 0,
+    "WriteChunks": 0,
+    "Method": "",
+    "RequestTarget": "",
+    "Host": "",
+    "WireInputSHA256": ""
+  },
+  "Stages": null,
+  "Assessment": {
+    "Outcome": "ENDPOINT_REJECTED",
+    "Level": "CONTROLLED_ENDPOINT",
+    "Detail": "1 actual live trials; inspect raw packet approval and captured hashes",
+    "BaselineCandidate": {
+      "ArtifactSHA256": "",
+      "InputBytes": 0,
+      "Results": null,
+      "Differences": null,
+      "Truncated": false,
+      "Evidence": ""
+    },
+    "EndpointMeasured": false,
+    "ApplicationSucceeded": false
+  },
+  "Live": {
+    "Pipeline": [
+      {
+        "Name": "CAPTURE",
+        "State": "COMPLETED",
+        "Detail": "Actual original packets and flow state retained",
+        "Started": "2026-12-05T07:17:54.31566372Z",
+        "Ended": "2026-12-05T07:17:55.435024887Z"
+      },
+      {
+        "Name": "ANALYZE",
+        "State": "COMPLETED",
+        "Detail": "Baseline application exchange and captured flow verified",
+        "Started": "2026-12-05T07:17:55.435034442Z",
+        "Ended": "2026-12-05T07:17:55.435038837Z"
+      },
+      {
+        "Name": "CALCULATE",
+        "State": "COMPLETED",
+        "Detail": "Registered method execution plan calculated",
+        "Started": "2026-12-05T07:17:55.435042644Z",
+        "Ended": "2026-12-05T07:17:55.436283191Z"
+      },
+      {
+        "Name": "VALIDATE",
+        "State": "COMPLETED",
+        "Detail": "Plan passed independent validation before candidate transmission",
+        "Started": "2026-12-05T07:17:55.436289895Z",
+        "Ended": "2026-12-05T07:17:55.437525463Z"
+      },
+      {
+        "Name": "EXECUTE",
+        "State": "COMPLETED",
+        "Detail": "Registered method adapter returned its actual execution observations",
+        "Started": "2026-12-05T07:17:55.470294266Z",
+        "Ended": "2026-12-05T07:17:58.471082084Z"
+      },
+      {
+        "Name": "CAPTURE RESULTS",
+        "State": "COMPLETED",
+        "Detail": "Actual result PCAP and packet analysis retained",
+        "Started": "2026-12-05T07:17:58.471101188Z",
+        "Ended": "2026-12-05T07:17:59.592603204Z"
+      },
+      {
+        "Name": "ANALYZE RESULTS",
+        "State": "COMPLETED",
+        "Detail": "Operation evidence and endpoint outcome assessed separately",
+        "Started": "2026-12-05T07:17:59.592611953Z",
+        "Ended": "2026-12-05T07:17:59.592620158Z"
+      },
+      {
+        "Name": "DISPLAY RESULTS",
+        "State": "COMPLETED",
+        "Detail": "Actual report persisted and available through the authenticated GUI and JSON export",
+        "Started": "2026-12-05T07:17:59.594710813Z",
+        "Ended": "2026-12-05T07:17:59.596645212Z"
+      }
+    ],
+    "Browser": null,
+    "NetworkPath": null,
+    "Status": "COMPLETED",
+    "Interface": "lo",
+    "Filter": "tcp and host 127.0.0.1 and port 46557",
+    "Target": "127.0.0.1:46557",
+    "Protocol": "HTTP-STREAM",
+    "NetworkMode": "CONTROLLED_LAB",
+    "CaptureFileID": "13c2bf77c9319b29fbe23a33",
+    "CaptureFileName": "13c2bf77c9319b29fbe23a33.pcap",
+    "CaptureCoverage": "Separate original and result PCAPs from actual capture; owned endpoint socket filter. Client observation only; independent middlebox and server packet capture are not available.",
+    "CapturePackets": 40,
+    "CaptureBytes": 3382,
+    "Started": "2026-12-05T07:17:54.287069536Z",
+    "Ended": "2026-12-05T07:17:59.59472147Z",
+    "Plan": {
+      "Variant": 0,
+      "VariantName": "Contiguous Host control",
+      "Operation": "method 54 packet operation calculated from the current candidate TCP connection",
+      "Target": "127.0.0.1:46557",
+      "CandidateTarget": "127.0.0.1:46557",
+      "Transport": "tcp",
+      "PacketLimit": 12000,
+      "TimeoutMS": 15000,
+      "BaselinePackets": 10,
+      "BaselineAccepted": true,
+      "InitialConnectionState": [
+        {
+          "ID": "720c35eaa4e1",
+          "Client": "[127.0.0.1]:36994",
+          "Server": "[127.0.0.1]:46557",
+          "Transport": "TCP",
+          "State": "CLOSING (inferred)",
+          "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+          "Start": "2026-12-05T07:17:54.315735Z",
+          "End": "2026-12-05T07:17:54.316173Z",
+          "Directions": [
+            {
+              "Endpoint": "[127.0.0.1]:36994",
+              "Initial": 779106566,
+              "Next": 779106632,
+              "Ack": 1325731490,
+              "Window": 64,
+              "Scale": 10,
+              "EffectiveWindow": 65536,
+              "TSRecent": 1583487319,
+              "TimestampOffered": true,
+              "SYNDataBytes": 0,
+              "Packets": 5,
+              "Bytes": 64,
+              "Retransmissions": 0,
+              "OutOfOrder": 0,
+              "Overlaps": 0,
+              "DuplicateACKs": 0,
+              "Truncated": false
+            },
+            {
+              "Endpoint": "[127.0.0.1]:46557",
+              "Initial": 1325731400,
+              "Next": 1325731490,
+              "Ack": 779106632,
+              "Window": 64,
+              "Scale": 10,
+              "EffectiveWindow": 65536,
+              "TSRecent": 597649759,
+              "TimestampOffered": true,
+              "SYNDataBytes": 0,
+              "Packets": 5,
+              "Bytes": 88,
+              "Retransmissions": 0,
+              "OutOfOrder": 0,
+              "Overlaps": 0,
+              "DuplicateACKs": 0,
+              "Truncated": false
+            }
+          ],
+          "Packets": 10,
+          "Bytes": 828,
+          "Resets": 0,
+          "Handshake": true,
+          "HandshakeMissing": false,
+          "WindowNegotiated": true,
+          "SYNACKSeen": true,
+          "SYNACKAcknowledgement": 779106567,
+          "Protocols": [
+            "TCP",
+            "HTTP"
+          ]
+        }
+      ],
+      "Parameters": {
+        "ConnectionPolicy": "Raw operation uses freshly captured candidate state; baseline sequence numbers are never reused",
+        "Padding": 0,
+        "RawTCPPlan": {
+          "Method": 54,
+          "Variant": 0,
+          "Client": "127.0.0.1:37008",
+          "Server": "127.0.0.1:46557",
+          "ObservedAt": "2026-12-05T07:17:55.700979359Z",
+          "State": {
+            "ID": "ab08e0802dfa",
+            "Client": "[127.0.0.1]:37008",
+            "Server": "[127.0.0.1]:46557",
+            "Transport": "TCP",
+            "State": "ESTABLISHED",
+            "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+            "Start": "2026-12-05T07:17:55.47045Z",
+            "End": "2026-12-05T07:17:55.470478Z",
+            "Directions": [
+              {
+                "Endpoint": "[127.0.0.1]:37008",
+                "Initial": 1406693858,
+                "Next": 1406693859,
+                "Ack": 3623930770,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 3417541943,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 2,
+                "Bytes": 0,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              },
+              {
+                "Endpoint": "[127.0.0.1]:46557",
+                "Initial": 3623930769,
+                "Next": 3623930770,
+                "Ack": 1406693859,
+                "Window": 65483,
+                "Scale": 10,
+                "EffectiveWindow": 65483,
+                "TSRecent": 369345147,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 1,
+                "Bytes": 0,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              }
+            ],
+            "Packets": 3,
+            "Bytes": 214,
+            "Resets": 0,
+            "Handshake": true,
+            "HandshakeMissing": false,
+            "WindowNegotiated": true,
+            "SYNACKSeen": true,
+            "SYNACKAcknowledgement": 1406693859,
+            "Protocols": [
+              "TCP"
+            ]
+          },
+          "Config": {
+            "Method": 54,
+            "Profile": "permissive",
+            "Trials": 1,
+            "Seq": 1001,
+            "Ack": 5001,
+            "Window": 16384,
+            "Scale": 0,
+            "TSval": 100000,
+            "Payload": "GET /LAB HTTP/1.1\r\nHost: example.test\r\n\r\n",
+            "Variant": 0,
+            "Execution": "live-endpoint",
+            "Input": "",
+            "InputBase64": "",
+            "Hostname": "",
+            "Transport": "",
+            "ObservationMode": "",
+            "Protocol": "",
+            "ParserProfiles": null,
+            "Padding": 0,
+            "SegmentSize": 0,
+            "TimeoutMS": 15000,
+            "Confirmed": true,
+            "LiveInterface": "lo",
+            "LiveFilter": "",
+            "LiveTarget": "127.0.0.1",
+            "NetworkMode": "CONTROLLED_LAB",
+            "TCPResearch": null
+          },
+          "Packets": [
+            "RQAAegAAAABABnx8fwAAAX8AAAGQkLXdU9hx49gAy5KAGABAbc8AAAgKy7ONNxYDwnsAAEdFVCAvaG9zdC1ib3VuZGFyeSBIVFRQLzEuMQ0KSG9zdDogZXhhbXBsZS50ZXN0DQpDb25uZWN0aW9uOiBjbG9zZQ0KDQo="
+          ],
+          "PacketSHA256": [
+            "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578"
+          ]
+        },
+        "SegmentSize": 0
+      },
+      "Validated": true,
+      "MethodID": 54,
+      "MethodName": "HTTP Host-Header-Aware Segmentation",
+      "Protocol": "HTTP-STREAM",
+      "ExecutionLocation": "application-owned loopback client and server",
+      "RequiredCapabilities": [
+        "ExperimentManager",
+        "ParserDifferentialFramework",
+        "TcpReassembly"
+      ],
+      "RequiredPermissions": [
+        "explicitly authorized controlled endpoint"
+      ],
+      "RequiresServerAgent": false,
+      "RequiresProtocolAgent": false,
+      "CaptureRequirements": [
+        "selected interface",
+        "method flow five-tuple",
+        "timestamps and original packet bytes"
+      ],
+      "ExpectedObservations": [
+        "packets transmitted by the adapter",
+        "packets received by the controlled endpoint",
+        "endpoint response and connection state"
+      ],
+      "ValidationRules": [
+        "validate method prerequisites before transmission",
+        "separate transmitted, received and application-validated outcomes"
+      ],
+      "EvidenceBoundary": "Controlled endpoint evidence only; no public-network DPI effectiveness is inferred."
+    },
+    "InputAnalysis": {
+      "TCPPacketHashes": {
+        "11643d15b3cfb185da3b8d28daa6dc8e50a08279a2d3d425675ef2f6c027ac85": 1,
+        "13a09b4539ed0a2b918dffd3d40e6b07b65cbee0bd56e377636a9a4cd96669f8": 1,
+        "19f1fd7ef8ee34937165f81670ecf4203b9274b3c563af8d2ccfd2ed4b1b42fe": 1,
+        "3d18355b088a317704db1f6159f0f5e184830bc4695a05bfda7d650a619c2e03": 1,
+        "5c5ad1306554658552c9d552ed1fe183375c59e0699f39fe57cf53c7af9fdd43": 1,
+        "a62d83cd2419ee7d02f381fb1a407a5c3291f775ff20693207cad7db8c424c22": 1,
+        "b32b33ceb378ecbf371ca430d9c4a263332d0ca048c3f9dfaa481927b5c3cd42": 1,
+        "bc5ced29bcb797cadc966e9773fd13b050f5efa4d989a44d5a6306d68d3d8aac": 1,
+        "c3ced414179057d18e9843f1e69be0648173f3afa3d2f0f2b4d215176f37ccac": 1,
+        "c4b011a4629945ed325b8dbb59a74107e38195bf612f6cf2f6d1cf3d145b9e6d": 1
+      },
+      "Packets": 10,
+      "TCPHandshakes": 1,
+      "SYNDataPackets": 0,
+      "UrgentPackets": 0,
+      "Resets": 0,
+      "Retransmissions": 0,
+      "OutOfOrder": 0,
+      "ClientPayloads": [
+        {
+          "SHA256": "09bbe63937e565e2bb56627d1043de690fa2dc23bb08a4b909e393cad663c126",
+          "Length": 64
+        }
+      ],
+      "MSSAdvertisements": [
+        65495,
+        65495
+      ],
+      "ClientMSSAdvertisements": [
+        65495
+      ],
+      "ServerMSSAdvertisements": [
+        65495
+      ],
+      "ClientTCPSegmentLengths": [
+        64
+      ],
+      "FastOpenCookieRequests": 0,
+      "ProtocolReports": [
+        {
+          "ArtifactSHA256": "09bbe63937e565e2bb56627d1043de690fa2dc23bb08a4b909e393cad663c126",
+          "InputBytes": 64,
+          "Results": [
+            {
+              "Protocol": "HTTP",
+              "Profile": "strict",
+              "Implementation": "MedoDPI native bounded parser",
+              "Version": "1",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 64
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 64,
+                    "End": 64,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/control",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Host",
+                        "Value": "example.test",
+                        "Offset": 23
+                      },
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": 43
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 64,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 64,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/control",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            },
+            {
+              "Protocol": "HTTP",
+              "Profile": "reference",
+              "Implementation": "net/http",
+              "Version": "go1.26.0",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 64
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 64,
+                    "End": 64,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/control",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": -1
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 64,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 64,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/control",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [
+                "Reference normalizes header order and values; raw original bytes remain in the artifact"
+              ],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            },
+            {
+              "Protocol": "HTTP",
+              "Profile": "experimental-cl",
+              "Implementation": "MedoDPI configurable model",
+              "Version": "1",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 64
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 64,
+                    "End": 64,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/control",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Host",
+                        "Value": "example.test",
+                        "Offset": 23
+                      },
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": 43
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 64,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 64,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/control",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            },
+            {
+              "Protocol": "HTTP",
+              "Profile": "experimental-te",
+              "Implementation": "MedoDPI configurable model",
+              "Version": "1",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 64
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 64,
+                    "End": 64,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/control",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Host",
+                        "Value": "example.test",
+                        "Offset": 23
+                      },
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": 43
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 64,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 64,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/control",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            }
+          ],
+          "Differences": [],
+          "Truncated": false,
+          "Evidence": "Comparison of named parser implementations/models; original artifact is unchanged. No endpoint or field result is inferred"
+        }
+      ],
+      "OperationObserved": false,
+      "OperationEvidence": "",
+      "EvidenceBoundary": "Client capture only. Receive-window and TCP state are inferred from observed traffic; encrypted application data is not decrypted."
+    },
+    "ResultAnalysis": {
+      "TCPPacketHashes": {
+        "09fde9027ef35acf7d3b86c53e83c69556657d8e51128bdc4a9b21d716cfd9c4": 1,
+        "14fbb72535a938a4b0d87baa5b517558457322fe59da3dc23bda82089efedbb9": 1,
+        "16611cc64fe0aca76814af563dc4979cb8a3f01cb8ed4c9160dce61ad61e8dbf": 1,
+        "1ae89b907f7da393a172ba922a77a17ccdbc19e73390e72d117611c72e475947": 1,
+        "21cb1673e242447bb911b7649a337715248a6cf0eaa71fec802505740ff23eba": 1,
+        "273d469584285e5aee9230c0cf299b6bfc660fe85fd7d8f601ad80d804ea6acb": 1,
+        "307a840f26e59d43118941b9b61d603524ec9bb71b725d63a9767204e6b180f5": 1,
+        "35bfcea05f6ad19aa57609bc5ee7ef3d6b81cb356515879c7e1177ea248092c0": 1,
+        "3d7e60f72e73d154a3abd0a9cd35b1e1c965520d9190535a0031b6a25a3cfc50": 1,
+        "4553db6eee9164f54ae9b415d020790382d22f75471062f10887fec8fa8c6f06": 1,
+        "46e30538ba57d4dcbd84d0924c06259833bda78900d59a49d942bfe2d1dc034f": 1,
+        "58b152c435319e7e266642c1fb66d75412cc381dcf2050df90d64717a6c47671": 1,
+        "62ad59cc78fed9f3ca127df72d3006f82242093489ef4f8315f0aed5fb681c2e": 1,
+        "7518b36ee7e8ef153da2f7519baea6e9581e9254f3e1af0e00194bd192e93d24": 1,
+        "761ac41bad06009d69fb6b7e96c4486f88bc78d2182f31088cdeb2155fcb7376": 2,
+        "86bfa1bc63486736b1d5e7032b658a0739b98a7d676b9de02c1d6386eabd6e99": 1,
+        "8bff0dd9d6d58ab2147e341764e1b2f4731a038c7bde87ff6f26f4f3320114be": 1,
+        "8da9ebcb227bf358b5c4cfda086fe595f3cf82511c7de92c2a413b39eeb40abd": 1,
+        "9a3957b7bccd7ae29615e4f85c04917f58a4bd1e43977f2039054382dd966d41": 1,
+        "9a5e21f3428dab57420c5e9d5b43612b452d20d55161299f59542b495f9c1818": 1,
+        "a1477933dd299948904ab045ff318e9b5fdff3c24ed6cab3f3b0c5939a0afcf5": 1,
+        "b6a7fb39c6e1e24aa900e4729dc325c8ac49f5cbd73a1361d10afd0d93f824e2": 1,
+        "be1e6b07f26f94b5322f0d50e9f72b457030ed5041dd13c668aa5cbb6b33b223": 1,
+        "da8082cb51cd2d33f004bd8291bc62de842814d9918e140912d9c4ce7c68f149": 1,
+        "dbe443ba55497cea417d6c7c2e4972db20ee2c5098f700784a9779c49f55d5ac": 1,
+        "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578": 1,
+        "f39615929362cf14624209d1866711e5a329997e7d29da8aaf11e35fc3d38c25": 1,
+        "fae9520fed9129b266f79e892341a5352a6285e5efd66becf9a682f477840594": 1,
+        "fcb4fdab84aff4e4734f7294f219e8bee8a777bc8046c62ebc5558537744e277": 1
+      },
+      "Packets": 30,
+      "TCPHandshakes": 1,
+      "SYNDataPackets": 0,
+      "UrgentPackets": 0,
+      "Resets": 0,
+      "Retransmissions": 4,
+      "OutOfOrder": 0,
+      "ClientPayloads": [
+        {
+          "SHA256": "29f938a1e5638e37bc4d5ad2e86f4766de096288233513736b5b6ad3503fe2ef",
+          "Length": 70
+        }
+      ],
+      "MSSAdvertisements": [
+        65495,
+        65495
+      ],
+      "ClientMSSAdvertisements": [
+        65495
+      ],
+      "ServerMSSAdvertisements": [
+        65495
+      ],
+      "ClientTCPSegmentLengths": [
+        70
+      ],
+      "FastOpenCookieRequests": 0,
+      "ProtocolReports": [
+        {
+          "ArtifactSHA256": "29f938a1e5638e37bc4d5ad2e86f4766de096288233513736b5b6ad3503fe2ef",
+          "InputBytes": 70,
+          "Results": [
+            {
+              "Protocol": "HTTP",
+              "Profile": "strict",
+              "Implementation": "MedoDPI native bounded parser",
+              "Version": "1",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 70
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 70,
+                    "End": 70,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/host-boundary",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Host",
+                        "Value": "example.test",
+                        "Offset": 29
+                      },
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": 49
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 70,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 70,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/host-boundary",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            },
+            {
+              "Protocol": "HTTP",
+              "Profile": "reference",
+              "Implementation": "net/http",
+              "Version": "go1.26.0",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 70
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 70,
+                    "End": 70,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/host-boundary",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": -1
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 70,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 70,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/host-boundary",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [
+                "Reference normalizes header order and values; raw original bytes remain in the artifact"
+              ],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            },
+            {
+              "Protocol": "HTTP",
+              "Profile": "experimental-cl",
+              "Implementation": "MedoDPI configurable model",
+              "Version": "1",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 70
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 70,
+                    "End": 70,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/host-boundary",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Host",
+                        "Value": "example.test",
+                        "Offset": 29
+                      },
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": 49
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 70,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 70,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/host-boundary",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            },
+            {
+              "Protocol": "HTTP",
+              "Profile": "experimental-te",
+              "Implementation": "MedoDPI configurable model",
+              "Version": "1",
+              "Complete": true,
+              "Boundaries": [
+                {
+                  "Kind": "HTTP message",
+                  "Start": 0,
+                  "End": 70
+                }
+              ],
+              "Fields": {
+                "Messages": [
+                  {
+                    "Start": 0,
+                    "HeaderEnd": 70,
+                    "End": 70,
+                    "Kind": "request",
+                    "Version": "HTTP/1.1",
+                    "Method": "GET",
+                    "Target": "/host-boundary",
+                    "URIHost": "",
+                    "HeaderHost": "example.test",
+                    "Host": "example.test",
+                    "Framing": "no-body request",
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "Status": 0,
+                    "BodyBytes": 0,
+                    "WireBodyBytes": 0,
+                    "Headers": [
+                      {
+                        "Name": "Host",
+                        "Value": "example.test",
+                        "Offset": 29
+                      },
+                      {
+                        "Name": "Connection",
+                        "Value": "close",
+                        "Offset": 49
+                      }
+                    ],
+                    "DuplicateHeaders": [],
+                    "Persistent": false,
+                    "UpgradeH2C": false
+                  }
+                ]
+              },
+              "Normalized": {
+                "Messages": [
+                  {
+                    "BodyBytes": 0,
+                    "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                    "End": 70,
+                    "Framing": "no-body request",
+                    "HeaderEnd": 70,
+                    "Headers": {
+                      "connection": [
+                        "close"
+                      ]
+                    },
+                    "Host": "example.test",
+                    "Kind": "request",
+                    "Method": "GET",
+                    "Persistent": false,
+                    "Start": 0,
+                    "Status": 0,
+                    "Target": "/host-boundary",
+                    "UpgradeH2C": false,
+                    "Version": "HTTP/1.1"
+                  }
+                ]
+              },
+              "Unconsumed": 0,
+              "Errors": [],
+              "Warnings": [],
+              "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+            }
+          ],
+          "Differences": [],
+          "Truncated": false,
+          "Evidence": "Comparison of named parser implementations/models; original artifact is unchanged. No endpoint or field result is inferred"
+        }
+      ],
+      "OperationObserved": true,
+      "OperationEvidence": "Method-specific candidate packets: 1; successful raw sends: 1; every expected TCP header/payload/checksum hash captured with required multiplicity: true. Application delivery is reported separately.",
+      "EvidenceBoundary": "Client capture only. Receive-window and TCP state are inferred from observed traffic; encrypted application data is not decrypted."
+    },
+    "RouteEvidence": null,
+    "ExecutionLog": [
+      "CAPTURING",
+      "ANALYZING",
+      "PREPARING TEST",
+      "CAPTURING",
+      "EXECUTING",
+      "ANALYZING",
+      "PREPARING TEST",
+      "EXECUTING",
+      "CAPTURING RESULTS",
+      "ANALYZING RESULTS",
+      "COMPLETED"
+    ],
+    "Errors": null,
+    "Stages": [
+      {
+        "Name": "CAPTURING",
+        "State": "CAPTURING",
+        "Detail": "Capture backend is ready with an exact owned endpoint filter",
+        "At": "2026-12-05T07:17:54.315663133Z"
+      },
+      {
+        "Name": "ANALYZING",
+        "State": "ANALYZING",
+        "Detail": "Analyzing the actual baseline capture and endpoint response",
+        "At": "2026-12-05T07:17:55.4350245Z"
+      },
+      {
+        "Name": "PREPARING TEST",
+        "State": "PREPARING TEST",
+        "Detail": "Deriving the selected method plan from captured baseline flow state",
+        "At": "2026-12-05T07:17:55.435038715Z"
+      },
+      {
+        "Name": "CAPTURING",
+        "State": "CAPTURING",
+        "Detail": "Capture backend is ready with an exact owned endpoint filter",
+        "At": "2026-12-05T07:17:55.470293733Z"
+      },
+      {
+        "Name": "EXECUTING",
+        "State": "EXECUTING",
+        "Detail": "Method-specific client may now transmit the validated candidate",
+        "At": "2026-12-05T07:17:55.470375527Z"
+      },
+      {
+        "Name": "ANALYZING",
+        "State": "ANALYZING",
+        "Detail": "Captured the fresh candidate connection handshake and negotiated state",
+        "At": "2026-12-05T07:17:55.70110772Z"
+      },
+      {
+        "Name": "PREPARING TEST",
+        "State": "PREPARING TEST",
+        "Detail": "Independently validated exact serialized TCP packets against current candidate state",
+        "At": "2026-12-05T07:17:55.701108016Z"
+      },
+      {
+        "Name": "EXECUTING",
+        "State": "EXECUTING",
+        "Detail": "Current candidate packet plan approved for the owned loopback connection",
+        "At": "2026-12-05T07:17:55.701109551Z"
+      },
+      {
+        "Name": "CAPTURING RESULTS",
+        "State": "CAPTURING RESULTS",
+        "Detail": "Draining actual backend packet observations",
+        "At": "2026-12-05T07:17:58.471108202Z"
+      },
+      {
+        "Name": "ANALYZING RESULTS",
+        "State": "ANALYZING RESULTS",
+        "Detail": "Comparing captured method operation separately from application response",
+        "At": "2026-12-05T07:17:59.592602878Z"
+      },
+      {
+        "Name": "COMPLETED",
+        "State": "COMPLETED",
+        "Detail": "Capture and result analysis finished; validation outcomes are reported separately",
+        "At": "2026-12-05T07:17:59.592627267Z"
+      }
+    ],
+    "Captures": [
+      {
+        "SHA256": "c84434d0cdc88f689bea1ba9fcae52700a40ffab975cb2ba9b0c43310f02cb9c",
+        "Phase": "original",
+        "FileID": "856f4af65c9a9e46059a53c1",
+        "FileName": "856f4af65c9a9e46059a53c1.pcap",
+        "Address": "127.0.0.1:46557",
+        "Transport": "tcp",
+        "Filter": "tcp and host 127.0.0.1 and port 46557",
+        "Packets": 10,
+        "Bytes": 828,
+        "Started": "2026-12-05T07:17:54.300645269Z",
+        "Ended": "2026-12-05T07:17:55.432866745Z",
+        "Flows": [
+          {
+            "ID": "720c35eaa4e1",
+            "Client": "[127.0.0.1]:36994",
+            "Server": "[127.0.0.1]:46557",
+            "Transport": "TCP",
+            "State": "CLOSING (inferred)",
+            "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+            "Start": "2026-12-05T07:17:54.315735Z",
+            "End": "2026-12-05T07:17:54.316173Z",
+            "Directions": [
+              {
+                "Endpoint": "[127.0.0.1]:36994",
+                "Initial": 779106566,
+                "Next": 779106632,
+                "Ack": 1325731490,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 1583487319,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 5,
+                "Bytes": 64,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              },
+              {
+                "Endpoint": "[127.0.0.1]:46557",
+                "Initial": 1325731400,
+                "Next": 1325731490,
+                "Ack": 779106632,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 597649759,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 5,
+                "Bytes": 88,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              }
+            ],
+            "Packets": 10,
+            "Bytes": 828,
+            "Resets": 0,
+            "Handshake": true,
+            "HandshakeMissing": false,
+            "WindowNegotiated": true,
+            "SYNACKSeen": true,
+            "SYNACKAcknowledgement": 779106567,
+            "Protocols": [
+              "TCP",
+              "HTTP"
+            ]
+          }
+        ],
+        "ProtocolAnalysis": {
+          "TCPPacketHashes": {
+            "11643d15b3cfb185da3b8d28daa6dc8e50a08279a2d3d425675ef2f6c027ac85": 1,
+            "13a09b4539ed0a2b918dffd3d40e6b07b65cbee0bd56e377636a9a4cd96669f8": 1,
+            "19f1fd7ef8ee34937165f81670ecf4203b9274b3c563af8d2ccfd2ed4b1b42fe": 1,
+            "3d18355b088a317704db1f6159f0f5e184830bc4695a05bfda7d650a619c2e03": 1,
+            "5c5ad1306554658552c9d552ed1fe183375c59e0699f39fe57cf53c7af9fdd43": 1,
+            "a62d83cd2419ee7d02f381fb1a407a5c3291f775ff20693207cad7db8c424c22": 1,
+            "b32b33ceb378ecbf371ca430d9c4a263332d0ca048c3f9dfaa481927b5c3cd42": 1,
+            "bc5ced29bcb797cadc966e9773fd13b050f5efa4d989a44d5a6306d68d3d8aac": 1,
+            "c3ced414179057d18e9843f1e69be0648173f3afa3d2f0f2b4d215176f37ccac": 1,
+            "c4b011a4629945ed325b8dbb59a74107e38195bf612f6cf2f6d1cf3d145b9e6d": 1
+          },
+          "Packets": 10,
+          "TCPHandshakes": 1,
+          "SYNDataPackets": 0,
+          "UrgentPackets": 0,
+          "Resets": 0,
+          "Retransmissions": 0,
+          "OutOfOrder": 0,
+          "ClientPayloads": [
+            {
+              "SHA256": "09bbe63937e565e2bb56627d1043de690fa2dc23bb08a4b909e393cad663c126",
+              "Length": 64
+            }
+          ],
+          "MSSAdvertisements": [
+            65495,
+            65495
+          ],
+          "ClientMSSAdvertisements": [
+            65495
+          ],
+          "ServerMSSAdvertisements": [
+            65495
+          ],
+          "ClientTCPSegmentLengths": [
+            64
+          ],
+          "FastOpenCookieRequests": 0,
+          "ProtocolReports": [
+            {
+              "ArtifactSHA256": "09bbe63937e565e2bb56627d1043de690fa2dc23bb08a4b909e393cad663c126",
+              "InputBytes": 64,
+              "Results": [
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "strict",
+                  "Implementation": "MedoDPI native bounded parser",
+                  "Version": "1",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 64
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 64,
+                        "End": 64,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/control",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Host",
+                            "Value": "example.test",
+                            "Offset": 23
+                          },
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": 43
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 64,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 64,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/control",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                },
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "reference",
+                  "Implementation": "net/http",
+                  "Version": "go1.26.0",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 64
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 64,
+                        "End": 64,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/control",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": -1
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 64,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 64,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/control",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [
+                    "Reference normalizes header order and values; raw original bytes remain in the artifact"
+                  ],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                },
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "experimental-cl",
+                  "Implementation": "MedoDPI configurable model",
+                  "Version": "1",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 64
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 64,
+                        "End": 64,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/control",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Host",
+                            "Value": "example.test",
+                            "Offset": 23
+                          },
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": 43
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 64,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 64,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/control",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                },
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "experimental-te",
+                  "Implementation": "MedoDPI configurable model",
+                  "Version": "1",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 64
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 64,
+                        "End": 64,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/control",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Host",
+                            "Value": "example.test",
+                            "Offset": 23
+                          },
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": 43
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 64,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 64,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/control",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                }
+              ],
+              "Differences": [],
+              "Truncated": false,
+              "Evidence": "Comparison of named parser implementations/models; original artifact is unchanged. No endpoint or field result is inferred"
+            }
+          ],
+          "OperationObserved": false,
+          "OperationEvidence": "",
+          "EvidenceBoundary": "Client capture only. Receive-window and TCP state are inferred from observed traffic; encrypted application data is not decrypted."
+        },
+        "PacketDetails": [
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 1,
+            "Timestamp": "2026-12-05T07:17:54.315735Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 36994,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "36994 -\u003e 46557 [S] Seq=779106566 Ack=0 Win=65495 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 74,
+            "CaptureLength": 74,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 779106566,
+            "Ack": 0,
+            "UrgentPointer": 0,
+            "MSS": 65495,
+            "TCPOptions": [
+              {
+                "Kind": 2,
+                "Offset": 54,
+                "Length": 4,
+                "Data": "/9c=",
+                "Valid": true
+              },
+              {
+                "Kind": 4,
+                "Offset": 58,
+                "Length": 2,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 60,
+                "Length": 10,
+                "Data": "XmIZVwAAAAA=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 70,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 3,
+                "Offset": 71,
+                "Length": 3,
+                "Data": "Cg==",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 60,
+            "Flags": "S",
+            "Window": 65495,
+            "Scale": 10,
+            "TSval": 1583487319,
+            "TSecr": 0,
+            "PayloadLength": 0,
+            "HeaderLength": 40,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 2,
+            "Timestamp": "2026-12-05T07:17:54.315747Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 36994,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 36994 [SA] Seq=1325731400 Ack=779106567 Win=65483 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 74,
+            "CaptureLength": 74,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1325731400,
+            "Ack": 779106567,
+            "UrgentPointer": 0,
+            "MSS": 65495,
+            "TCPOptions": [
+              {
+                "Kind": 2,
+                "Offset": 54,
+                "Length": 4,
+                "Data": "/9c=",
+                "Valid": true
+              },
+              {
+                "Kind": 4,
+                "Offset": 58,
+                "Length": 2,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 60,
+                "Length": 10,
+                "Data": "I59pX15iGVc=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 70,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 3,
+                "Offset": 71,
+                "Length": 3,
+                "Data": "Cg==",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 60,
+            "Flags": "SA",
+            "Window": 65483,
+            "Scale": 10,
+            "TSval": 597649759,
+            "TSecr": 1583487319,
+            "PayloadLength": 0,
+            "HeaderLength": 40,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 3,
+            "Timestamp": "2026-12-05T07:17:54.315755Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 36994,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "36994 -\u003e 46557 [A] Seq=779106567 Ack=1325731401 Win=64 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 779106567,
+            "Ack": 1325731401,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "XmIZVyOfaV8=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 1583487319,
+            "TSecr": 597649759,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 4,
+            "Timestamp": "2026-12-05T07:17:54.315958Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 36994,
+            "DstPort": 46557,
+            "Protocol": "HTTP",
+            "Info": "GET /control HTTP/1.1",
+            "FlowID": "720c35eaa4e1",
+            "Length": 130,
+            "CaptureLength": 130,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 779106567,
+            "Ack": 1325731401,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "XmIZVyOfaV8=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 116,
+            "Flags": "PA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 1583487319,
+            "TSecr": 597649759,
+            "PayloadLength": 64,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 5,
+            "Timestamp": "2026-12-05T07:17:54.315965Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 36994,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 36994 [A] Seq=1325731401 Ack=779106631 Win=64 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1325731401,
+            "Ack": 779106631,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "I59pX15iGVc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 597649759,
+            "TSecr": 1583487319,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 6,
+            "Timestamp": "2026-12-05T07:17:54.31599Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 36994,
+            "Protocol": "HTTP",
+            "Info": "HTTP/1.1 200 OK",
+            "FlowID": "720c35eaa4e1",
+            "Length": 154,
+            "CaptureLength": 154,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1325731401,
+            "Ack": 779106631,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "I59pX15iGVc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 140,
+            "Flags": "PA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 597649759,
+            "TSecr": 1583487319,
+            "PayloadLength": 88,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 7,
+            "Timestamp": "2026-12-05T07:17:54.315993Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 36994,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "36994 -\u003e 46557 [A] Seq=779106631 Ack=1325731489 Win=64 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 779106631,
+            "Ack": 1325731489,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "XmIZVyOfaV8=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 1583487319,
+            "TSecr": 597649759,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 8,
+            "Timestamp": "2026-12-05T07:17:54.316001Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 36994,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 36994 [FA] Seq=1325731489 Ack=779106631 Win=64 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1325731489,
+            "Ack": 779106631,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "I59pX15iGVc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 597649759,
+            "TSecr": 1583487319,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 9,
+            "Timestamp": "2026-12-05T07:17:54.316163Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 36994,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "36994 -\u003e 46557 [FA] Seq=779106631 Ack=1325731490 Win=64 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 779106631,
+            "Ack": 1325731490,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "XmIZVyOfaV8=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 1583487319,
+            "TSecr": 597649759,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 10,
+            "Timestamp": "2026-12-05T07:17:54.316173Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 36994,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 36994 [A] Seq=1325731490 Ack=779106632 Win=64 Len=0",
+            "FlowID": "720c35eaa4e1",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1325731490,
+            "Ack": 779106632,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "I59pX15iGVc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 597649759,
+            "TSecr": 1583487319,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          }
+        ],
+        "PacketDetailsTruncated": false,
+        "Error": ""
+      },
+      {
+        "SHA256": "466bc1903cee82d9b0a512647bd297fb2cad5dbc2a435d9b5f738111e7a76ca0",
+        "Phase": "result",
+        "FileID": "13c2bf77c9319b29fbe23a33",
+        "FileName": "13c2bf77c9319b29fbe23a33.pcap",
+        "Address": "127.0.0.1:46557",
+        "Transport": "tcp",
+        "Filter": "tcp and host 127.0.0.1 and port 46557",
+        "Packets": 30,
+        "Bytes": 2554,
+        "Started": "2026-12-05T07:17:55.442408455Z",
+        "Ended": "2026-12-05T07:17:59.590559915Z",
+        "Flows": [
+          {
+            "ID": "ab08e0802dfa",
+            "Client": "[127.0.0.1]:37008",
+            "Server": "[127.0.0.1]:46557",
+            "Transport": "TCP",
+            "State": "CLOSING (inferred)",
+            "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+            "Start": "2026-12-05T07:17:55.47045Z",
+            "End": "2026-12-05T07:17:59.29494Z",
+            "Directions": [
+              {
+                "Endpoint": "[127.0.0.1]:37008",
+                "Initial": 1406693858,
+                "Next": 1406693929,
+                "Ack": 3623930770,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 3417545768,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 12,
+                "Bytes": 70,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 5,
+                "Truncated": false
+              },
+              {
+                "Endpoint": "[127.0.0.1]:46557",
+                "Initial": 3623930769,
+                "Next": 3623930859,
+                "Ack": 1406693929,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 369348972,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 18,
+                "Bytes": 440,
+                "Retransmissions": 4,
+                "OutOfOrder": 0,
+                "Overlaps": 4,
+                "DuplicateACKs": 9,
+                "Truncated": false
+              }
+            ],
+            "Packets": 30,
+            "Bytes": 2554,
+            "Resets": 0,
+            "Handshake": true,
+            "HandshakeMissing": false,
+            "WindowNegotiated": true,
+            "SYNACKSeen": true,
+            "SYNACKAcknowledgement": 1406693859,
+            "Protocols": [
+              "TCP",
+              "HTTP"
+            ]
+          }
+        ],
+        "ProtocolAnalysis": {
+          "TCPPacketHashes": {
+            "09fde9027ef35acf7d3b86c53e83c69556657d8e51128bdc4a9b21d716cfd9c4": 1,
+            "14fbb72535a938a4b0d87baa5b517558457322fe59da3dc23bda82089efedbb9": 1,
+            "16611cc64fe0aca76814af563dc4979cb8a3f01cb8ed4c9160dce61ad61e8dbf": 1,
+            "1ae89b907f7da393a172ba922a77a17ccdbc19e73390e72d117611c72e475947": 1,
+            "21cb1673e242447bb911b7649a337715248a6cf0eaa71fec802505740ff23eba": 1,
+            "273d469584285e5aee9230c0cf299b6bfc660fe85fd7d8f601ad80d804ea6acb": 1,
+            "307a840f26e59d43118941b9b61d603524ec9bb71b725d63a9767204e6b180f5": 1,
+            "35bfcea05f6ad19aa57609bc5ee7ef3d6b81cb356515879c7e1177ea248092c0": 1,
+            "3d7e60f72e73d154a3abd0a9cd35b1e1c965520d9190535a0031b6a25a3cfc50": 1,
+            "4553db6eee9164f54ae9b415d020790382d22f75471062f10887fec8fa8c6f06": 1,
+            "46e30538ba57d4dcbd84d0924c06259833bda78900d59a49d942bfe2d1dc034f": 1,
+            "58b152c435319e7e266642c1fb66d75412cc381dcf2050df90d64717a6c47671": 1,
+            "62ad59cc78fed9f3ca127df72d3006f82242093489ef4f8315f0aed5fb681c2e": 1,
+            "7518b36ee7e8ef153da2f7519baea6e9581e9254f3e1af0e00194bd192e93d24": 1,
+            "761ac41bad06009d69fb6b7e96c4486f88bc78d2182f31088cdeb2155fcb7376": 2,
+            "86bfa1bc63486736b1d5e7032b658a0739b98a7d676b9de02c1d6386eabd6e99": 1,
+            "8bff0dd9d6d58ab2147e341764e1b2f4731a038c7bde87ff6f26f4f3320114be": 1,
+            "8da9ebcb227bf358b5c4cfda086fe595f3cf82511c7de92c2a413b39eeb40abd": 1,
+            "9a3957b7bccd7ae29615e4f85c04917f58a4bd1e43977f2039054382dd966d41": 1,
+            "9a5e21f3428dab57420c5e9d5b43612b452d20d55161299f59542b495f9c1818": 1,
+            "a1477933dd299948904ab045ff318e9b5fdff3c24ed6cab3f3b0c5939a0afcf5": 1,
+            "b6a7fb39c6e1e24aa900e4729dc325c8ac49f5cbd73a1361d10afd0d93f824e2": 1,
+            "be1e6b07f26f94b5322f0d50e9f72b457030ed5041dd13c668aa5cbb6b33b223": 1,
+            "da8082cb51cd2d33f004bd8291bc62de842814d9918e140912d9c4ce7c68f149": 1,
+            "dbe443ba55497cea417d6c7c2e4972db20ee2c5098f700784a9779c49f55d5ac": 1,
+            "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578": 1,
+            "f39615929362cf14624209d1866711e5a329997e7d29da8aaf11e35fc3d38c25": 1,
+            "fae9520fed9129b266f79e892341a5352a6285e5efd66becf9a682f477840594": 1,
+            "fcb4fdab84aff4e4734f7294f219e8bee8a777bc8046c62ebc5558537744e277": 1
+          },
+          "Packets": 30,
+          "TCPHandshakes": 1,
+          "SYNDataPackets": 0,
+          "UrgentPackets": 0,
+          "Resets": 0,
+          "Retransmissions": 4,
+          "OutOfOrder": 0,
+          "ClientPayloads": [
+            {
+              "SHA256": "29f938a1e5638e37bc4d5ad2e86f4766de096288233513736b5b6ad3503fe2ef",
+              "Length": 70
+            }
+          ],
+          "MSSAdvertisements": [
+            65495,
+            65495
+          ],
+          "ClientMSSAdvertisements": [
+            65495
+          ],
+          "ServerMSSAdvertisements": [
+            65495
+          ],
+          "ClientTCPSegmentLengths": [
+            70
+          ],
+          "FastOpenCookieRequests": 0,
+          "ProtocolReports": [
+            {
+              "ArtifactSHA256": "29f938a1e5638e37bc4d5ad2e86f4766de096288233513736b5b6ad3503fe2ef",
+              "InputBytes": 70,
+              "Results": [
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "strict",
+                  "Implementation": "MedoDPI native bounded parser",
+                  "Version": "1",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 70
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 70,
+                        "End": 70,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/host-boundary",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Host",
+                            "Value": "example.test",
+                            "Offset": 29
+                          },
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": 49
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 70,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 70,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/host-boundary",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                },
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "reference",
+                  "Implementation": "net/http",
+                  "Version": "go1.26.0",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 70
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 70,
+                        "End": 70,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/host-boundary",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": -1
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 70,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 70,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/host-boundary",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [
+                    "Reference normalizes header order and values; raw original bytes remain in the artifact"
+                  ],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                },
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "experimental-cl",
+                  "Implementation": "MedoDPI configurable model",
+                  "Version": "1",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 70
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 70,
+                        "End": 70,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/host-boundary",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Host",
+                            "Value": "example.test",
+                            "Offset": 29
+                          },
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": 49
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 70,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 70,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/host-boundary",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                },
+                {
+                  "Protocol": "HTTP",
+                  "Profile": "experimental-te",
+                  "Implementation": "MedoDPI configurable model",
+                  "Version": "1",
+                  "Complete": true,
+                  "Boundaries": [
+                    {
+                      "Kind": "HTTP message",
+                      "Start": 0,
+                      "End": 70
+                    }
+                  ],
+                  "Fields": {
+                    "Messages": [
+                      {
+                        "Start": 0,
+                        "HeaderEnd": 70,
+                        "End": 70,
+                        "Kind": "request",
+                        "Version": "HTTP/1.1",
+                        "Method": "GET",
+                        "Target": "/host-boundary",
+                        "URIHost": "",
+                        "HeaderHost": "example.test",
+                        "Host": "example.test",
+                        "Framing": "no-body request",
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "Status": 0,
+                        "BodyBytes": 0,
+                        "WireBodyBytes": 0,
+                        "Headers": [
+                          {
+                            "Name": "Host",
+                            "Value": "example.test",
+                            "Offset": 29
+                          },
+                          {
+                            "Name": "Connection",
+                            "Value": "close",
+                            "Offset": 49
+                          }
+                        ],
+                        "DuplicateHeaders": [],
+                        "Persistent": false,
+                        "UpgradeH2C": false
+                      }
+                    ]
+                  },
+                  "Normalized": {
+                    "Messages": [
+                      {
+                        "BodyBytes": 0,
+                        "BodySHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                        "End": 70,
+                        "Framing": "no-body request",
+                        "HeaderEnd": 70,
+                        "Headers": {
+                          "connection": [
+                            "close"
+                          ]
+                        },
+                        "Host": "example.test",
+                        "Kind": "request",
+                        "Method": "GET",
+                        "Persistent": false,
+                        "Start": 0,
+                        "Status": 0,
+                        "Target": "/host-boundary",
+                        "UpgradeH2C": false,
+                        "Version": "HTTP/1.1"
+                      }
+                    ]
+                  },
+                  "Unconsumed": 0,
+                  "Errors": [],
+                  "Warnings": [],
+                  "Evidence": "Offline parser observation only; endpoint acceptance and censor equivalence are not established"
+                }
+              ],
+              "Differences": [],
+              "Truncated": false,
+              "Evidence": "Comparison of named parser implementations/models; original artifact is unchanged. No endpoint or field result is inferred"
+            }
+          ],
+          "OperationObserved": true,
+          "OperationEvidence": "Method-specific candidate packets: 1; successful raw sends: 1; every expected TCP header/payload/checksum hash captured with required multiplicity: true. Application delivery is reported separately.",
+          "EvidenceBoundary": "Client capture only. Receive-window and TCP state are inferred from observed traffic; encrypted application data is not decrypted."
+        },
+        "PacketDetails": [
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 1,
+            "Timestamp": "2026-12-05T07:17:55.47045Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [S] Seq=1406693858 Ack=0 Win=65495 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 74,
+            "CaptureLength": 74,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693858,
+            "Ack": 0,
+            "UrgentPointer": 0,
+            "MSS": 65495,
+            "TCPOptions": [
+              {
+                "Kind": 2,
+                "Offset": 54,
+                "Length": 4,
+                "Data": "/9c=",
+                "Valid": true
+              },
+              {
+                "Kind": 4,
+                "Offset": 58,
+                "Length": 2,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 60,
+                "Length": 10,
+                "Data": "y7ONNwAAAAA=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 70,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 3,
+                "Offset": 71,
+                "Length": 3,
+                "Data": "Cg==",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 60,
+            "Flags": "S",
+            "Window": 65495,
+            "Scale": 10,
+            "TSval": 3417541943,
+            "TSecr": 0,
+            "PayloadLength": 0,
+            "HeaderLength": 40,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 2,
+            "Timestamp": "2026-12-05T07:17:55.470467Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [SA] Seq=3623930769 Ack=1406693859 Win=65483 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 74,
+            "CaptureLength": 74,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930769,
+            "Ack": 1406693859,
+            "UrgentPointer": 0,
+            "MSS": 65495,
+            "TCPOptions": [
+              {
+                "Kind": 2,
+                "Offset": 54,
+                "Length": 4,
+                "Data": "/9c=",
+                "Valid": true
+              },
+              {
+                "Kind": 4,
+                "Offset": 58,
+                "Length": 2,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 60,
+                "Length": 10,
+                "Data": "FgPCe8uzjTc=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 70,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 3,
+                "Offset": 71,
+                "Length": 3,
+                "Data": "Cg==",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 60,
+            "Flags": "SA",
+            "Window": 65483,
+            "Scale": 10,
+            "TSval": 369345147,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 40,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 3,
+            "Timestamp": "2026-12-05T07:17:55.470478Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [A] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7ONNxYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417541943,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 4,
+            "Timestamp": "2026-12-05T07:17:55.701136Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "HTTP",
+            "Info": "GET /host-boundary HTTP/1.1",
+            "FlowID": "ab08e0802dfa",
+            "Length": 136,
+            "CaptureLength": 136,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 8,
+                "Offset": 54,
+                "Length": 10,
+                "Data": "y7ONNxYDwns=",
+                "Valid": true
+              },
+              {
+                "Kind": 0,
+                "Offset": 64,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 122,
+            "Flags": "PA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417541943,
+            "TSecr": 369345147,
+            "PayloadLength": 70,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "valid",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 5,
+            "Timestamp": "2026-12-05T07:17:55.701155Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930770 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPDYsuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345378,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 6,
+            "Timestamp": "2026-12-05T07:17:55.701158Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [A] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OOHhYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417542174,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 7,
+            "Timestamp": "2026-12-05T07:17:55.70116Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930770 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPDYsuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345378,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 8,
+            "Timestamp": "2026-12-05T07:17:55.701234Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "HTTP",
+            "Info": "HTTP/1.1 200 OK",
+            "FlowID": "ab08e0802dfa",
+            "Length": 154,
+            "CaptureLength": 154,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPDYsuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 140,
+            "Flags": "PA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345378,
+            "TSecr": 3417541943,
+            "PayloadLength": 88,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 9,
+            "Timestamp": "2026-12-05T07:17:55.701248Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [FA] Seq=3623930858 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930858,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPDYsuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345378,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 10,
+            "Timestamp": "2026-12-05T07:17:55.704817Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [FA] Seq=3623930858 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930858,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPDZsuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345382,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 11,
+            "Timestamp": "2026-12-05T07:17:55.910877Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "HTTP",
+            "Info": "HTTP/1.1 200 OK",
+            "FlowID": "ab08e0802dfa",
+            "Length": 154,
+            "CaptureLength": 154,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPENMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 140,
+            "Flags": "FPA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345588,
+            "TSecr": 3417541943,
+            "PayloadLength": 88,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "retransmission / overlap inferred from previously observed bytes"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 12,
+            "Timestamp": "2026-12-05T07:17:56.318799Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "HTTP",
+            "Info": "HTTP/1.1 200 OK",
+            "FlowID": "ab08e0802dfa",
+            "Length": 154,
+            "CaptureLength": 154,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPFzMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 140,
+            "Flags": "FPA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345996,
+            "TSecr": 3417541943,
+            "PayloadLength": 88,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "retransmission / overlap inferred from previously observed bytes"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 13,
+            "Timestamp": "2026-12-05T07:17:56.318827Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [A] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OQiBYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417542792,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 14,
+            "Timestamp": "2026-12-05T07:17:56.318839Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPFzMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369345996,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 15,
+            "Timestamp": "2026-12-05T07:17:57.150985Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "HTTP",
+            "Info": "HTTP/1.1 200 OK",
+            "FlowID": "ab08e0802dfa",
+            "Length": 154,
+            "CaptureLength": 154,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPJDMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 140,
+            "Flags": "FPA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369346828,
+            "TSecr": 3417541943,
+            "PayloadLength": 88,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "retransmission / overlap inferred from previously observed bytes"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 16,
+            "Timestamp": "2026-12-05T07:17:57.151021Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [A] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OTyBYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417543624,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 17,
+            "Timestamp": "2026-12-05T07:17:57.151035Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPJDMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369346828,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 18,
+            "Timestamp": "2026-12-05T07:17:58.471002Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [FA] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OY8BYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417544944,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 19,
+            "Timestamp": "2026-12-05T07:17:58.471039Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 78,
+            "CaptureLength": 78,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPONMuzjTc=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 66,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 67,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 5,
+                "Offset": 68,
+                "Length": 10,
+                "Data": "U9hx41PYceQ=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 64,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348148,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 44,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 20,
+            "Timestamp": "2026-12-05T07:17:58.471045Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [A] Seq=1406693860 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693860,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OY8BYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417544944,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 21,
+            "Timestamp": "2026-12-05T07:17:58.471048Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPONMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348148,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 22,
+            "Timestamp": "2026-12-05T07:17:58.678953Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [FA] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OZwBYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417545152,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 23,
+            "Timestamp": "2026-12-05T07:17:58.678989Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 78,
+            "CaptureLength": 78,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPPBMuzjTc=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 66,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 67,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 5,
+                "Offset": 68,
+                "Length": 10,
+                "Data": "U9hx41PYceQ=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 64,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348356,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 44,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 24,
+            "Timestamp": "2026-12-05T07:17:58.814808Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "HTTP",
+            "Info": "HTTP/1.1 200 OK",
+            "FlowID": "ab08e0802dfa",
+            "Length": 154,
+            "CaptureLength": 154,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930770,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPPjMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 140,
+            "Flags": "FPA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348492,
+            "TSecr": 3417541943,
+            "PayloadLength": 88,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "retransmission / overlap inferred from previously observed bytes"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 25,
+            "Timestamp": "2026-12-05T07:17:58.886903Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [FA] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OakBYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417545360,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 26,
+            "Timestamp": "2026-12-05T07:17:58.886937Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 78,
+            "CaptureLength": 78,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPP1MuzjTc=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 66,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 67,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 5,
+                "Offset": 68,
+                "Length": 10,
+                "Data": "U9hx41PYceQ=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 64,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348564,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 44,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 27,
+            "Timestamp": "2026-12-05T07:17:59.294877Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [FA] Seq=1406693859 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693859,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OcKBYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "FA",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417545768,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": []
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 28,
+            "Timestamp": "2026-12-05T07:17:59.294911Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 78,
+            "CaptureLength": 78,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPRbMuzjTc=",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 66,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 67,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 5,
+                "Offset": 68,
+                "Length": 10,
+                "Data": "U9hx41PYceQ=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 64,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348972,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 44,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 29,
+            "Timestamp": "2026-12-05T07:17:59.294928Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 37008,
+            "DstPort": 46557,
+            "Protocol": "TCP",
+            "Info": "37008 -\u003e 46557 [A] Seq=1406693860 Ack=3623930770 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 1406693860,
+            "Ack": 3623930770,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "y7OcKBYDwns=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 3417545768,
+            "TSecr": 369345147,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          },
+          {
+            "Transport": "TCP",
+            "DNSQuestions": null,
+            "Fragmented": false,
+            "Truncated": false,
+            "DecodeError": false,
+            "Number": 30,
+            "Timestamp": "2026-12-05T07:17:59.29494Z",
+            "Source": "127.0.0.1",
+            "Destination": "127.0.0.1",
+            "SrcPort": 46557,
+            "DstPort": 37008,
+            "Protocol": "TCP",
+            "Info": "46557 -\u003e 37008 [A] Seq=3623930859 Ack=1406693929 Win=64 Len=0",
+            "FlowID": "ab08e0802dfa",
+            "Length": 66,
+            "CaptureLength": 66,
+            "LinkType": 1,
+            "Interface": 0,
+            "Seq": 3623930859,
+            "Ack": 1406693929,
+            "UrgentPointer": 0,
+            "MSS": null,
+            "TCPOptions": [
+              {
+                "Kind": 1,
+                "Offset": 54,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 1,
+                "Offset": 55,
+                "Length": 1,
+                "Data": "",
+                "Valid": true
+              },
+              {
+                "Kind": 8,
+                "Offset": 56,
+                "Length": 10,
+                "Data": "FgPRbMuzjTc=",
+                "Valid": true
+              }
+            ],
+            "TFO": null,
+            "OptionErrors": [],
+            "IPVersion": 4,
+            "IPHeaderLength": 20,
+            "IPLength": 52,
+            "Flags": "A",
+            "Window": 64,
+            "Scale": null,
+            "TSval": 369348972,
+            "TSecr": 3417541943,
+            "PayloadLength": 0,
+            "HeaderLength": 32,
+            "TTL": 64,
+            "Checksum": "invalid or TX offload artifact",
+            "IPChecksum": "valid",
+            "MD5Status": "",
+            "Warnings": [],
+            "Analysis": [
+              "duplicate ACK inferred"
+            ]
+          }
+        ],
+        "PacketDetailsTruncated": false,
+        "Error": ""
+      }
+    ],
+    "Plans": [
+      {
+        "Variant": 0,
+        "VariantName": "Contiguous Host control",
+        "Operation": "method 54 packet operation calculated from the current candidate TCP connection",
+        "Target": "127.0.0.1:46557",
+        "CandidateTarget": "127.0.0.1:46557",
+        "Transport": "tcp",
+        "PacketLimit": 12000,
+        "TimeoutMS": 15000,
+        "BaselinePackets": 10,
+        "BaselineAccepted": true,
+        "InitialConnectionState": [
+          {
+            "ID": "720c35eaa4e1",
+            "Client": "[127.0.0.1]:36994",
+            "Server": "[127.0.0.1]:46557",
+            "Transport": "TCP",
+            "State": "CLOSING (inferred)",
+            "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+            "Start": "2026-12-05T07:17:54.315735Z",
+            "End": "2026-12-05T07:17:54.316173Z",
+            "Directions": [
+              {
+                "Endpoint": "[127.0.0.1]:36994",
+                "Initial": 779106566,
+                "Next": 779106632,
+                "Ack": 1325731490,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 1583487319,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 5,
+                "Bytes": 64,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              },
+              {
+                "Endpoint": "[127.0.0.1]:46557",
+                "Initial": 1325731400,
+                "Next": 1325731490,
+                "Ack": 779106632,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 597649759,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 5,
+                "Bytes": 88,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              }
+            ],
+            "Packets": 10,
+            "Bytes": 828,
+            "Resets": 0,
+            "Handshake": true,
+            "HandshakeMissing": false,
+            "WindowNegotiated": true,
+            "SYNACKSeen": true,
+            "SYNACKAcknowledgement": 779106567,
+            "Protocols": [
+              "TCP",
+              "HTTP"
+            ]
+          }
+        ],
+        "Parameters": {
+          "ConnectionPolicy": "Raw operation uses freshly captured candidate state; baseline sequence numbers are never reused",
+          "Padding": 0,
+          "RawTCPPlan": {
+            "Method": 54,
+            "Variant": 0,
+            "Client": "127.0.0.1:37008",
+            "Server": "127.0.0.1:46557",
+            "ObservedAt": "2026-12-05T07:17:55.700979359Z",
+            "State": {
+              "ID": "ab08e0802dfa",
+              "Client": "[127.0.0.1]:37008",
+              "Server": "[127.0.0.1]:46557",
+              "Transport": "TCP",
+              "State": "ESTABLISHED",
+              "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+              "Start": "2026-12-05T07:17:55.47045Z",
+              "End": "2026-12-05T07:17:55.470478Z",
+              "Directions": [
+                {
+                  "Endpoint": "[127.0.0.1]:37008",
+                  "Initial": 1406693858,
+                  "Next": 1406693859,
+                  "Ack": 3623930770,
+                  "Window": 64,
+                  "Scale": 10,
+                  "EffectiveWindow": 65536,
+                  "TSRecent": 3417541943,
+                  "TimestampOffered": true,
+                  "SYNDataBytes": 0,
+                  "Packets": 2,
+                  "Bytes": 0,
+                  "Retransmissions": 0,
+                  "OutOfOrder": 0,
+                  "Overlaps": 0,
+                  "DuplicateACKs": 0,
+                  "Truncated": false
+                },
+                {
+                  "Endpoint": "[127.0.0.1]:46557",
+                  "Initial": 3623930769,
+                  "Next": 3623930770,
+                  "Ack": 1406693859,
+                  "Window": 65483,
+                  "Scale": 10,
+                  "EffectiveWindow": 65483,
+                  "TSRecent": 369345147,
+                  "TimestampOffered": true,
+                  "SYNDataBytes": 0,
+                  "Packets": 1,
+                  "Bytes": 0,
+                  "Retransmissions": 0,
+                  "OutOfOrder": 0,
+                  "Overlaps": 0,
+                  "DuplicateACKs": 0,
+                  "Truncated": false
+                }
+              ],
+              "Packets": 3,
+              "Bytes": 214,
+              "Resets": 0,
+              "Handshake": true,
+              "HandshakeMissing": false,
+              "WindowNegotiated": true,
+              "SYNACKSeen": true,
+              "SYNACKAcknowledgement": 1406693859,
+              "Protocols": [
+                "TCP"
+              ]
+            },
+            "Config": {
+              "Method": 54,
+              "Profile": "permissive",
+              "Trials": 1,
+              "Seq": 1001,
+              "Ack": 5001,
+              "Window": 16384,
+              "Scale": 0,
+              "TSval": 100000,
+              "Payload": "GET /LAB HTTP/1.1\r\nHost: example.test\r\n\r\n",
+              "Variant": 0,
+              "Execution": "live-endpoint",
+              "Input": "",
+              "InputBase64": "",
+              "Hostname": "",
+              "Transport": "",
+              "ObservationMode": "",
+              "Protocol": "",
+              "ParserProfiles": null,
+              "Padding": 0,
+              "SegmentSize": 0,
+              "TimeoutMS": 15000,
+              "Confirmed": true,
+              "LiveInterface": "lo",
+              "LiveFilter": "",
+              "LiveTarget": "127.0.0.1",
+              "NetworkMode": "CONTROLLED_LAB",
+              "TCPResearch": null
+            },
+            "Packets": [
+              "RQAAegAAAABABnx8fwAAAX8AAAGQkLXdU9hx49gAy5KAGABAbc8AAAgKy7ONNxYDwnsAAEdFVCAvaG9zdC1ib3VuZGFyeSBIVFRQLzEuMQ0KSG9zdDogZXhhbXBsZS50ZXN0DQpDb25uZWN0aW9uOiBjbG9zZQ0KDQo="
+            ],
+            "PacketSHA256": [
+              "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578"
+            ]
+          },
+          "SegmentSize": 0
+        },
+        "Validated": true,
+        "MethodID": 54,
+        "MethodName": "HTTP Host-Header-Aware Segmentation",
+        "Protocol": "HTTP-STREAM",
+        "ExecutionLocation": "application-owned loopback client and server",
+        "RequiredCapabilities": [
+          "ExperimentManager",
+          "ParserDifferentialFramework",
+          "TcpReassembly"
+        ],
+        "RequiredPermissions": [
+          "explicitly authorized controlled endpoint"
+        ],
+        "RequiresServerAgent": false,
+        "RequiresProtocolAgent": false,
+        "CaptureRequirements": [
+          "selected interface",
+          "method flow five-tuple",
+          "timestamps and original packet bytes"
+        ],
+        "ExpectedObservations": [
+          "packets transmitted by the adapter",
+          "packets received by the controlled endpoint",
+          "endpoint response and connection state"
+        ],
+        "ValidationRules": [
+          "validate method prerequisites before transmission",
+          "separate transmitted, received and application-validated outcomes"
+        ],
+        "EvidenceBoundary": "Controlled endpoint evidence only; no public-network DPI effectiveness is inferred."
+      }
+    ],
+    "Outcome": {
+      "Executed": "EXECUTED",
+      "Transmitted": "OBSERVED_AT_CLIENT",
+      "Received": "INDEPENDENT_SERVER_CAPTURE_UNAVAILABLE",
+      "Validated": "METHOD_OPERATION_OBSERVED",
+      "ProtocolDesynchronization": "NOT_MEASURED",
+      "Detail": "Application outcome: ENDPOINT_REJECTED. Client capture does not establish middlebox acceptance or protocol desynchronization."
+    },
+    "PacketsProcessed": 40,
+    "PacketsGenerated": null,
+    "PacketsTransmitted": null,
+    "PacketsReceived": null,
+    "EndpointResponse": {
+      "Implementation": "Linux raw IPv4 TCP / application-owned endpoint",
+      "Version": "go1.26.0",
+      "Address": "127.0.0.1:46557",
+      "Outcome": "ENDPOINT_REJECTED",
+      "Error": "read tcp4 127.0.0.1:37008-\u003e127.0.0.1:46557: i/o timeout",
+      "RequestSHA256": "",
+      "ResponseSHA256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "ExpectedResponseSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+      "ProtocolAccepted": false,
+      "ApplicationSucceeded": false,
+      "DurationMS": 3000.674,
+      "HandshakeComplete": false,
+      "InputBytes": 0,
+      "WireBytes": 122,
+      "WriteChunks": 1,
+      "Method": "",
+      "RequestTarget": "",
+      "Host": "",
+      "MethodEvidence": {
+        "Plan": {
+          "Method": 54,
+          "Variant": 0,
+          "Client": "127.0.0.1:37008",
+          "Server": "127.0.0.1:46557",
+          "ObservedAt": "2026-12-05T07:17:55.700979359Z",
+          "State": {
+            "ID": "ab08e0802dfa",
+            "Client": "[127.0.0.1]:37008",
+            "Server": "[127.0.0.1]:46557",
+            "Transport": "TCP",
+            "State": "ESTABLISHED",
+            "StateEvidence": "inferred from visible packets; endpoint state not directly available",
+            "Start": "2026-12-05T07:17:55.47045Z",
+            "End": "2026-12-05T07:17:55.470478Z",
+            "Directions": [
+              {
+                "Endpoint": "[127.0.0.1]:37008",
+                "Initial": 1406693858,
+                "Next": 1406693859,
+                "Ack": 3623930770,
+                "Window": 64,
+                "Scale": 10,
+                "EffectiveWindow": 65536,
+                "TSRecent": 3417541943,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 2,
+                "Bytes": 0,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              },
+              {
+                "Endpoint": "[127.0.0.1]:46557",
+                "Initial": 3623930769,
+                "Next": 3623930770,
+                "Ack": 1406693859,
+                "Window": 65483,
+                "Scale": 10,
+                "EffectiveWindow": 65483,
+                "TSRecent": 369345147,
+                "TimestampOffered": true,
+                "SYNDataBytes": 0,
+                "Packets": 1,
+                "Bytes": 0,
+                "Retransmissions": 0,
+                "OutOfOrder": 0,
+                "Overlaps": 0,
+                "DuplicateACKs": 0,
+                "Truncated": false
+              }
+            ],
+            "Packets": 3,
+            "Bytes": 214,
+            "Resets": 0,
+            "Handshake": true,
+            "HandshakeMissing": false,
+            "WindowNegotiated": true,
+            "SYNACKSeen": true,
+            "SYNACKAcknowledgement": 1406693859,
+            "Protocols": [
+              "TCP"
+            ]
+          },
+          "Config": {
+            "Method": 54,
+            "Profile": "permissive",
+            "Trials": 1,
+            "Seq": 1001,
+            "Ack": 5001,
+            "Window": 16384,
+            "Scale": 0,
+            "TSval": 100000,
+            "Payload": "GET /LAB HTTP/1.1\r\nHost: example.test\r\n\r\n",
+            "Variant": 0,
+            "Execution": "live-endpoint",
+            "Input": "",
+            "InputBase64": "",
+            "Hostname": "",
+            "Transport": "",
+            "ObservationMode": "",
+            "Protocol": "",
+            "ParserProfiles": null,
+            "Padding": 0,
+            "SegmentSize": 0,
+            "TimeoutMS": 15000,
+            "Confirmed": true,
+            "LiveInterface": "lo",
+            "LiveFilter": "",
+            "LiveTarget": "127.0.0.1",
+            "NetworkMode": "CONTROLLED_LAB",
+            "TCPResearch": null
+          },
+          "Packets": [
+            "RQAAegAAAABABnx8fwAAAX8AAAGQkLXdU9hx49gAy5KAGABAbc8AAAgKy7ONNxYDwnsAAEdFVCAvaG9zdC1ib3VuZGFyeSBIVFRQLzEuMQ0KSG9zdDogZXhhbXBsZS50ZXN0DQpDb25uZWN0aW9uOiBjbG9zZQ0KDQo="
+          ],
+          "PacketSHA256": [
+            "df2dcd125214c6847b6d6e3d07814457ecbfa6dee64f351005ad6c1fc950e578"
+          ]
+        },
+        "Generated": 1,
+        "Transmitted": 1,
+        "ServerReadBytes": 36,
+        "ServerReadSHA256": "98a3735f3acbff420793b9aa0c4ee43fedf836030dbbb5972ada0b3bee1c4b0f",
+        "ServerReadError": ""
+      },
+      "WireInputSHA256": ""
+    },
+    "MissingRequirements": null
+  }
+}

@@ -1,0 +1,1262 @@
+          QUICstep: Evaluating connection migration based QUIC
+                        censorship circumvention
+                   Seungju Lee                                            Mona Wang                                      Watson Jia
+           seungjulee@princeton.edu                                monaw@princeton.edu                        watsonj@alumni.princeton.edu
+              Princeton University                                  Princeton University                           Princeton University
+
+                    Qiang Wu                                         Henry Birge-Lee                                    Liang Wang
+          gfw.report@protonmail.com                               birgelee@princeton.edu                            lw19@princeton.edu
+                 GFW Report                                         Princeton University                            Princeton University
+
+                                                                         Prateek Mittal
+                                                                   pmittal@princeton.edu
+                                                                    Princeton University
+
+Abstract                                                                             governments and ISPs [55]. Well-established censorship regimes,
+Internet censors often rely on information in the first few packets of               such as China’s Great Firewall (GFW) and Russia’s TSPU, continue
+a connection to censor unwanted traffic. With the rise of the QUIC                   to deepen their methods for blocking network connections and
+transport protocol, prior work has suggested the method of using                     identifying circumvention technologies [28, 29, 74].
+QUIC connection migration to conceal the first few handshake pack-                      From previous studies of censorship systems in the wild, the
+ets using a different network path (e.g., an encrypted proxy channel).               vast majority of connections, including fully encrypted connec-
+However, the use of connection migration for censorship circum-                      tions, are filtered based on information in the handshake packets.
+vention has not been explored or validated in terms of feasibility                   For example, SNI-based detection is so critical to censorship [15]
+or performance. We bridge this gap by providing a rigorous quan-                     that censors began prematurely blocking connections using the
+titative evaluation of this approach that we name QUICstep. We                       encrypted SNI extension as early as 2020 [10]. Similarly, the GFW
+develop a lightweight, application-agnostic prototype of QUICstep                    only prioritizes the first few packets of a connection when deciding
+and demonstrate that QUICstep is able to circumvent a real-world                     whether to exempt it from blocking [70]. Censorship measurement
+QUIC SNI censor. We find that not only does QUICstep outperform                      platforms such as OONI and Censored Planet leverage this to mea-
+a fully encrypted channel in diverse settings, but also that it can                  sure censorship at a global scale by primarily sending handshake
+significantly reduce traffic load for encrypted channel providers.                   probes [1, 54]. Ultimately, the handshake is critical in providing
+We also propose using QUICstep as a tool for measuring QUIC                          censors with sufficient connection metadata to make a judgment
+connection migration support in the wild and show that support                       on whether to block the rest of the connection.
+for connection migration is on the rise. While as of now QUIC and                       Hiding the handshake from the censor or bootstrapping the
+connection migration support is limited, we envision that QUICstep                   connection via another channel is key to circumventing handshake-
+can be a useful tool for the future where QUIC is the de facto norm                  dependent censorship in practice. In this line, Wang et al. have sug-
+for the Internet.                                                                    gested that connection migration can be used to circumvent state-
+                                                                                     less censorship of QUIC by splitting handshake and non-handshake
+Keywords                                                                             packets across different network paths [64]. Connection migra-
+                                                                                     tion is a notable feature of QUIC that allows connections to be
+Censorship circumvention, QUIC, Connection migration
+                                                                                     maintained while the IP address or port of endpoints change. By
+                                                                                     transmitting only handshake packets through a censorship-resilient
+1    Introduction                                                                    channel (e.g. VPN), users can minimize the performance overhead
+As the Internet has become an indispensible tool in our lives, govern-               and load incurred by the censorship-resilient channel while enjoy-
+ments concurrently seek to expand censorship programs in a race                      ing the benefits of circumventing censorship.
+to control our access to information. Access Now’s 2024 data shows                      However, prior work only briefly suggests this censorship cir-
+that network disruptions are not only occurring more frequently,                     cumvention scheme and leaves unanswered critical questions about
+but also across more countries [47]. The proliferation of commodity                  its design, implementation, practicality, and quantitative perfor-
+network devices that can perform deep packet inspection (DPI) has                    mance benefits.
+made scalable network censorship available to a wider range of
+                                                                                        Contributions. We name this approach QUICstep and seek to
+This work is licensed under the Creative Commons Attribu-
+tion 4.0 International License. To view a copy of this license                       understand its feasibility and performance: First, are web servers
+visit https://creativecommons.org/licenses/by/4.0/ or send a                         compatible with QUICstep? Second, can QUICstep effectively
+letter to Creative Commons, PO Box 1866, Mountain View, CA 94042, USA.
+                                                                                     circumvent deployed censors? Third, what is the quantitative
+Proceedings on Privacy Enhancing Technologies 2026(1), 257–272
+© 2026 Copyright held by the owner/author(s).                                        performance impact of using QUICstep? To address these ques-
+https://doi.org/10.56553/popets-2026-0014                                            tions, we first define a clear threat model (§3.1) that focuses on the
+                                                                               257
+Proceedings on Privacy Enhancing Technologies 2026(1)         Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+behavior of deployed censors that use simple and lightweight mech-
+anisms (e.g., stateless behavior) over comprehensive but complex
+mechanisms. We then develop a lightweight, open-source proto-
+type of QUICstep (§3.2) that enables efficient path migration in a
+real-world web browsing setting. Our implementation is available
+at https://github.com/inspire-group/QUICstep. Using this imple-
+mentation, we perform comprehensive evaluations to demonstrate
+the effectiveness and performance of QUICstep.
+   We successfully use QUICstep to circumvent active QUIC-SNI
+censorship in the wild, showcasing its effectiveness against real-
+world deployed censors who leverage stateless detection techniques
+(§4.3). While more sophisticated censors could employ stateful
+traffic analysis to detect QUICstep, this may increase censor’s cost;
+we discuss this possibility and tradeoff in a more thorough security
+analysis of QUICstep (§5).
+                                                                              Figure 1: An illustration of QUIC connection migration. Be-
+   We demonstrate the performance benefits of QUICstep across
+                                                                              fore the server can receive data from the client on the new
+a wide range of experiments. We use the term handshake channel
+                                                                              network path, it must be validated. The server can cache re-
+to describe the secure tunnel through which a QUICstep client
+                                                                              cent path validations, preventing the need to perform them
+performs the handshake (§3.1.1). Compared to completely relying
+                                                                              every time a network migration occurs.
+on the handshake channel for all traffic, QUICstep can reduce page
+load time by up to 84%, and load on handshake channel providers
+by a median of 93%. The performance gain of QUICstep becomes
+more pronounced when the handshake channel is operating under                 to as connection migration [8, §9]. When an endpoint detects a net-
+practical limitations, such as bandwidth limits. QUICstep could be            work change, it performs a round-trip path validation to ensure
+used to reduce load on handshake channel providers, such as VPNs              that the peer is still reachable before resuming the connection, as
+or other censorship circumvention tools.                                      demonstrated in Figure 1 [8, §8.2]. Connection migration can only
+   For QUICstep to be practically useful, the website must support            occur after a session has been fully established between a client and
+both QUIC and connection migration, which currently presents                  server through a QUIC-TLS handshake. QUIC connection migration
+a bottleneck for widespread use of such techniques. Leveraging                enables massive performance improvements for mobile users, as
+QUICstep, we conduct a large-scale measurement of connection mi-              connections persist even when devices move across networks such
+gration support in the wild over a three-month period, identifying            as between a mobile network and a local WiFi network. QUICstep
+a small but nontrivial number of QUIC websites that are compati-              leverages this performance feature to circumvent censorship with
+ble with QUICstep. While support for both QUIC and connection                 minimal latency overhead.
+migration is currently limited, the support is also on the rise: the
+number of websites that partially support connection migration                   QUIC-TLS handshake. QUIC is designed as a secure-by-default
+increased by 20% during our measurement period of 3 months. This              protocol that mandates encryption of data in transit. To achieve
+shows promise for QUICstep becoming a useful tool in the future.              this, QUIC is integrated with TLS encryption. Notably, QUIC-TLS
+                                                                              encrypts the Initial packets with a secret derived from a public
+                                                                              salt [57, §5.2]. Although QUIC Initial packet encryption does
+2    Background and related work
+                                                                              not ensure confidentiality—since the keys can be derived by anyone
+QUIC is a transport layer protocol based on UDP and supports                  observing the connection—it still complicates SNI-based censor-
+multiplexing of application-layer data streams [32]. QUIC was de-             ship by DPI middleboxes as it requires additional computational
+veloped to improve the performance of web applications compared               resources for decryption and more effort to track UDP flows.
+to TCP+TLS and is the basis for HTTP/3. The meteoric rise of QUIC
+is likely to continue as HTTP/3 has been standardized as an RFC [8].          2.1    Censorship of QUIC traffic
+All major browsers and around 22% of top 1 million websites already
+support QUIC based on our recent measurement (§4.2).                          Network-level adversaries can analyze QUIC-TLS handshake pack-
+    QUIC provides a variety of network performance features. For              ets and censor connections based on the TLS SNI field, making
+instance, by rolling together the QUIC and TLS handshake it elimi-            HTTP/3 connections vulnerable to censorship. Specifically, a cen-
+nates a handshake round-trip [57]. A critical performance feature             sor can first compute the secret used to encrypt the QUIC client’s
+for our work is connection migration, which enables QUIC connec-              Initial packets with the client’s destination ID and the public
+tions to persist across multiple network-layer sessions.                      salt [57, §5.2]. It then decrypts the client’s Initial packet and
+                                                                              extracts the SNI field in its TLS ClientHello message. If the SNI
+   Connection migration. QUIC utilizes a set of connection identi-            field matches the censor’s blocklist, the censor can then block the
+fiers rather than the IP address and port tuple in order to uniquely          ongoing QUIC connection.
+identify connections. The decoupling of QUIC connections from IP                 The development and adoption of the QUIC protocol created a
+addresses and ports allows connections to be maintained even as               temporary gap in QUIC censorship as censors needed time to de-
+clients move between different networks. This capability is referred          velop DPI software and devices capable of inspecting and blocking
+                                                                        258
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                               Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+
+
+              (a) Adversary model                                     (b) QUICstep design                          (c) QUICstep network requests
+
+Figure 2: This figure demonstrates our adversary model and how QUICstep can be leveraged to circumvent censorship. (a)
+demonstrates an adversary capable of monitoring, blocking or disrupting client traffic based on plaintext sensitive fields that
+may be associated with HTTPS requests. (b) illustrates the architecture of QUICstep under this adversary model. Finally, (c)
+demonstrates, at a high level, the full set of network requests performed by QUICstep.
+
+
+QUIC traffic. For instance in 2023, following the Turkish govern-                     2.2.2 MIMIQ. MIMIQ uses connection migration in QUIC to fre-
+ment’s decision to block a social media website due to criticism over                 quently change client IP address within a trusted network to thwart
+its handling of the Türkiye-Syria earthquake fallout, the website’s                   user tracking and certain types of traffic analysis attacks [27].
+developers reported that users could circumvent TLS-SNI-based                         MIMIQ requires cooperation from the client network, as it needs
+censorship by forcing a QUIC connection to their server [35].                         the network to set up modified DHCP and an edge switch. Thus
+    However with the rise of QUIC traffic, censorship regimes con-                    it is not suitable for our censorship circumvention scenario where
+tinue to devise methods to detect and block QUIC traffic. Researchers                 the client network itself may be adversarial.
+reported multiple instances of QUIC blocking around the world,
+including China [76], Uganda [21], Iran [22], and Russia [21]. Early                  2.3    Related work
+attempts of QUIC censorship included blocking QUIC traffic in gen-                    2.3.1 TLS session resumption. TLS session resumption has been
+eral. For example, in 2022 Xue et al. reported that the Russian TSPU                  proposed as a way to circumvent SNI censorship. Introduced in
+censored QUIC traffic by identifying packets that have certain fin-                   TLS 1.2, session resumption reduces the need for clients to conduct
+gerprints, then dropping all packets in that flow [74]. This strategy                 handshakes for each TLS connection. When a TLS session is first
+aims to censor all QUIC traffic and cannot selectively censor traffic                 established, the server sends a unique ticket to the client which can
+to certain websites. As QUIC traffic is expected to increase, broad                   be used by the client to resume a TLS session with the server. Mul-
+QUIC blocking may yield increasing amounts of collateral damage.                      tiFlow and REDACT propose using session resumption to enable
+    As detailed in [76], since April 2024, the GFW started censoring                  decoy routing [18, 39]. More recently, BlindTLS proposes establish-
+QUIC traffic by first decrypting the QUIC client’s Initial packets                    ing a connection to a censored domain through a VPN proxy and
+then inspecting if the SNI field in the TLS ClientHello message                       resuming the session in plain sight of the censor with a different
+matches the blocklist.                                                                SNI using TLS session resumption [50]. However, BlindTLS focuses
+                                                                                      on session resumption in TLS 1.2, and would not work with TLS 1.3
+                                                                                      as TLS 1.3 requires that the SNI sent in the resumption handshake
+2.2     QUIC connection migration for privacy                                         matches the SNI associated with the session [44]. In contrast with
+                                                                                      BlindTLS, QUICstep is compatible with TLS 1.3 and is designed to
+2.2.1 CoMPS. CoMPS is a connection-migration traffic splitting
+                                                                                      be independent of TLS version.
+framework proposed by Wang et al. aiming to improve robustness
+                                                                                         Our work is the first to thoroughly investigate leveraging various
+against website fingerprinting [64]. CoMPS uses a path scheduler
+                                                                                      properties of QUIC as a transport protocol to circumvent handshake
+that splits traffic across multiple network paths to limit the amount
+                                                                                      censorship, rather than being dependent on application-layer fea-
+of traffic an adversary can observe, under the assumption that the
+                                                                                      tures of TLS. Prior SNI censorship circumvention literature has
+adversary can only observe packets on a single path. The client uses
+                                                                                      focused on the traditional TCP setting as most censorship in the
+connection migration to route traffic across the different paths. This
+                                                                                      wild has been observed in this setting [15, 28].
+work was also the first to present a high-level sketch of QUICstep,
+suggesting that by sending handshake packets through a VPN path,                      2.3.2 Encrypted ClientHello. Encrypted ClientHello (ECH) is an
+CoMPS can be used to circumvent SNI-based censorship. However,                        extension to TLS 1.3 that encrypts the ClientHello message, includ-
+censorship circumvention is only mentioned briefly as a potential                     ing the server name, to protect user privacy [45]. ECH could be
+use case of CoMPS, and is not implemented or evaluated for deploy-                    used to circumvent censorship based on SNI blocklists since the
+ment, feasibility, or performance. Thus, we explore the following                     SNI is hidden from observers. However prior research has found
+open questions: Would connection-migration based circumvention                        that ECH support in servers is limited and that censors in Russia,
+be effective in practice? What would the performance benefits be                      China, and Iran currently censor ECH traffic, undermining ECH’s
+compared to tunneling all traffic using the handshake channel?                        practicality in censorship circumvention [42].
+                                                                                259
+Proceedings on Privacy Enhancing Technologies 2026(1)          Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+2.3.3 Measurement of QUIC connection migration support. Directly               stateful censors beyond the scope of this work. We discuss our
+relevant to our work is the availability and popularity of connection          threat model further in section §3.1.
+migration. In 2024, Buchet and Pelsser investigated QUIC connec-
+tion migration support on the web [13]. This work tests connection             3     Bringing QUICstep from theory to practice
+migration by sending a packet with a new connection ID to the
+                                                                               QUICstep’s primary goal is to circumvent QUIC SNI censorship
+server, but does not initiate or test if they are able to successfully
+                                                                               while minimizing overall latency overhead and avoiding modifica-
+load resources after migrating connections. We found that such
+                                                                               tions to server-side software or the QUIC protocol. In this section,
+a method was incomplete in measuring the practical success rate
+                                                                               we discuss how we bring QUICstep from theory to practice, by first
+of migrating connections after switching to a different port or IP
+                                                                               demonstrating our threat model and implementation goals, and
+address. For instance, QUIC servers generally seem to support port-
+                                                                               then delving into the challenges and implementation details.
+based connection migration (e.g. migrating a QUIC connection onto
+a new UDP port) differently from IP-based connection migration
+(migrating a QUIC connection onto a new IP address). Our work                  3.1    Threat model
+leverages QUICstep to provide the most complete Internet-wide                  Our threat model follows prior work on research on censorship cir-
+connection migration support measurement to date. We addition-                 cumvention techniques such as domain fronting [23] and Geneva [9].
+ally use data from these results to provide recommendations to                 In our threat model, the client is located in a censored network
+standards bodies for ways to improve the usefulness of connection              and aims to access a censored domain hosted on a non-blocked IP
+migration for all QUIC clients.                                                address outside the censored network. The censor uses DPI tech-
+                                                                               niques such as DNS and SNI filtering to identify and prevent such
+2.3.4 Other censorship circumvention systems. There is a long line             access. We consider a practical censor as discussed in §2.3.5, who
+of research on censorship circumvention that assume more power-                employs lightweight methods to achieve real-time detection at scale.
+ful adversaries compared to QUICstep’s threat model. These works               Specifically, the censor leverages stateless detection techniques that
+use complex traffic shaping, traffic mimicry, and other obfuscation            can be performed on a per-packet basis, and does not record all
+techniques for tunneling encrypted traffic, often against adversaries          network flows to perform flow-level traffic analysis. Anonymity
+that can use higher-cost techniques (e.g. powerful machine learn-              is not a primary concern for the client, which aligns with the as-
+ing classifiers) to identify blocked content from the metadata of              sumptions in previous works (e.g., MassBrowser [41]). In practice,
+encrypted traffic flows [24, 30, 33, 40, 46]. While we briefly discuss         public VPNs or proxies are commonly used by users in censored
+more powerful adversaries in §5, we note that the focus of this work           countries to bypass censorship even though these tools do not guar-
+is on realistic adversaries that have more limited resources. QUIC-            antee anonymity. User surveys also suggest that users in censored
+step’s focus on a “lightweight” censor is similar to Geneva, domain            regimes often prioritize content access and internet speed over
+fronting, domain shadowing, and Snowflake, many of which are                   security or anonymity [14, 72].
+deployed in practice and are used by millions of users to circumvent
+network censorship [9, 11, 23, 67].                                            3.1.1 Client model and the handshake channel. The client wants to
+                                                                               access censored domains with low performance overhead. We as-
+2.3.5 Real-world censors prefer simple and efficient detection meth-           sume that the client can already access a secure, blocking resistant
+ods. As the GFW is often a first-mover in the global censorship                but potentially high-latency handshake channel (e.g. a DNS tunnel
+ecosystem, we soon expect other censorship regimes to follow suit              or public VPN) for every connection. A large amount of censorship
+in enacting QUIC SNI censorship [76]. The goal of this work is to              resilience literature is focused on the development of such high-
+stay ahead of the censors: what might widespread, global QUIC                  security, low-bandwidth channels, such as Tor bridges/pluggable
+SNI censorship look like in practice? Empirical measurements of                transports, the rendezvous channel used in Tor’s Snowflake [11],
+real-world censorship machines reveal that censors prefer relatively           signaling channels for Tor bridge distribution [60]. The client can
+simple and efficient detection mechanisms over comprehensive but               employ any of these synchronous, high-security channels as a hand-
+complex or expensive detection mechanisms [3]. For example, Wu                 shake channel. Censorship circumvention tools like Hysteria [31],
+et al. discovered that the GFW only inspects the first TCP payload             V2Ray [59], Xray [71], Sing-box [52], and Tor pluggable transports
+sent by the clients when detecting if a TCP connection is fully                such as Meek (domain fronting) [43] are also potential options for
+encrypted [70]. This is consistent with the idea that the handshake            handshake channels.
+packet, even when encrypted, is the most information-rich por-                    However it is not desirable for the client to rely on this chan-
+tion of the connection that are used by censors to make efficient              nel for all traffic. The handshake channel is resource-constrained
+blocking decisions. Similarly, Zohaib et al. discovered that the GFW           (shared with other users), and thus may charge or impose band-
+assumes the first UDP payload is a complete QUIC client Initial                width or data constraints on individual users. For example, the free
+packet when conducting QUIC SNI-based censorship [76]. Based                   version of Lantern has a monthly data limit of 500MB [36].
+on these observations we focus on a censor that performs stateless,               We also assume that the censor is unable to break the security
+lightweight censorship.                                                        guarantees of QUIC or the handshake channel and will not attack
+   We acknowledge that in the future more invasive and powerful                the availability of certain classes of web traffic (e.g. blocking all
+censors that perform stateful censorship may emerge. But given that            QUIC traffic) to avoid collateral damage. Further discussion on
+GFW is the primary QUIC-SNI censorship system that is deployed                 blocking all or certain types of QUIC traffic continues on §5. Figure
+in the real world, we focus on GFW-style censors and consider                  2(a) illustrates a censored network representing our threat model.
+                                                                         260
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                                Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+3.2     Implementation                                                                differentiate handshake packets from data packets using only in-
+Figure 2(b) depicts the high-level architecture of QUICstep. The                      formation exposed on the wire.
+client first completes a QUIC-TLS handshake and establishes a                         3.2.3 Proof-of-concept implementation description. Our proof-of-
+QUIC session with the server through a secure handshake channel.                      concept version of QUICstep uses iptables firewall rules to route
+The client then immediately switches to the native network path,                      select packets through the WireGuard interface. Our rules route
+allowing the rest of the packets to be sent directly to the server                    DNS packets (UDP packets headed to port 53), TCP packets, and
+with minimal latency.                                                                 QUIC long header packets (UDP packets headed to port 443 whose
+   QUICstep requires setting up a handshake channel. The hand-                        payloads begin with 1) through the WireGuard interface. This en-
+shake channel can be any secure channel with blocking resis-                          sures that all packets containing server name are transmitted se-
+tance (e.g., VPN). For our prototype, we used a WireGuard channel.                    curely. In addition, QUICstep does not have any requirements for
+We did not use Tor even though it provides much higher secu-                          the client besides having access to a WireGuard proxy (or other
+rity and anonymity guarantees, as Tor currently does not sup-                         handshake channel), and incurs no significant latency overhead
+port UDP tunneling. Furthermore, using WireGuard proxies un-                          on the client. If the server does not support QUIC or connection
+der our control enables a more controlled experiment where we                         migration, the client would fall back to TCP which is fully trans-
+can vary proxy location or throughput. Many users in censored                         mitted through the handshake channel. The user experiences no
+domains actively use such custom proxies for censorship circum-                       significant failure.
+vention [31, 48, 51, 52, 59, 71]. We note that our implementation of                     The code for our implementation and evaluations are made avail-
+QUICstep is agnostic to the particular type of handshake channel                      able at https://github.com/inspire-group/QUICstep.
+so long as the channel provides a virtual network interface.
+                                                                                      4     Evaluation
+3.2.1 Implementation goal. Our primary goal in implementing                           In this section, we evaluate QUICstep’s ability to circumvent real-
+QUICstep is to develop an easy-to-implement, application-agnostic                     world censorship as well as its performance.
+solution. We want QUICstep to be compatible with the vast tech-
+nological environments that clients and servers may be running in,                    4.1    Research questions and overview
+e.g., requiring no modifications to client applications, upper-layer
+                                                                                      We give an overview of the evaluations designed to answer each of
+protocols, operating systems, and browsers. Our implementation
+                                                                                      our research questions (as outlined in §1).
+of QUICstep does not necessitate any changes apart from requiring
+that the client and server support QUIC and connection migration.                     4.1.1 QUICstep-compatibility: measuring compatible websites in
+                                                                                      the wild. We identify the current state of QUIC and connection
+3.2.2 Implementation choices and challenges. Once handshake hap-                      migration support among popular websites by performing HTTP/3
+pens through the handshake channel, the challenge is to identify                      GET requests with QUICstep (§4.2). We find that 22% (∼220 K) of top
+confirmation of the handshake and route packets accordingly (re-                      1 M domains support QUIC and 12.8% (∼28 K) of QUIC supporting
+gardless of the application through which the packets are trans-                      domains are compatible with QUICstep. Our findings additionally
+mitted). According to the QUIC standard, connection migration                         suggest that the role of service providers is critical in support for
+is expected to happen after the handshake is confirmed at the                         connection migration.
+peer [32]. When the server confirms the handshake, it sends a                         4.1.2 Effectiveness: practical censorship circumvention with QUIC-
+HANDSHAKE_DONE frame to the client in a 1-RTT packet, but this                        step. We evaluate QUICstep’s ability to circumvent real-world cen-
+frame is encrypted and hard to identify from outside of the appli-                    sors that perform SNI-based censorship on TLS and QUIC traf-
+cation. If handshake confirmation is not accurately identified it                     fic (§4.3). Since QUICstep transmits handshake packets through a
+can incur latency overhead as the server sends additional packets                     handshake channel, it becomes much more difficult for censors to
+through the handshake channel to complete the handshake.                              judge whether to block a particular connection or not. We find that
+   To accurately identify handshake confirmation we considered                        QUICstep indeed successfully circumvents SNI-based censorship in
+two options: (1) using eBPF [20] to heuristically determine which                     the wild, including the recently implemented QUIC SNI censorship
+connections had finished handshake confirmation based on unen-                        by the GFW.
+crypted parts of payloads and (2) modifying QUIC clients to track
+the frame. However, the first solution requires managing the state                    4.1.3 Performance evaluation. We provide a quantitative analysis
+of multiple connections and requires privileged deployment in the                     of the latency of QUICstep to scenarios where all traffic is sent
+client, and the second would be challenging to deploy in practice                     through the native channel or the handshake channel under differ-
+as it requires changes to the QUIC client. Neither of these satisfied                 ent settings (§4.4). QUIC connection migration ensures that path
+our requirements for flexibility and ease of future deployment.                       switching between the direct and tunneled paths only introduces
+   As such, we chose instead to approximate handshake confirma-                       one RTT of latency (i.e., path validation), and does not disrupt the
+tion time by simply routing handshake packets differently from                        ongoing session between the client and the server. Compared to
+data packets. The key insight is that QUIC handshake packets use                      a native QUIC connection, QUICstep does incur some additional
+the QUIC “long header” format, but data packets use the QUIC                          latency due to conducting the handshake over the handshake chan-
+“short header” format. The two formats are differentiated by the                      nel and path validation during path switching. However, we find
+unencrypted first bit of the QUIC header. Thus it is possible to                      that this latency overhead is amortized over the entire request and
+                                                                                261
+Proceedings on Privacy Enhancing Technologies 2026(1)          Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+QUICstep provides up to 84% reduction in page load time compared                                                # of QUICstep-compatible
+                                                                                  Provider         # QUIC domain
+to using the handshake channel for all traffic.                                                                           domains
+   We also show that QUICstep reduces load on the handshake chan-                 Cloudflare    163900 (16.4%)           335 (0.2%)
+nel provider by a median of 93% over 100 different websites (§4.4.3).              Google         7191 (0.72%)           748 (10.4%)
+High-latency channels incur hosting costs, such as for rendezvous                  Amazon         7067 (0.71%)          3858 (54.6%)
+hosts, Tor bridge volunteers, or for resilient VPN providers. Band-               Hostinger       4738 (0.48%)          2770 (58.5%)
+width is either explicitly limited due to the mode of transport, oth-               Fastly        4140 (0.41%)          2114 (51.1%)
+erwise capped by providers, or simply lowered in practice due to                   Hetzner        2187 (0.22%)          1802 (82.4%)
+the channel being often overloaded. By opportunistically migrating                Automattic      1675 (0.17%)             9 (0.5%)
+connections to the devices’ native network, QUICstep minimizes                       Wix          1084 (0.11%)             0 (0.0%)
+bandwidth usage and reduces load for the high-latency channel.                      OVH           1068 (0.11%)           710 (66.5%)
+                                                                                Bigcommerce       896 (0.09%)              1 (0.1%)
+4.2     QUICstep support: measuring compatible                                 Table 1: Top 10 QUIC providers and the proportion of QUIC-
+        websites in the wild                                                   step compatibility in each.
+To identify the scale of QUICstep’s impact, we aim to measure the
+number of websites (domains) that support QUIC, are fully compat-
+ible with QUICstep, or only partially support connection migration.
+Fully compatible websites are ready to use with QUICstep, while                broadly-used implementations of QUIC are still lagging behind the
+QUIC-supporting websites that do not or partially support connec-              expectations of the full specification. We also tested Cloudflare’s
+tion migration will benefit from QUICstep in the future as QUIC                open-source QUIC implementation, quiche, and confirmed that it
+libraries continue to mature.                                                  currently lacks proper support for connection migration.
+                                                                                  Hetzner has a particularly high support of connection migration
+4.2.1 Experiment setup and methodology. We begin with identify-                among their QUIC-supporting domains. Most of the connection
+ing QUIC-supporting websites in the wild. To identify server-side              migration supporting domains in Hetzner (likely using Hetzner’s
+support for QUIC, we sent HTTP/3 GET requests over QUIC to                     hosting service) use the Litespeed server, which provides connec-
+Tranco top 1 M domains [37], denoting support for QUIC if the                  tion migration capability. This shows major cloud/hosting providers
+client successfully connects to the server. We used the Chromium               play a key role in the rollout of connection migration; a simple ser-
+quic_client to perform these tests [26]. We then aim to find                   vice update may significantly increase the number of websites able
+QUICstep-compatible websites among QUIC-support websites. To                   to benefit from connection migration.
+measure QUICstep compatibility we conducted HTTP/3 GET re-                        We argue that some domain owners may be unaware they are
+quests with QUICstep enabled and denoted success when the fetch                missing out on QUIC’s performance benefits due to the incompati-
+succeeded without error. We examined packet captures during the                bility of their websites’ dependencies (CDN, load balancer, etc.) with
+connection for a sample of successful QUICstep fetches and verified            standard QUIC. Some dependencies do not fully support all critical
+that the connection was functioning after migration. We repeated               QUIC features defined in the RFC standards such as connection
+requests for both the parent and www subdomain. We denoted suc-                migration despite announcing QUIC support.
+cess if either of the two succeeded. We excluded 404 Error pages                  Another case is AWS CloudFront. CloudFront claims to support
+served over QUIC, but included redirect pages. The client and hand-            connection migration, but in practice support was often inconsis-
+shake channel provider for QUICstep were located in North Virginia             tent. We will discuss more of this in §4.2.3.
+and Ohio, respectively.
+                                                                               4.2.3 The number of websites with partial support for connection
+4.2.2 A notable portion of QUIC websites are QUICstep-compatible.              migration is growing. In our measurements, we found websites that
+As of October 25, 2024, we found 219,729 websites (22%) among top              do not support IP address migration but support port migration.
+1 M that support QUIC. Out of these QUIC-supporting websites,                  This is likely because QUIC libraries that web servers or their de-
+28,104 (12.8%) were compatible with QUICstep. While QUIC support               pendencies use fail to properly implement the connection migration
+is yet far from universal, we expect that in the future QUIC will              feature. We anticipate these partial supporters could become com-
+be both more widespread (more entities supporting QUIC) and                    patible with QUICstep in the future as QUIC libraries continue to
+complete (QUIC implementations fully adhering to standards).                   mature.
+   We further analyzed the associated network providers of these                  We conducted a long-term measurement to track these potential
+compatible domains. Table 1 shows top 10 QUIC providers within                 QUICstep-compatible websites. To measure port migration support,
+the top 1 M domains and QUICstep-compatibility in each provider.               we leverage the ephemeral port migration option provided in the
+As observed, 74.6% of QUIC-supporting domains are using Cloud-                 quic_client. This option performs an HTTP/3 GET request and
+flare; however, only a small fraction (0.2%) of Cloudflare’s QUIC-             then migrates to an ephemeral port to perform a second HTTP/3
+supporting domains were compatible with QUICstep. Upon further                 GET request on the same connection. We note that some of those
+investigation, we found that this low compatibility rate stems from            port migration supporters may already support IP address migra-
+a specific limitation within the Cloudflare CDN: it does not yet fully         tion, which makes them fully QUICstep-compatible; nevertheless,
+support connection migration. Since connection migration support               we count them as potential. We performed daily scans on top 1 M
+is expected as per the QUIC RFC [32], this demonstrates that even              domains from August 3, 2024 to November 13, 2024. Figure 3 shows
+                                                                         262
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                                   Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+               240K
+                                                                32K                         We believe that a crucial step in advancing connection migration
+
+
+
+
+                                       Port migration support
+               230K                                                                      rollout is to develop a reliable tool for testing connection migration
+QUIC support
+
+
+
+
+                                                                30K
+               220K
+                                                                                         in both QUIC library development and QUIC-supporting service de-
+                                                                28K
+                                                                                         ployment. We see QUICstep as a stepping stone. As discussed above,
+               210K                                                                      connection migration involves complex cases that have often been
+               200K                                             26K                      overlooked and can only be discovered during actual migration
+                                                                                         events e.g., supporting port but not IP address migration. QUICstep
+                              1
+                             15
+
+                              1
+
+                              5
+
+                              1
+                             15
+
+                              1
+                             15
+
+
+
+
+                                                                               1
+                                                                              15
+
+                                                                               1
+
+                                                                               5
+
+                                                                               1
+                                                                              15
+
+                                                                               1
+                                                                              15
+                 20 08-0
+
+
+
+                 20 09-0
+
+                 20 9-1
+
+                 20 10-0
+
+
+
+                 20 11-0
+
+
+
+
+                                                                  20 08-0
+
+
+
+                                                                  20 09-0
+
+                                                                  20 9-1
+
+                                                                  20 10-0
+
+
+
+                                                                  20 11-0
+                          8-
+
+
+
+
+                          0-
+
+
+
+                          1-
+
+
+
+
+                                                                           8-
+
+
+
+
+                                                                           0-
+
+
+
+                                                                           1-
+                       -1
+
+
+
+
+                                                                        -1
+                       -0
+
+
+
+                       -0
+
+
+
+                       -1
+
+
+
+
+                                                                        -0
+
+
+
+                                                                        -0
+
+
+
+                                                                        -1
+                       -
+
+
+
+
+                                                                        -
+                       -
+
+
+
+                       -
+
+
+
+                       -
+
+
+
+
+                                                                        -
+
+
+
+                                                                        -
+
+
+
+                                                                        -
+                                                                                         can be viewed as a system that introduces artificial mobility events
+                    24
+
+                    24
+
+
+
+
+                                                                     24
+
+                                                                     24
+                    24
+
+                    24
+
+                    24
+
+                    24
+
+                    24
+
+                    24
+
+
+
+
+                                                                 24
+
+                                                                     24
+
+                                                                     24
+
+                                                                     24
+
+                                                                     24
+
+                                                                     24
+                 20
+
+
+
+
+                                                                  20
+                20
+
+
+
+                 20
+
+
+
+
+                                                                20
+
+
+
+                                                                  20
+                       Date                                             Date
+                                                                                         into the network to activate the migration features of native QUIC.
+                                                                                         With QUICstep, there is no need to infer a server’s support for con-
+Figure 3: Number of websites that support (a) QUIC and (b)                               nection migration using indirect information, as done in previous
+port migration from daily Tranco top 1M websites from Au-                                work [13]. Instead, QUICstep obtains a definitive confirmation of
+gust 3, 2024 to November 13, 2024. Support for port migration                            migration support based on whether the migration has actually
+increased sharply around late September, 2024.                                           succeeded.
+
+
+                                                                                         4.3    Effectiveness: practical censorship
+that while the number of QUIC-supporting websites has been fluc-
+                                                                                                circumvention with QUICstep
+tuating, the number of potential QUICstep-compatible websites has
+increased significantly. When we began measurements on August                            We test the capability of QUICstep to circumvent real-world SNI-
+3, 2024, 26,234 domains supported port migration. On September                           based censors, confirming that QUICstep is capable of accessing
+26, 28,060 websites supported port migration; by September 29 it                         blocked websites.
+increased to 31,262 and the number has stayed above 31,000 since.
+   The increase in potential QUICstep-compatible websites could                          4.3.1 Real-world TCP+TLS SNI censorship. Our first evaluation
+be attributed to QUIC library upgrades. For example, Varnish CDN                         was against our local [anonymized institution] Palo Alto Networks
+did not support connection migration when we began the measure-                          firewall that performs TLS SNI-based censorship. We accessed a
+ment, but our recent check confirms that it now fully supports port                      domain under our control that was blocked by the firewall via SNI
+migration and some of its servers support IP address migration.                          censorship. We did not control the firewall, and the domain was
+   There are some special cases that support only IP address mi-                         added to the firewall by Palo Alto’s automatic system due to the
+gration and not port migration. We exclude this case from mea-                           domain name being relevant to cryptocurrency.
+surement because nearly all of these domains are associated with                            Our tests verified that the domain was blocked via SNI-based
+the CloudFront CDN. Additionally, we found that different servers                        censorship. DNS requests to this domain returned the correct IP
+(distinguished by IP addresses) that host amazon domains have                            address, TCP SYN -> SYN+ACK handshake with the IP address
+varying responses to IP address migration. Even for the same do-                         completed successfully, and directly connecting to the IP address
+main, some servers support IP address migration but some do not.                         without domain name also succeeded. However, we observed a
+We suspect there were deployment issues that caused the servers to                       middlebox inserting an RST packet into the connection immediately
+use different versions of QUIC implementations or configurations                         after the client sent a TLS ClientHello with this domain name in
+(e.g., we have received “connection migration disabled by server”                        the SNI field.
+error messages from some servers but not others). We expect that                            We successfully established a QUIC session with this domain via
+robust and consistent migration support will extend to all servers                       QUICstep. We note that connecting to the web server with a native
+in the near future.                                                                      QUIC connection also succeeded, implying that SNI censorship
+                                                                                         performed by this firewall did not perform SNI-based blocking in
+4.2.4 The road to connection migration. Our measurements indi-                           QUIC traffic. Nevertheless, this does not diminish QUICstep’s suc-
+cate that while connection migration adoption is on the rise, two                        cess as our findings confirm that QUICstep’s applicability includes
+major practical challenges could impede further deployment and                           conventional TCP SNI censorship.
+usage: (1) QUIC implementations are not compliant with the RFC
+standard, and do not or only partially support connection migration.                     4.3.2 Real-world QUIC SNI censorship. We take particular interest
+(2) The complex dependencies of modern websites demand robust                            in the case of GFW, one of the leading censorship systems, has
+support for connection migration at critical infrastructure points.                      recently begun selective censorship of QUIC traffic using QUIC SNI
+Tackling these challenges requires cooperation between different                         since April 2024 [76]. We tested QUICstep against real-world QUIC
+stakeholders such as QUIC developers, application providers, and                         SNI censorship in China and found that QUICstep can effectively
+service providers. Particularly, due to the centralization of the In-                    bypass QUIC SNI censorship. Websites that could not be reached
+ternet, service providers play a critical role in the process; their                     with the native connection were reliably accessible with QUICstep.
+willingness to adopt updated implementations and configure the                              We used an Alibaba VM in mainland China as the client and
+infrastructure to support connection migration will directly impact                      ran the quic_client to fetch websites (with SNI specified). We
+the feature’s success. For example, if Cloudflare properly supports                      consulted the authors of [76] to understand the nature and extent
+connection migration, 87.2% of QUIC-supporting domains would                             of QUIC SNI censorship in China and obtained a list of QUIC SNI
+be able to leverage connection migration.                                                censored domains. During the time span of our experiments, we
+                                                                                   263
+Proceedings on Privacy Enhancing Technologies 2026(1)                   Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+                                                                                                                        10000
+varied the locations of handshake channel provider across different
+AWS regions to avoid leaving consistent traces.
+
+
+
+
+                                                                                                       load time (ms)
+                                                                                                      QUICstep page
+   Our first experiment used a QUIC server under our control,                                                           5000
+running on an AWS EC2 instance located in North Virginia. We
+first set up this server with both a non-censored hostname and a
+censored hostname (youtube.com). Both the native client and the                                                            0
+QUICstep client were able to access the server with the QUIC SNI                                                                2500    5000     7500     10000
+                                                                                                                                VPN page load time (ms)
+set as the non-censored hostname, over multiple repeated trials.
+With youtube.com as the QUIC SNI hostname, the native QUIC                               Figure 4: Page load time of QUICstep and VPN connections
+client was blocked after several repeated fetches. The blocking does                     for 100 different domains. Client in London, handshake chan-
+not happen immediately because the censor inspects traffic in a                          nel provider in Ohio with a maximum throughput of 5 Mbps.
+probabilistic manner and blocks the connection to the destination                        QUICstep generally provides shorter page load time com-
+after it detects unwanted traffic. However, the QUICstep client                          pared to VPN.
+successfully accessed the server throughout 50 consecutive fetches.
+   We also identified real-world domains that can be unblocked
+with QUICstep as discussed in §4.3.3 and tested them. We used a                          proxy compared to full VPN connections, and provides greater per-
+small sample of real-world websites for testing the feasibility of                       formance gain in bandwidth-limited environments. By optimizing
+QUICstep. We tested 7 subdomains of tiktokcdn.com that were                              proxy location and DNS resolution, the performance of QUICstep
+QUIC SNI blocked, but accessible with QUICstep. We repeatedly                            can be further boosted.
+found that while the native connection failed after several fetches,
+                                                                                         4.4.1 Methodology. In our default setting, our client is in London
+QUICstep consistently succeeded in accessing the domains.
+                                                                                         (AWS region), and the handshake channel provider is in Ohio, rate-
+4.3.3 One-third of websites currently censored by QUIC SNI in China                      limited to a maximum throughput of 5 Mbps. We used Chrome
+could potentially benefit from using QUICstep. We measured QUIC                          controlled by Selenium to visit a website that supports connec-
+migration support of the websites censored by QUIC SNI in China.                         tion migration through the native connection, full VPN connection
+We find that connection migration support is high across websites                        (i.e., tunneling all traffic via the handshake channel provider), and
+that are censored under particular regimes. A concurrent work [76]                       QUICstep 100 times. In each round, we alternated between the
+tested the full Tranco list (∼7 M websites) obtained on October 2,                       3 connection types to mitigate the effects of network fluctuation.
+20241 and found 28,458 domain names were on the GFW’s QUIC SNI                           We recorded two performance metrics through Selenium: Time
+blocklist: If a QUIC Initial packet contains any of these domains                        to First Byte (responseStart-navigationStart) and Page Load
+as the SNI, the connection will be dropped. However, this serves                         Time (domComplete-responseStart). Time to first byte (TTFB)
+more as a preventive measure since many of these domains do not                          includes the latency from the handshake, which occurs through
+support QUIC. We found that among these websites 2,404 (8.45%)                           the encrypted VPN channel. Therefore, we expect TTFB for QUIC-
+support QUIC and among them 828 (34.4%) are compatible with                              step to be similar to that of the VPN. However, after the hand-
+QUICstep. QUICstep can unblock these websites if the client can                          shake, QUICstep fetches the website content through the native
+identify some unblocked IP address associated with the domains.                          connection, so we anticipate a reduced page load time for QUICstep
+   We additionally tested QUICstep compatibility with websites                           compared to the VPN.
+that were censored by TCP SNI, as these websites could be gradually                          In our evaluation, we varied client location, handshake channel
+added to the GFW’s QUIC SNI blocklist in the future. Using the                           provider location, and handshake channel bandwidth to under-
+methodology from [15] with a test list of 65,153,600 domains2 ,                          stand their influence on QUICstep performance. We conducted our
+we identified 5,700,928 websites censored by TCP SNI in China.                           measurement with three client locations (London, New Jersey, and
+Among these websites 3,524,808 (61.8%) support QUIC and among                            Osaka) and seven proxy locations (Frankfurt, Ireland, Montreal,
+them 3,516,979 (99.8%) were compatible with QUICstep. This is                            Ohio, Oregon, Seoul, and Tokyo), resulting in a total of 21 location
+due to a large proportion (99.2% of QUIC supporting domains) of                          combinations. Besides, we set different rate limits on the handshake
+blogspot.com and wixsite.com subdomains within the blocklist,                            channel provider to emulate the bandwidth-limited secure channels
+both of which support QUICstep.                                                          real-world users would have. We tested a maximum throughput of
+                                                                                         1 Mbps, 5 Mbps, 10 Mbps, and with no rate limit. These numbers
+4.4      Performance evaluation                                                          were chosen to match the scale of the throughput of popular proxy
+In this section we aim to understand the factors that affect per-                        services: Tor has a median throughput of around 10 Mbps [56],
+formance of QUICstep with comparison to completely relying on                            Psiphon’s free version limits throughput to 2 Mbps [66, 68].
+the proxy under different settings. We investigate the effect of dif-                        Unless explicitly mentioned, our observations are generally con-
+ferent configurations including proxy bandwidth, client location,                        sistent across various settings, and for clarity and simplicity, we
+and proxy location on page load time and time to first byte. We                          only report on the result from the default setting (client: London,
+demonstrate that QUICstep significantly reduces the load on a VPN                        handshake channel provider: Ohio, rate: 5 Mbps). The performance
+                                                                                         number is the median of 100 rounds of measurements.
+1 Domain list available at https://tranco-list.eu/list/664NX
+2 A combination of any domain that ever appeared in one of Alexa Top 1M, Tranco          4.4.2 QUICstep generally offers improved performance compared
+1M, Cisco Umbrella 1M for at least one day between Jun 23, 2021 and Jun 23, 2022         to full VPN. Our measurement quantifies the performance gain
+                                                                                   264
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                                        Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+                                                                     Native        QUICstep          VPN
+     1                                                          1                                                      1
+
+   0.8                                                         0.8                                                   0.8
+
+   0.6                                                         0.6                                                   0.6
+
+   0.4                                                         0.4                                                   0.4
+
+   0.2                                                         0.2                                                   0.2
+
+     0                                                          0                                                      0
+         0    100     200      300     400     500     600           0        50      100      150    200     250          0   200   400   600   800   1000   1200   1400
+                            (a) Ohio                                                  (b) Ireland                                          (c) Seoul
+
+Figure 5: CDF of time to first byte (in milliseconds) from 100 fetches of www.youtube.com with the client located in London
+and proxies located in Ohio, Ireland, Seoul with proxies’ maximum throughput limited to 5 Mbps. QUICstep performance is
+comparable to the VPN connection.
+
+
+QUICstep provides over full VPN connections. Figure 4 shows the                               the proxy moves farther away (geographically) from the client,
+distribution of VPN and QUICstep median page load time (across 20                             QUICstep adds more additional page load time to the native con-
+rounds) for 100 different domains that are QUICstep-compatible in                             nection (Figure 6). One obvious reason for this performance degra-
+the Tranco top 1 K list from October 25, 20243 . The majority of tested                       dation is that the round trip time between the client and proxy
+domains experience shorter page load time when using QUICstep                                 increases as the proxy moves farther away. However, another no-
+compared to VPN, with the time reduction being as great as 84%.                               table aspect is that changing the proxy location also changes the
+As noted in §3.2.2, our implementation approximates handshake                                 server’s location since many websites are served through CDNs. In
+completion, so with a more accurate migration we may be able to                               QUICstep (as well as VPN), the DNS request is performed through
+achieve even greater reduction.                                                               the proxy, so the client connects to a web server near the proxy; in
+   Our measurement also confirms our hypothesis about the TTFB                                the native connection, the client connects to a server near itself.
+and page load time discussed in §4.4.1. We show the TTFB and                                     We believe server location could have a greater impact on per-
+page load time of www.youtube.com under different client/proxy                                formance than proxy round-trip time, given that the majority of
+location combinations in Figure 5 and Figure 6, respectively. Here                            traffic in QUICstep is sent directly to the server through the native
+we chose www.youtube.com as our target website because it is the                              connection. In fact, we do observe that in certain cases, the per-
+largest website that reliably supports connection migration. We can                           formance of QUICstep could be comparable to native QUIC (e.g.,
+clearly observe that though the TTFB of QUICstep is comparable                                Figure 6 (b) (f) (g)). We hypothesize that in these cases our requests
+to that of full VPN, QUICstep provides a significant gain in page                             happened to be served by servers in the same geographical region.
+load time compared to full VPN.                                                               This also suggests that the client could strategically choose a
+                                                                                              proxy location that is as geographically close as possible to
+4.4.3 QUICstep significantly reduces load on proxy (handshake                                 the client’s own location that is outside the censor’s regime
+channel provider). 4 The intuition behind the performance improve-                            to achieve optimal performance, especially when connecting to
+ment is simple: QUICstep can significantly reduce the traffic that                            websites like www.youtube.com that are served on CDNs consist-
+needs to go through the proxy (i.e., only handshake packets in                                ing of geographically diverse servers.
+QUICstep vs. full connection in conventional VPN). To quantita-
+tively understand the load reduction benefit offered by QUICstep,                             4.4.5 QUICstep provides greater performance gain in the bandwidth-
+we captured the packets at the proxy during each website visit when                           limited environment. Recall that real-world proxies may only pro-
+using QUICstep and VPN, and computed the traffic ratio. ‘Traffic                              vide limited bandwidth. handshake channel providers may also
+ratio’ refers to the ratio of the size of traffic through proxy in a                          further downgrade services when demand is high due to resource
+QUICstep connection to the size of traffic through proxy in a full                            constraints [72]. To understand QUICstep’s performance benefit
+VPN connection, and ‘load reduction’ refers to 1 − (traffic ratio).                           in the bandwidth-limited environment, we examined the ratio of
+As shown in Figure 7, QUICstep reduced the load on the VPN                                    QUICstep page load time to VPN page load time while fetching
+proxy by a median of 93% compared to VPN. In the case of                                      www.youtube.com with varying proxy maximum throughput and
+www.youtube.com, there was 3.634 MB traffic through the proxy                                 client/proxy locations. A small ratio indicates a larger performance
+with the full VPN connection but only 96 KB with the QUICstep                                 gain over VPN. Table 2 (full table in Appendix Table 4) shows
+configuration, reducing load by 97.4%. This load reduction helps                              the results, and we observe that QUICstep’s performance gain
+users alleviate costs for pay-as-you-go proxy servers or enables                              becomes more evident as proxy bandwidth decreases. Particu-
+them to maximally utilize proxy services with data limits.                                    larly, when the proxy throughput is 1 Mbps or 5 Mbps, QUICstep
+4.4.4 QUICstep can achieve performance comparable to native QUIC                              always performs better than the VPN. When the bandwidth is
+via optimizing proxy location. As expected, proxy (handshake chan-                            10 Mbps, there are some cases where the VPN outperforms QUIC-
+nel provider) location affects the performance of QUICstep. When                              step. This is likely due to AWS-based proxies being well-connected,
+                                                                                              making the proxy route potentially more efficient than the direct
+3 Domain list available at https://tranco-list.eu/list/N34YW                                  route between the client and server. Even when there is no rate
+4 For brevity, ‘proxy’ refers to handshake channel provider.                                  limit, we were able to identify at least one proxy location where
+                                                                                        265
+Proceedings on Privacy Enhancing Technologies 2026(1)                                                     Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+                                                                                              Native          QUICstep                  VPN
+
+              1                                                                           1                                                                   1
+             0.8                                                                      0.8                                                                    0.8
+London
+
+
+
+
+             0.6                                                                      0.6                                                                    0.6
+             0.4                                                                      0.4                                                                    0.4
+             0.2                                                                      0.2                                                                    0.2
+              0
+                                                                           (a)            0
+                                                                                                                                                 (b)          0
+                                                                                                                                                                                                                  (c)
+                   0   1000 2000 3000 4000 5000 6000 7000 8000                                0   1000 2000 3000 4000 5000 6000 7000 8000                          0    5000     10000   15000   20000    25000     30000
+              1                                                                           1                                                                   1
+             0.8                                                                      0.8                                                                    0.8
+Osaka
+
+
+
+
+             0.6                                                                      0.6                                                                    0.6
+             0.4                                                                      0.4                                                                    0.4
+             0.2                                                                      0.2                                                                    0.2
+                                                                           (d)                                                                   (e)                                                              (f)
+              0                                                                           0                                                                   0
+                   0      5000         10000         15000       20000      25000             0        5000   10000    15000    20000    25000      30000          0   1000 2000 3000 4000 5000 6000 7000 8000
+              1                                                                           1                                                                   1
+New Jersey
+
+
+
+
+             0.8                                                                      0.8                                                                    0.8
+             0.6                                                                      0.6                                                                    0.6
+             0.4                                                                      0.4                                                                    0.4
+             0.2                                                                      0.2                                                                    0.2
+              0
+                                                                           (g)            0
+                                                                                                                                                 (h)          0
+                                                                                                                                                                                                                  (i)
+                   0    5000     10000 15000 20000 25000 30000                                0           5000         10000       15000            20000          0      5000     10000     15000       20000      25000
+                                                 Ohio                                                                 Ireland                                                            Seoul
+
+Figure 6: CDF of page load time (in milliseconds) from 100 fetches of www.youtube.com, with clients in London, Osaka, New
+Jersey (Y-axis) and handshake channel provider in Ohio, Ireland, Seoul (X-axis). The handshake channel provider’s maximum
+throughput is limited to 5 Mbps. QUICstep outperforms the VPN connection in all locations and closely follows the performance
+of the native connection when the client and proxy are geographically proximate such as (b), (f), (g).
+
+                                     1.0
+                                                                                                                                               1
+                                     0.8                                                                                                                                           5 Mbps
+                                                                                                                                              0.8                                 10 Mbps
+                                     0.6
+                               CDF
+
+
+
+
+                                                 Median: 0.07                                                                                                                        None
+                                     0.4         93% load reduction                                                                           0.6
+                                     0.2                                                                                                      0.4
+                                           0.0     0.2     0.4       0.6     0.8    1.0                                                       0.2
+                                                           Traffic ratio
+                                                                                                                                               0
+Figure 7: CDF of traffic ratio (defined in §4.4.3). QUICstep                                                                                                10KB 100KB           1MB       10MB
+provides a 93% median load reduction.
+                                                                                                                            Figure 8: The ratio of file download time of QUICstep over
+                                                                                                                            VPN under different rate limits and file sizes. A smaller ratio
+QUICstep provides comparable or better page load time than the                                                              indicates better performance. The full result is in Table 5.
+VPN connection and incurs less than 5% latency overhead compared
+to the native connection. We observed a similar pattern for TTFB
+as in §4.4.2 and omit the results here to save space.                                                                       quic_client to fetch the files under various proxy throughput
+   Overall, QUICstep can provide greater performance gain when                                                              limits. We show the ratio of file download time of QUICstep over
+the proxy has limited throughput. This is particularly appealing                                                            VPN in Figure 8, and more detailed numbers are in Appendix Ta-
+for real-world users, given that public VPN services or volunteer                                                           ble 5. As expected, we see QUICstep provides greater performance
+proxies are often throttled. By reducing the amount of traffic that                                                         gain over VPN when the file is larger. This pattern becomes more
+must pass through the rate-limited channel, QUICstep effectively                                                            evident when observing QUICstep’s overhead over the native la-
+mitigates potential performance bottlenecks.                                                                                tency (Appendix Table 5). QUICstep connection does not induce
+                                                                                                                            additional latency after handshake, so the latency overhead stays
+4.4.6 QUICstep provides greater performance gain for large websites.                                                        consistent regardless of file size.
+Another common factor that could affect browsing performance                                                                   We expect that for large websites, QUICstep provides greater
+is website size. However, evaluating the impact of website size on                                                          performance gain over VPN because there is a greater proportion
+QUICstep in a real-world setting is challenging, as various “noise”                                                         of traffic through the native channel.
+factors (e.g., dependencies on third-party servers) can affect perfor-
+mance estimation. Therefore, we performed a controlled experiment                                                           4.4.7 Optimizing DNS resolution can further improve QUICstep
+to eliminate noise. We set up our own QUIC server (using Google’s                                                           performance. As we discussed in §4.4.4, the location where DNS
+QUICHE) and hosted files of varying sizes, and used the Chromium                                                            queries are performed has a non-negligible impact on QUICstep
+                                                                                                                      266
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                                                    Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+      Client         Proxy       Max throughput 1 Mbps              Max throughput 5 Mbps                      Max throughput 10 Mbps                                    No rate limit
+                 Ireland             0.069                      0.338                        0.510              0.996
+                Frankfurt            0.070                      0.340                        0.616              0.898
+                Montreal             0.072                      0.463                        0.738              1.052
+     London        Ohio              0.088                      0.458                        0.588              0.996
+                 Oregon              0.088                      0.554                        0.860              1.071
+                  Seoul              0.128                      0.586                        0.633              0.765
+                  Tokyo              0.124                      0.682                        0.976              1.553
+Table 2: Ratio of QUICstep page load time to VPN page load time with different proxy locations and proxy rate limits. Proxies
+are listed in order of geographical distance from the client. The full result is in Table 4.
+
+
+
+performance, because it may consequently influence the location                                                       1250
+                                                                                                                                    Rate limit 5 Mbps
+                                                                                                                                    Rate limit 10 Mbps
+of the server the client will connect to. Ideally, we would like the                                                                No rate limit
+                                                                                                                      1000
+
+
+
+
+                                                                                                   QUICstep time to
+                                                                                                    first byte (ms)
+client to perform DNS queries by itself to ensure the selection of                                                                  y=x
+                                                                                                                       750
+the most optimized server. However, this is not feasible in practice,
+as DNS censorship is the most basic and prevalent form of censor-                                                      500
+
+ship. Censors often read plaintext DNS queries and interfere by                                                        250
+blocking the query or injecting responses containing their own IP                                                       0
+addresses [29, 34].                                                                                                          0       250      500       750      1000
+                                                                                                                                           VPN time to first byte (ms)
+                                                                                                                                                                         1250
+
+   There are several approaches for the client and proxy to select
+an optimized server IP address:                                                       Figure 9: Time to first byte for VPN and QUICstep connec-
+   (1) The client could perform an encrypted DNS request using                        tions when DNS is performed at the client. QUICstep shows
+methods like DNS over TLS (DoT) or DNS over HTTPS (DoH). The                          better time to first byte than the VPN connection unlike the
+greatest challenge in using encrypted DNS is whether the client                       default setting where the two values are comparable.
+can access encrypted DNS resolvers, particularly since some coun-
+tries are known to censor those resolvers [34]. There are several
+other considerations and limitations to using encrypted DNS for                       client. For example, with a proxy in Tokyo, using QUICstep reduced
+censorship circumvention. If the resolver is within the censor’s                      latency by 32% over VPN when the client in London accessed a
+regime, censors can manipulate the unencrypted traffic between                        server near Tokyo. But latency reduction was as great as 70%, a
+the resolver and the nameserver [34]. Also, DoH downgrade to                          gain 2.65 times more significant, when the client accessed a server
+plaintext DNS is not uncommon in practice [38]. (2) The proxy can                     near itself.
+leverage EDNS Client Subnet (ECS) to reveal the client’s network                         Again, it is important to note that while the DNS resolution pro-
+prefix to the authoritative DNS server. We note that anonymity                        cess itself has manageable overhead, the primary factor is the server
+is not a main concern for the client, as discussed in §3.1. If the                    location determined by the DNS query location. By optimizing DNS
+target domain’s authoritative DNS servers support ECS, the client                     resolution, QUICstep performance can be boosted significantly.
+will receive IP addresses that are closer in proximity to the client’s
+network specified in the DNS query. We note that ECS support is
+not ubiquitously available across recursive resolvers (e.g., Cloud-                      Summary of performance evaluations. QUICstep enables clients
+flare [17]) and authoritative servers. The proxy can use a modified                   to make more efficient and effective use of secure handshake chan-
+DNS client or run a local recursive resolver for DNS resolution, as                   nels with limited performance by significantly reducing the amount
+standard DNS clients do not natively support ECS. (3) The client                      of traffic that goes through the handshake channel. QUICstep’s
+may directly connect to the optimized server (or frontend) IP ad-                     performance benefits are more pronounced when the handshake
+dress obtained via an out-of-band channel (e.g., a system similar to                  channel incurs greater increase in page load time compared to
+Lox [58] and rBridge [65]).                                                           the native channel: when the handshake channel has low band-
+   We evaluated QUICstep’s performance under the case where                           width and when the website is large. QUICstep’s performance is
+the client has some means of safely obtaining an optimized server                     strongly correlated with the location of the proxy and the server.
+IP address that is geographically close to itself. All native, VPN,                   Using a proxy close to the client and connecting to a server close to
+and QUICstep connections used an IP address btained by the client,                    the client by leveraging ECS or out-of-band channels can enhance
+which eliminates the additional latency caused by the client connect-                 QUICstep performance.
+ing to a server far away from itself. Figure 9 shows that QUICstep
+marginally reduces even the TTFB compared to VPN, unlike Fig-                         5   Potential attacks against QUICstep
+ure 5 where QUICstep and VPN had comparable TTFB latencies.                           In this section, we explore potential attacks against QUICstep and
+Table 3 shows QUICstep’s page load time compared to VPN and                           their feasibility, starting from simple protocol blocking and pro-
+native connections with different proxy locations. QUICstep to VPN                    gressing to more sophisticated traffic analysis. We primarily focus
+page load time ratio is significantly reduced for proxies far from the                on practical attacks that have been/could be employed by real-world
+                                                                                267
+Proceedings on Privacy Enhancing Technologies 2026(1)            Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+                       QUICstep/VPN               QUICstep/Native                therefore blocking QUIC could negatively impact the revenue of
+        Proxy
+                                DNS                        DNS                   these Chinese companies. We noticed that Russia was suspected
+                     Default                     Default
+                             optimized                   optimized               of blocking QUIC traffic in 2022 during the early stage of QUIC de-
+      Ireland     0.338       0.454     1.066     1.000                          ployment [74]. This is likely because DPIs could not decrypt SNIs in
+     Frankfurt    0.340       0.438     1.328     0.997                          encrypted QUIC payloads at that time. However, as QUIC SNI detec-
+     Montreal     0.463       0.423     1.931     1.207                          tion techniques have matured and been integrated into commercial
+       Ohio       0.458       0.449     1.847     1.175                          DPI systems (e.g., Cisco [16]), it could incentivize nation-state cen-
+      Oregon      0.554      0.238      2.278     1.395                          sors to adopt QUIC SNI detection to minimize collateral damage. In
+       Seoul      0.586      0.282      4.920     2.949                          fact, recent evidence indicates that Russia has transitioned to using
+      Tokyo       0.682      0.301      3.842     2.444                          QUIC SNI detection [69]. As discussed, QUICstep is an effective
+Table 3: Ratio of QUICstep page load time to VPN and native                      approach to bypass QUIC SNI censorship.
+connections when DNS resolution is optimized, compared
+to the default setup. Proxies are listed in order of distance                       Blocking all QUIC connection migrated traffic. Theoretically, a
+from the client. The client is in London and the proxies’ max-                   censor could try to identify QUIC connection migration events and
+imum throughput is 5 Mbps. DNS optimization significantly                        block all migrated QUIC connections. A potential indicator of a
+enhances QUICstep’s performance gain over VPN when the                           migrated connection is the absence of Handshake or Initial pack-
+proxy is far from the client (boldfaced).                                        ets. However, such attacks face a significant challenge: QUICstep
+                                                                                 migrations are indistinguishable from those triggered by typical
+                                                                                 client mobility events in terms of traffic characteristics. One can
+                                                                                 view QUICstep as a system that uses artificial mobility events to
+censors, which are typically stateless as studied in [3, 70, 76]. We de-         trigger migration of native QUIC. There is no reliable way to differ-
+fine a stateless attack as one that can be performed on a per-packet             entiate between “normal” migration and QUICstep migration on
+basis without requiring information from two or more packets. For                a per-connection basis. Connection migration is likely to become
+example, QUIC SNI censorship can be stateless if the censor follows              common in future mobile and vehicular networks, which is a key
+the reference implementation provided by Google [25].                            consideration that inspired the design of QUIC’s connection migra-
+                                                                                 tion feature. Therefore, simply blocking all migrated connections
+   DNS blocking and SNI censorship. DNS blocking [4, 29] and SNI                 may cause substantial collateral damage.
+censorship are two major techniques censors employ to censor                        To evaluate the feasibility of censors dropping QUIC connections
+websites. QUICstep evades DNS blocking and QUIC-SNI blocking                     that do not contain Handshake or Initial packets, we analyzed
+as both DNS requests and QUIC Handshake packets are transmitted                  QUIC traffic from a campus network collected for 24 hours on No-
+through a secure and encrypted tunnel that is not censored.                      vember 6th, 2022.5 Out of 3,786,050 unique QUIC connections,
+   IP address blocking. Some censors may adopt IP address block-                 1,100,439 (29.1%) did not contain a QUIC Initial nor a QUIC
+ing [15]. As discussed in §3.1, following prior work, QUICstep is                Handshake packet. They are likely flows created from regular
+applicable to destinations whose IP addresses are not blocked. Cen-              connection migration activity.
+sored domains can leverage non-blocked CDNs or cloud services
+to circumvent IP address blocking. Note that QUICstep sometimes                     Hypothetical case: Stateful traffic analysis. As a lightweight ap-
+helps circumvent IP address-based blocking. In QUICstep, DNS                     proach, QUICstep does not consider stateful traffic analysis and
+requests are performed through a proxy located outside of the cen-               makes no security claims against such attacks (e.g., detecting QUIC-
+sored regime and may resolve to a different IP address that may                  step based on the abnormal frequency of connection migration
+not be on the censor’s IP address blocklist [15].                                events). Several deployed censorship circumvention tools also share
+   The censor may also attempt to block the IP address of the hand-              a similar limitation, e.g., some Tor pluggable transports and VPNs
+shake channel provider. Handshake channel providers may remedy                   can be fingerprinted via traffic analysis [2, 62, 63, 73, 75]. We ac-
+this by not making the IP addresses public like Tor bridges or fre-              knowledge that extensive research has been conducted on censor-
+quently rotating IP addresses like Snowflake [11]. The design of                 ship circumvention techniques that are robust against stateful traffic
+QUICstep also helps reduce the risk of handshake channel provider                analysis [5, 6, 12, 19, 24, 33, 46, 53]. However, we note that such
+IP addresses being identified compared to relying on VPNs for all                attacks are resource-intensive, as they require the censor to store
+communication. One way to fingerprint VPN usage is identify-                     significantly more state information. Practical real-time DPIs still
+ing when the client communicates predominantly over a single                     favor lightweight detection mechanisms such as keyword match-
+IP address; this does not happen with QUICstep as the client also                ing (Section 2.3.5). It remains an open question whether advanced
+communicates directly with the destination server.                               traffic analysis attacks against QUICstep can achieve the efficiency
+                                                                                 required to meet real-time blocking goals of deployed censors.
+   Blocking all QUIC traffic. One attack strategy to counter QUIC-
+step is to block all QUIC traffic. We argue that such an aggressive
+strategy would lead to high collateral damage, which could be un-
+desirable for censors, given the rapid increase in QUIC/HTTP3
+deployment. For example, major cloud providers in China (Ali-                    5 The network traces are anonymized and we have obtained IRB approval from our
+baba, Tencent, Huawei, etc.) all provide QUIC-based services, and                institution. Refer to §7 for details.
+                                                                           268
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                                        Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+6    Discussion and conclusion                                                               Integrating QUICstep into usable deployments. In this work, we
+In summary, QUICstep presents a promising direction for censor-                           demonstrate that implementing the core functionality QUICstep is
+ship circumvention in a QUIC-first world. QUICstep successfully cir-                      lightweight, and can be simplified to a number of packet-based rout-
+cumvents real-world censors and provides significant performance                          ing rules. We suggest that with a mechanism for opportunistically
+gain compared to relying on a secure but resource constrained chan-                       discovering QUIC and connection migration support, QUICstep
+nel for all communication. QUICstep is particularly useful in that                        can be deployed as a standalone tool (e.g. packaged as an Android
+it provides greater performance gain when the user fetches more                           VPN), or better yet, alongside existing censorship circumvention
+data per-connection (e.g. when accessing large websites; §4.4.6)                          tooling. The performance benefits of QUICstep also generalize to
+and when the user has limited resources (e.g. when the handshake                          reducing bandwidth usage of a highly-secure handshake channel,
+channel has low bandwidth; §4.4.5).                                                       which could be leveraged by existing circumvention software to
+    The application-agnostic nature of QUICstep enables it to be                          reduce load on volunteer (or otherwise limited) providers.
+integrated as part of existing censorship circumvention tools. Inte-
+gration of QUICstep to existing proxy services can benefit providers                      7    Ethical considerations
+as QUICstep substantially reduces resource consumption of each                               Censorship circumvention experiments. Our censorship circum-
+client. Our work also shows the current state of QUIC and connec-                         vention experiments in §4.3 did not involve any human subjects. In
+tion migration support in the wild, and QUICstep can also be used                         our measurements with the GFW, we used a client machine (under
+as a tool for evaluating connection migration support.                                    our control) hosted at a large-scale commercial VPS provider with
+    In this section, we discuss the path to large-scale QUICstep de-                      a dedicated IP address. We accessed only a limited number of real-
+ployment, for which the main bottleneck is the limited QUIC and                           world domains to avoid the client machine itself being blocked. We
+connection migration support in the current Internet.                                     ran a QUIC server under our control with different domain names
+    Increasing QUIC support and adoption. Rüth et al. reported 1.2%                       for further testing. We note that this was run on localhost such that
+QUIC support among the Alexa top 1 M list in October 2017 [49];                           only our client machine (that knows the IP address of the QUIC
+our results find over 22% QUIC support among the Tranco top 1 M                           server) could access it.
+list in November 2024.6 With the standardization of HTTP/3 and
+                                                                                             Network trace analysis. To evaluate the collateral damage of
+the ongoing increase in QUIC deployment we envision that QUIC
+                                                                                          blocking all QUIC connection migrated traffic in §5, we analyzed
+will become the de facto norm for internet traffic [7, 61].
+                                                                                          anonymized traces gathered from our campus network. Port 443
+   Increasing connection migration support and adoption. Our results                      UDP traffic was captured by our campus network operator who
+in §4.2 demonstrate that connection migration support is increas-                         managed the tap, sanitized the traces, anonymized IP addresses and
+ing, but still does not extend to most QUIC-supporting websites. In                       source ports, and removed all protected payloads before releasing
+our tests, we found QUICstep is not only useful for censorship cir-                       the traces to us. The traces’ network storage was also managed by
+cumvention, but also for understanding whether and how websites                           our campus network operator and protected with restricted access.
+support QUIC connection migration. In this work, we provide the                           These traces were used by other campus projects as well and we
+most comprehensive measurement of QUIC connection migration                               did not have control over the lifetime of the data. We obtained IRB
+deployment to-date, differentiating between different types of sup-                       approval from our institution to study this data and we did not
+port. We hope our work will be a driver for increased connection                          perform any analysis beyond the aggregate statistic presented in
+migration support, and that service providers (e.g., Cloudflare) will                     the paper.
+recognize the power of connection migration.
+    Standardizing a mechanism for advertising connection migration                        Acknowledgments
+support. Due to the gap between QUIC and QUIC connection mi-                              We are grateful to anonymous reviewers for their helpful feed-
+gration support as highlighted in our measurements, clients need                          back. This material is based on work supported by the Defense
+to discover whether a host supports connection migration before                           Advanced Research Project Agency (DARPA) under contract no.
+they can leverage its performance benefits. Clients currently have                        HR00112590081. Any opinions, findings, conclusions, or recommen-
+no standard method for discovering connection migration support.                          dations expressed in this material are those of the authors, and do
+As demonstrated by our own measurements in addition to prior                              not necessarily reflect the views of the sponsors.
+work, it is not easy to reliably measure whether a website supports
+connection migration. In addition, many websites support only port                        References
+or IP migration and not the other. The standardization of a method                         [1] OONI: Open Observatory of Network Interference. In 2nd USENIX Workshop on
+for discovering connection migration support, perhaps within an                                Free and Open Communications on the Internet (FOCI 12), Bellevue, WA, August
+                                                                                               2012. USENIX Association.
+established QUIC channel, would allow all QUIC clients to bene-                            [2] Sultan Almutairi, Yogev Neumann, and Khaled Harfoush. Fingerprinting vpns
+fit from the performance benefits of connection migration. At the                              with custom router firmware: A new censorship threat model. In 2024 IEEE 21st
+moment, since it is nontrivial for clients to identify support for                             Consumer Communications & Networking Conference (CCNC), pages 976–981.
+                                                                                               IEEE, 2024.
+connection migration, clients need to maintain a list of endpoints                         [3] Anonymous and Amonymous. Sharing a modified Shadowsocks as well as our
+that support connection migration.                                                             thoughts on the cat-and-mouse game, October 2022.
+                                                                                           [4] Anonymous, Arian Akhavan Niaki, Nguyen Phong Hoang, Phillipa Gill, and Amir
+6 The 2017 result did not exclude 404 error pages. Including 404 error pages, our
+                                                                                               Houmansadr. Triplet censors: Demystifying Great Firewall’s DNS censorship
+numbers jump to around 30%.                                                                    behavior. In Free and Open Communications on the Internet. USENIX, 2020.
+                                                                                    269
+Proceedings on Privacy Enhancing Technologies 2026(1)                       Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+ [5] Diogo Barradas, Nuno Santos, and Luís Rodrigues. DeltaShaper: Enabling un-               [35] Sedat Kappanoğlu. turkish ISPs use two methods for blocking access... https:
+     observable censorship-resistant TCP tunneling over videoconferencing streams.                 //twitter.com/esesci/status/1630024112071491586.
+     Proceedings on Privacy Enhancing Technologies, 2017(4):5–22, 2017.                       [36] Lantern. Lantern - Frequently Asked Questions.
+ [6] Diogo Barradas, Nuno Santos, Luís Rodrigues, and Vítor Nunes. Poking a hole in           [37] Victor Le Pochat, Tom Van Goethem, Samaneh Tajalizadehkhoob, Maciej Ko-
+     the wall: Efficient censorship-resistant Internet communications by parasitizing              rczyński, and Wouter Joosen. Tranco: A research-oriented top sites ranking
+     on WebRTC. In Proceedings of the 2020 ACM SIGSAC Conference on Computer                       hardened against manipulation. In Proceedings of the 26th Annual Network and
+     and Communications Security, pages 35–48, 2020.                                               Distributed System Security Symposium, NDSS 2019, February 2019.
+ [7] David Belson and Lucas Pardue. Examining HTTP/3 usage one year on, June                  [38] Jinseo Lee, David Mohaisen, and Min Suk Kang. Measuring dns-over-https
+     2023.                                                                                         downgrades: Prevalence, techniques, and bypass strategies. Proceedings of the
+ [8] M Bishop. RFC 9114: HTTP/3, 2022.                                                             ACM on Networking, 2(CoNEXT4):1–22, 2024.
+ [9] Kevin Bock, George Hughey, Xiao Qiang, and Dave Levin. Geneva: Evolving                  [39] Victoria Manfredi and Pi Songkuntham. MultiFlow: Cross-Connection decoy
+     Censorship Evasion Strategies. In Proceedings of the 2019 ACM SIGSAC Conference               routing using TLS 1.3 session resumption. In 8th USENIX Workshop on Free and
+     on Computer and Communications Security, CCS ’19, page 2199–2214, New York,                   Open Communications on the Internet (FOCI 18), Baltimore, MD, August 2018.
+     NY, USA, 2019. Association for Computing Machinery.                                           USENIX Association.
+[10] Kevin Bock, iyouport, Anonymous, Louis-Henri Merino, David Fifield, Amir                 [40] Hooman Mohajeri Moghaddam, Baiyu Li, Mohammad Derakhshani, and Ian
+     Houmansadr, and Dave Levin. Exposing and circumventing china’s censorship                     Goldberg. Skypemorph: Protocol obfuscation for tor bridges. In Proceedings of
+     of esni. Technical report, GFW Report, August 2020.                                           the 2012 ACM conference on Computer and communications security, pages 97–108,
+[11] Cecylia Bocovich, Arlo Breault, David Fifield, Serene, and Xiaokang Wang.                     2012.
+     Snowflake, a censorship circumvention system using temporary WebRTC prox-                [41] Milad Nasr, Hadi Zolfaghari, Amir Houmansadr, and Amirhossein Ghafari. Mass-
+     ies. In 33rd USENIX Security Symposium (USENIX Security 24), pages 2635–2652,                 browser: Unblocking the censored web for the masses, by the masses. In NDSS,
+     Philadelphia, PA, August 2024. USENIX Association.                                            2020.
+[12] Chad Brubaker, Amir Houmansadr, and Vitaly Shmatikov. Cloudtransport: Using              [42] Niklas Niere, Felix Lange, Nico Heitmann, and Juraj Somorovsky. Encrypted
+     cloud storage for censorship-resistant networking. In International Symposium                 client hello (ech) in censorship circumvention. Free and Open Communications
+     on Privacy Enhancing Technologies Symposium, pages 1–20. Springer, 2014.                      on the Internet, 2025.
+[13] Aurélien Buchet and Cristel Pelsser. An analysis of QUIC connection migration            [43] Tor Project. meek, 2020.
+     in the wild, 2024.                                                                       [44] Eric Rescorla. The Transport Layer Security (TLS) Protocol Version 1.3. RFC
+[14] Cormac Callanan, Hein Dries-Ziekenheiner, Alberto Escudero-Pascual, and                       8446, August 2018.
+     Robert Guerra. Leaping over the firewall: A review of censorship circumvention           [45] Eric Rescorla, Kazuho Oku, Nick Sullivan, and Christopher A. Wood. TLS En-
+     tools. Report by Freedom House, 2011.                                                         crypted Client Hello. Internet-Draft draft-ietf-tls-esni-25, Internet Engineering
+[15] Zimo Chai, Amirhossein Ghafari, and Amir Houmansadr. On the importance of                     Task Force, June 2025. Work in Progress.
+     encrypted-SNI (ESNI) to censorship circumvention. In Free and Open Communi-              [46] Marc B Rosen, James Parker, and Alex J Malozemoff. Balboa: Bobbing and weaving
+     cations on the Internet. USENIX, 2019.                                                        around network censorship. In 30th USENIX Security Symposium (USENIX Security
+[16] Cisco. Support for SNI Detection, unknown.                                                    21), pages 3399–3413, 2021.
+[17] Cloudflare. 1.1.1.1 (DNS Resolver) FAQ, 2024.                                            [47] Zach Rosson, Felicia, Carolyn Tackett, and Meabh Maguire. Lives on hold: internet
+[18] Arjun Devraj, Liang Wang, and Jennifer Rexford. Redact: refraction networking                 shutdowns in 2024, February 2025.
+     from the data center. ACM SIGCOMM Computer Communication Review, 51(4):15–               [48] Shadowsocks rust developers. Shadowsocks-rust.
+     22, 2021.                                                                                [49] Jan Rüth, Ingmar Poese, Christoph Dietzel, and Oliver Hohlfeld. A first look at
+[19] Kevin P Dyer, Scott E Coull, and Thomas Shrimpton. Marionette: A programmable                 quic in the wild. In Passive and Active Measurement: 19th International Conference,
+     network traffic obfuscation system. In 24th { USENIX } Security Symposium                     PAM 2018, Berlin, Germany, March 26–27, 2018, Proceedings 19, pages 255–268.
+     ( { USENIX } Security 15), pages 367–382, 2015.                                               Springer, 2018.
+[20] The eBPF Foundation. eBPF Documentation, 2024.                                           [50] Sambhav Satija and Rahul Chatterjee. BlindTLS: Circumventing TLS-based
+[21] Kathrin Elmenhorst. A Quick Look at QUIC Censorship, Apr 2022.                                HTTPS censorship. In Free and Open Communications on the Internet. ACM, 2021.
+[22] Kathrin Elmenhorst, Bertram Schütz, Nils Aschenbruck, and Simone Basso. Web              [51] Shadowsocks developers. Shadowsocks.
+     censorship measurements of HTTP/3 over QUIC. In Proceedings of the 21st ACM              [52] Sing-box developers. Sing-box.
+     Internet Measurement Conference, pages 276–282, 2021.                                    [53] Zhen Sun and Vitaly Shmatikov. Telepath: A minecraft-based covert commu-
+[23] David Fifield, Chang Lan, Rod Hynes, Percy Wegmann, and Vern Paxson.                          nication system. In 2023 IEEE Symposium on Security and Privacy (SP), pages
+     Blocking-resistant communication through domain fronting. Proceedings on                      2223–2237. IEEE, 2023.
+     Privacy Enhancing Technologies, 2015.                                                    [54] Ram Sundara Raman, Prerana Shenoy, Katharina Kohls, and Roya Ensafi. Cen-
+[24] Gabriel Figueira, Diogo Barradas, and Nuno Santos. Stegozoa: Enhancing Web-                   sored Planet: An Internet-Wide, Longitudinal Censorship Observatory. In Pro-
+     RTC Covert Channels with Video Steganography for Internet Censorship Cir-                     ceedings of the 2020 ACM SIGSAC Conference on Computer and Communications
+     cumvention. In Proceedings of the 2022 ACM on Asia Conference on Computer and                 Security, CCS ’20, page 49–66, New York, NY, USA, 2020. Association for Com-
+     Communications Security, pages 1154–1167, 2022.                                               puting Machinery.
+[25] Google. Parsing QUIC Client Hellos, 2021.                                                [55] Ram Sundara Raman, Adrian Stoll, Jakub Dalek, Reethika Ramesh, Will Scott,
+[26] Google. QUICHE. https://quiche.googlesource.com/quiche/, 2022.                                and Roya Ensafi. Measuring the Deployment of Network Censorship Filters at
+[27] Yashodhar Govil, Liang Wang, and Jennifer Rexford. MIMIQ: Masking IPs with                    Global Scale. In NDSS, 2020.
+     migration in QUIC. In 10th USENIX Workshop on Free and Open Communications               [56] The Tor Project. Tor metrics - performance, 2024.
+     on the Internet (FOCI), 2020.                                                            [57] Martin Thomson and Sean Turner. Using TLS to Secure QUIC. RFC 9001, May
+[28] Nguyen Phong Hoang, Jakub Dalek, Masashi Crete-Nishihata, Nicolas Christin,                   2021.
+     Vinod Yegneswaran, Michalis Polychronakis, and Nick Feamster. GFWeb: Measur-             [58] Lindsey Tulloch. Lox: Protecting the social graph in bridge distribution. Master’s
+     ing the Great Firewall’s Web censorship at scale. In USENIX Security Symposium.               thesis, University of Waterloo, 2022.
+     USENIX, 2024.                                                                            [59] V2Ray developers. V2Ray.
+[29] Nguyen Phong Hoang, Arian Akhavan Niaki, Jakub Dalek, Jeffrey Knockel, Pel-              [60] Paul Vines, Samuel McKay, Jesse Jenter, and Suresh Krishnaswamy. Commu-
+     laeon Lin, Bill Marczak, Masashi Crete-Nishihata, Phillipa Gill, and Michalis                 nication breakdown: Modularizing application tunneling for signaling around
+     Polychronakis. How great is the Great Firewall? Measuring China’s DNS censor-                 censorship. Privacy Enhancing Technologies, 2024(1), 2024.
+     ship. In USENIX Security Symposium. USENIX, 2021.                                        [61] W3Techs. Usage statistics of http/3 for websites, May 2025.
+[30] Amir Houmansadr, Thomas J Riedl, Nikita Borisov, and Andrew C Singer. I                  [62] Ryan Wails, George Arnold Sullivan, Micah Sherr, and Rob Jansen. On precisely
+     want my voice to be heard: IP over Voice-over-IP for unobservable censorship                  detecting censorship circumvention in real-world networks. In Network and
+     circumvention. In NDSS, 2013.                                                                 Distributed System Security, 2024.
+[31] Hysteria developers. Hysteria.                                                           [63] Liang Wang, Kevin P Dyer, Aditya Akella, Thomas Ristenpart, and Thomas
+[32] Jana Iyengar and Martin Thomson. RFC 9000: QUIC: A UDP-Based Multiplexed                      Shrimpton. Seeing through network-protocol obfuscation. In Proceedings of the
+     and Secure Transport. Omtermet Emgomeeromg Task Force, 2021.                                  22nd ACM SIGSAC Conference on Computer and Communications Security, pages
+[33] Watson Jia, Joseph Eichenhofer, Liang Wang, and Prateek Mittal. Voiceover:                    57–69, 2015.
+     Censorship-circumventing protocol tunnels with generative modeling. Free and             [64] Mona Wang, Anunay Kulshrestha, Liang Wang, and Prateek Mittal. Leveraging
+     Open Communications on the Internet, 2023.                                                    strategic connection migration-powered traffic splitting for privacy. In Proceed-
+[34] Lin Jin, Shuai Hao, Haining Wang, and Chase Cotton. Understanding the impact                  ings on Privacy Enhancing Technologies, page 498–515, 2022.
+     of encrypted DNS on internet censorship. In Proceedings of the Web Conference            [65] Qiyan Wang, Zi Lin, Nikita Borisov, and Nicholas Hopper. rbridge: User reputa-
+     2021, pages 484–495, 2021.                                                                    tion based tor bridge distribution with privacy preservation. In NDSS, 2013.
+                                                                                              [66] Jon Watson. How to Use Psiphon The Censorship-Circumvention Tool, 2021.
+                                                                                        270
+QUICstep: Evaluating connection migration based QUIC censorship circumvention                   Proceedings on Privacy Enhancing Technologies 2026(1)
+
+
+[67] Mingkui Wei. Domain shadowing: Leveraging content delivery networks for
+     robust Blocking-Resistant communications. In 30th USENIX Security Symposium
+     (USENIX Security 21), pages 3327–3343. USENIX Association, August 2021.
+[68] Mike Williams. Pshiphon review, 2020.
+[69] wkrp. Throttling→blocking of YouTube in Russia, 2024-07-12, 2024.
+[70] Mingshi Wu, Jackson Sippe, Danesh Sivakumar, Jack Burg, Peter Anderson,
+     Xiaokang Wang, Kevin Bock, Amir Houmansadr, Dave Levin, and Eric Wustrow.
+     How the Great Firewall of China detects and blocks fully encrypted traffic. In
+     USENIX Security Symposium. USENIX, 2023.
+[71] XRay developers. XRay.
+[72] Diwen Xue, Anna Ablove, Reethika Ramesh, Grace Kwak Danciu, and Roya
+     Ensafi. Bridging barriers: A survey of challenges and priorities in the censorship
+     circumvention landscape. In 33rd USENIX Security Symposium (USENIX Security
+     24), pages 2671–2688, Philadelphia, PA, August 2024. USENIX Association.
+[73] Diwen Xue, Michalis Kallitsis, Amir Houmansadr, and Roya Ensafi. Fingerprinting
+     obfuscated proxy traffic with encapsulated { TLS } handshakes. In 33rd USENIX
+     Security Symposium (USENIX Security 24), pages 2689–2706, 2024.
+[74] Diwen Xue, Benjamin Mixon-Baca, ValdikSS, Anna Ablove, Beau Kujath, Je-
+     didiah R Crandall, and Roya Ensafi. Tspu: Russia’s decentralized censorship
+     system. In Proceedings of the 22nd ACM Internet Measurement Conference, pages
+     179–194, 2022.
+[75] Diwen Xue, Reethika Ramesh, Arham Jain, Michaelis Kallitsis, J Alex Halderman,
+     Jedidiah R Crandall, and Roya Ensafi. OpenVPN is open to VPN fingerprinting.
+     Communications of the ACM, 2022.
+[76] Ali Zohaib, Qiang Zao, Jackson Sippe, Abdulrahman Alaraj, Amir Houmansadr,
+     Zakir Durumeric, and Eric Wustrow. Exposing and circumventing SNI-based
+     QUIC censorship of the Great Firewall of China. In USENIX Security Symposium.
+     USENIX, 2025.
+
+
+A     Additional performance evaluations
+
+
+
+
+                                                                                          271
+Proceedings on Privacy Enhancing Technologies 2026(1)               Seungju Lee, Mona Wang, Watson Jia, Qiang Wu, Henry Birge-Lee, Liang Wang, and Prateek Mittal
+
+
+                                                        Max throughput    Max throughput           Max throughput
+                       Client           Proxy                                                                               No rate limit
+                                                            1 Mbps            5 Mbps                  10 Mbps
+                                Ireland         0.069                0.338             0.510             0.996
+                               Frankfurt        0.070                0.340             0.616             0.898
+                               Montreal         0.072                0.463             0.738             1.052
+                  London          Ohio          0.088                0.458             0.588             0.996
+                                Oregon          0.088                0.554             0.860             1.071
+                                 Seoul          0.128                0.586             0.633             0.765
+                                 Tokyo          0.124                0.682             0.976             1.553
+                                 Tokyo          0.079                0.269             0.449             0.971
+                                 Seoul          0.079                0.319             0.511             0.868
+                                Oregon          0.095                0.476             0.740             1.027
+                   Osaka       Frankfurt        0.255                0.719             1.015             1.273
+                                Ireland         0.223                0.811             1.293             1.183
+                               Montreal         0.136                0.560             0.752             1.002
+                                  Ohio          0.134                0.519             0.751             0.965
+                               Montreal         0.140                0.876             0.956             0.963
+                                  Ohio          0.147                0.882             0.977             0.973
+                                Oregon          0.156                0.895             0.932             1.010
+                New Jersey      Ireland         0.210                0.921             1.194             1.065
+                               Frankfurt        0.213                0.952             1.216             1.174
+                                 Tokyo          0.236                0.951             1.032             1.117
+                                 Seoul          0.265                0.750             0.834             0.776
+Table 4: Ratio of QUICstep page load time to VPN page load time with different client locations, proxy locations, and proxy rate
+limits. For each client location the proxies are listed in order of geographical distance from the client.
+
+
+        Rate        Website                                                                                                                QUICstep -
+                                  Native (ms)       VPN (ms)     QUICstep (ms)         QUICstep / VPN           QUICstep / Native
+        limit        size                                                                                                                  Native (ms)
+                     10 KB            98.97        926.26        790.41              0.853               7.986                                 691.44
+       5 Mbps        100 KB          145.11       1411.53        837.77              0.594               5.773                                 692.66
+                      1 MB            277.4       3128.94        971.22              0.310               3.501                                 693.82
+                     10 MB           1272.28      18894.73      1962.12              0.104               1.542                                 689.84
+                     10 KB            97.22        928.26        791.27              0.852               8.139                                 694.05
+      10 Mbps        100 KB          138.41        1409.3        830.78              0.589               6.002                                 692.37
+                      1 MB           262.29       2559.01        956.57              0.374               3.647                                 694.28
+                     10 MB           1040.3       10431.35       1737.8              0.167               1.670                                 697.50
+                     10 KB           104.99        924.11        790.55              0.855               7.530                                 685.56
+        None         100 KB          157.57       1404.99        844.25              0.601               5.358                                 686.68
+                      1 MB           351.62       2413.92       1038.42              0.430               2.953                                 686.80
+                     10 MB           999.588      3875.32       1674.96              0.432               1.676                                 675.37
+                                       Table 5: Latency (ms) with different rate limits and website sizes.
+
+
+
+
+                                                                             272
+

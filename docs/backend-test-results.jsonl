@@ -1,0 +1,157 @@
+﻿{"Time":"2026-12-04T06:11:03.5592461+03:30","Action":"start","Package":"medodpi/cmd/client-agent"}
+{"Time":"2026-12-04T06:11:03.5592461+03:30","Action":"output","Package":"medodpi/cmd/client-agent","Output":"?   \tmedodpi/cmd/client-agent\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:03.5592461+03:30","Action":"skip","Package":"medodpi/cmd/client-agent","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"start","Package":"medodpi/cmd/medodpi"}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"output","Package":"medodpi/cmd/medodpi","Output":"?   \tmedodpi/cmd/medodpi\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"skip","Package":"medodpi/cmd/medodpi","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"start","Package":"medodpi/cmd/server-agent"}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"output","Package":"medodpi/cmd/server-agent","Output":"?   \tmedodpi/cmd/server-agent\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"skip","Package":"medodpi/cmd/server-agent","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"start","Package":"medodpi/embedded"}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"output","Package":"medodpi/embedded","Output":"?   \tmedodpi/embedded\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:03.7891938+03:30","Action":"skip","Package":"medodpi/embedded","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/capture"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/displayfilter"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/experiment"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/flow"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/laboratory"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"output","Package":"medodpi/internal/laboratory","Output":"?   \tmedodpi/internal/laboratory\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"skip","Package":"medodpi/internal/laboratory","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/packet"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"start","Package":"medodpi/internal/platform"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"output","Package":"medodpi/internal/platform","Output":"?   \tmedodpi/internal/platform\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:03.9641724+03:30","Action":"skip","Package":"medodpi/internal/platform","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9810987+03:30","Action":"run","Package":"medodpi/internal/flow","Test":"TestHandshakeAndDirectionalWindowScale"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Test":"TestHandshakeAndDirectionalWindowScale","Output":"=== RUN   TestHandshakeAndDirectionalWindowScale\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Test":"TestHandshakeAndDirectionalWindowScale","Output":"--- PASS: TestHandshakeAndDirectionalWindowScale (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"pass","Package":"medodpi/internal/flow","Test":"TestHandshakeAndDirectionalWindowScale","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"run","Package":"medodpi/internal/flow","Test":"TestMidstreamUnknownScaleAndReassemblyPolicies"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Test":"TestMidstreamUnknownScaleAndReassemblyPolicies","Output":"=== RUN   TestMidstreamUnknownScaleAndReassemblyPolicies\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Test":"TestMidstreamUnknownScaleAndReassemblyPolicies","Output":"--- PASS: TestMidstreamUnknownScaleAndReassemblyPolicies (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"pass","Package":"medodpi/internal/flow","Test":"TestMidstreamUnknownScaleAndReassemblyPolicies","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"run","Package":"medodpi/internal/flow","Test":"TestFlowReuseAndRetention"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Test":"TestFlowReuseAndRetention","Output":"=== RUN   TestFlowReuseAndRetention\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Test":"TestFlowReuseAndRetention","Output":"--- PASS: TestFlowReuseAndRetention (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"pass","Package":"medodpi/internal/flow","Test":"TestFlowReuseAndRetention","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9817828+03:30","Action":"output","Package":"medodpi/internal/flow","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9823071+03:30","Action":"run","Package":"medodpi/internal/packet","Test":"TestChecksumsAndOptionOffsets"}
+{"Time":"2026-12-04T06:11:03.9823071+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestChecksumsAndOptionOffsets","Output":"=== RUN   TestChecksumsAndOptionOffsets\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9828205+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestChecksumsAndOptionOffsets","Output":"--- PASS: TestChecksumsAndOptionOffsets (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9828205+03:30","Action":"pass","Package":"medodpi/internal/packet","Test":"TestChecksumsAndOptionOffsets","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9828205+03:30","Action":"run","Package":"medodpi/internal/packet","Test":"TestMalformedInputsDoNotPanic"}
+{"Time":"2026-12-04T06:11:03.9828205+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestMalformedInputsDoNotPanic","Output":"=== RUN   TestMalformedInputsDoNotPanic\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestMalformedInputsDoNotPanic","Output":"--- PASS: TestMalformedInputsDoNotPanic (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"pass","Package":"medodpi/internal/packet","Test":"TestMalformedInputsDoNotPanic","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"run","Package":"medodpi/internal/packet","Test":"TestTLSFixtureReconstructsSNI"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestTLSFixtureReconstructsSNI","Output":"=== RUN   TestTLSFixtureReconstructsSNI\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"run","Package":"medodpi/internal/capture","Test":"TestPCAPAndPCAPNGImport"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestPCAPAndPCAPNGImport","Output":"=== RUN   TestPCAPAndPCAPNGImport\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestTLSFixtureReconstructsSNI","Output":"--- PASS: TestTLSFixtureReconstructsSNI (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"pass","Package":"medodpi/internal/packet","Test":"TestTLSFixtureReconstructsSNI","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"run","Package":"medodpi/internal/packet","Test":"TestTLSStreamJoinsFragmentedHandshake"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestTLSStreamJoinsFragmentedHandshake","Output":"=== RUN   TestTLSStreamJoinsFragmentedHandshake\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/packet","Test":"TestTLSStreamJoinsFragmentedHandshake","Output":"--- PASS: TestTLSStreamJoinsFragmentedHandshake (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"pass","Package":"medodpi/internal/packet","Test":"TestTLSStreamJoinsFragmentedHandshake","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9843671+03:30","Action":"output","Package":"medodpi/internal/packet","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9848782+03:30","Action":"run","Package":"medodpi/internal/displayfilter","Test":"TestFilterValidationAndComposition"}
+{"Time":"2026-12-04T06:11:03.9848782+03:30","Action":"output","Package":"medodpi/internal/displayfilter","Test":"TestFilterValidationAndComposition","Output":"=== RUN   TestFilterValidationAndComposition\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9848782+03:30","Action":"output","Package":"medodpi/internal/displayfilter","Test":"TestFilterValidationAndComposition","Output":"--- PASS: TestFilterValidationAndComposition (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9848782+03:30","Action":"pass","Package":"medodpi/internal/displayfilter","Test":"TestFilterValidationAndComposition","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9848782+03:30","Action":"output","Package":"medodpi/internal/displayfilter","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9853911+03:30","Action":"output","Package":"medodpi/internal/flow","Output":"ok  \tmedodpi/internal/flow\t0.021s\n"}
+{"Time":"2026-12-04T06:11:03.9853911+03:30","Action":"pass","Package":"medodpi/internal/flow","Elapsed":0.021}
+{"Time":"2026-12-04T06:11:03.9874478+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestPCAPAndPCAPNGImport","Output":"--- PASS: TestPCAPAndPCAPNGImport (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9874478+03:30","Action":"pass","Package":"medodpi/internal/capture","Test":"TestPCAPAndPCAPNGImport","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9874478+03:30","Action":"run","Package":"medodpi/internal/capture","Test":"TestNewManagerQueriesAreSafe"}
+{"Time":"2026-12-04T06:11:03.9874478+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestNewManagerQueriesAreSafe","Output":"=== RUN   TestNewManagerQueriesAreSafe\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9879613+03:30","Action":"output","Package":"medodpi/internal/displayfilter","Output":"ok  \tmedodpi/internal/displayfilter\t0.024s\n"}
+{"Time":"2026-12-04T06:11:03.9879613+03:30","Action":"pass","Package":"medodpi/internal/displayfilter","Elapsed":0.024}
+{"Time":"2026-12-04T06:11:03.9879613+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestNewManagerQueriesAreSafe","Output":"--- PASS: TestNewManagerQueriesAreSafe (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9879613+03:30","Action":"pass","Package":"medodpi/internal/capture","Test":"TestNewManagerQueriesAreSafe","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9879613+03:30","Action":"run","Package":"medodpi/internal/capture","Test":"TestMalformedPCAPNGIsRefused"}
+{"Time":"2026-12-04T06:11:03.9879613+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestMalformedPCAPNGIsRefused","Output":"=== RUN   TestMalformedPCAPNGIsRefused\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.988472+03:30","Action":"output","Package":"medodpi/internal/packet","Output":"ok  \tmedodpi/internal/packet\t0.024s\n"}
+{"Time":"2026-12-04T06:11:03.988472+03:30","Action":"run","Package":"medodpi/internal/experiment","Test":"TestAllOriginalMethodsAndIndependentBuilders"}
+{"Time":"2026-12-04T06:11:03.988472+03:30","Action":"pass","Package":"medodpi/internal/packet","Elapsed":0.024}
+{"Time":"2026-12-04T06:11:03.988472+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestAllOriginalMethodsAndIndependentBuilders","Output":"=== RUN   TestAllOriginalMethodsAndIndependentBuilders\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestAllOriginalMethodsAndIndependentBuilders","Output":"--- PASS: TestAllOriginalMethodsAndIndependentBuilders (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"pass","Package":"medodpi/internal/experiment","Test":"TestAllOriginalMethodsAndIndependentBuilders","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"run","Package":"medodpi/internal/experiment","Test":"TestPacketCountsAndRoles"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestPacketCountsAndRoles","Output":"=== RUN   TestPacketCountsAndRoles\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestMalformedPCAPNGIsRefused","Output":"--- PASS: TestMalformedPCAPNGIsRefused (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"pass","Package":"medodpi/internal/capture","Test":"TestMalformedPCAPNGIsRefused","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"run","Package":"medodpi/internal/capture","Test":"TestRetainedExportRoundTrip"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestRetainedExportRoundTrip","Output":"=== RUN   TestRetainedExportRoundTrip\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestPacketCountsAndRoles","Output":"--- PASS: TestPacketCountsAndRoles (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"pass","Package":"medodpi/internal/experiment","Test":"TestPacketCountsAndRoles","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"run","Package":"medodpi/internal/experiment","Test":"TestBoundaryConvention"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestBoundaryConvention","Output":"=== RUN   TestBoundaryConvention\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestBoundaryConvention","Output":"--- PASS: TestBoundaryConvention (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"pass","Package":"medodpi/internal/experiment","Test":"TestBoundaryConvention","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"run","Package":"medodpi/internal/experiment","Test":"TestSimulatedTrialsAndAdaptiveSelection"}
+{"Time":"2026-12-04T06:11:03.9889775+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestSimulatedTrialsAndAdaptiveSelection","Output":"=== RUN   TestSimulatedTrialsAndAdaptiveSelection\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9905126+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestRetainedExportRoundTrip","Output":"--- PASS: TestRetainedExportRoundTrip (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9905126+03:30","Action":"pass","Package":"medodpi/internal/capture","Test":"TestRetainedExportRoundTrip","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9905126+03:30","Action":"run","Package":"medodpi/internal/capture","Test":"TestCaptureContextSurvivesImportMetadata"}
+{"Time":"2026-12-04T06:11:03.9905126+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestCaptureContextSurvivesImportMetadata","Output":"=== RUN   TestCaptureContextSurvivesImportMetadata\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9915702+03:30","Action":"output","Package":"medodpi/internal/capture","Test":"TestCaptureContextSurvivesImportMetadata","Output":"--- PASS: TestCaptureContextSurvivesImportMetadata (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9915702+03:30","Action":"pass","Package":"medodpi/internal/capture","Test":"TestCaptureContextSurvivesImportMetadata","Elapsed":0}
+{"Time":"2026-12-04T06:11:03.9915702+03:30","Action":"output","Package":"medodpi/internal/capture","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:03.9946614+03:30","Action":"output","Package":"medodpi/internal/capture","Output":"ok  \tmedodpi/internal/capture\t0.030s\n"}
+{"Time":"2026-12-04T06:11:03.9946614+03:30","Action":"pass","Package":"medodpi/internal/capture","Elapsed":0.03}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestSimulatedTrialsAndAdaptiveSelection","Output":"--- PASS: TestSimulatedTrialsAndAdaptiveSelection (0.02s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"pass","Package":"medodpi/internal/experiment","Test":"TestSimulatedTrialsAndAdaptiveSelection","Elapsed":0.02}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"run","Package":"medodpi/internal/experiment","Test":"TestFiveIndependentNegativeConformanceModules"}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestFiveIndependentNegativeConformanceModules","Output":"=== RUN   TestFiveIndependentNegativeConformanceModules\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"output","Package":"medodpi/internal/experiment","Test":"TestFiveIndependentNegativeConformanceModules","Output":"--- PASS: TestFiveIndependentNegativeConformanceModules (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"pass","Package":"medodpi/internal/experiment","Test":"TestFiveIndependentNegativeConformanceModules","Elapsed":0}
+{"Time":"2026-12-04T06:11:04.0131937+03:30","Action":"output","Package":"medodpi/internal/experiment","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.016286+03:30","Action":"output","Package":"medodpi/internal/experiment","Output":"ok  \tmedodpi/internal/experiment\t0.052s\n"}
+{"Time":"2026-12-04T06:11:04.016286+03:30","Action":"pass","Package":"medodpi/internal/experiment","Elapsed":0.052}
+{"Time":"2026-12-04T06:11:04.2174777+03:30","Action":"start","Package":"medodpi/internal/server"}
+{"Time":"2026-12-04T06:11:04.2174777+03:30","Action":"start","Package":"medodpi/internal/storage"}
+{"Time":"2026-12-04T06:11:04.2174777+03:30","Action":"output","Package":"medodpi/internal/storage","Output":"?   \tmedodpi/internal/storage\t[no test files]\n"}
+{"Time":"2026-12-04T06:11:04.2174777+03:30","Action":"start","Package":"medodpi/internal/tcp"}
+{"Time":"2026-12-04T06:11:04.2174777+03:30","Action":"skip","Package":"medodpi/internal/storage","Elapsed":0}
+{"Time":"2026-12-04T06:11:04.2174777+03:30","Action":"start","Package":"medodpi/internal/vpn"}
+{"Time":"2026-12-04T06:11:04.2292737+03:30","Action":"run","Package":"medodpi/internal/tcp","Test":"TestSerialWrapAndPAWS"}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"output","Package":"medodpi/internal/tcp","Test":"TestSerialWrapAndPAWS","Output":"=== RUN   TestSerialWrapAndPAWS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"output","Package":"medodpi/internal/tcp","Test":"TestSerialWrapAndPAWS","Output":"--- PASS: TestSerialWrapAndPAWS (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"pass","Package":"medodpi/internal/tcp","Test":"TestSerialWrapAndPAWS","Elapsed":0}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"run","Package":"medodpi/internal/tcp","Test":"TestAcceptabilityBoundary"}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"output","Package":"medodpi/internal/tcp","Test":"TestAcceptabilityBoundary","Output":"=== RUN   TestAcceptabilityBoundary\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"output","Package":"medodpi/internal/tcp","Test":"TestAcceptabilityBoundary","Output":"--- PASS: TestAcceptabilityBoundary (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"pass","Package":"medodpi/internal/tcp","Test":"TestAcceptabilityBoundary","Elapsed":0}
+{"Time":"2026-12-04T06:11:04.229822+03:30","Action":"output","Package":"medodpi/internal/tcp","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2308674+03:30","Action":"output","Package":"medodpi/internal/tcp","Output":"ok  \tmedodpi/internal/tcp\t0.013s\n"}
+{"Time":"2026-12-04T06:11:04.2308674+03:30","Action":"pass","Package":"medodpi/internal/tcp","Elapsed":0.013}
+{"Time":"2026-12-04T06:11:04.2339384+03:30","Action":"run","Package":"medodpi/internal/vpn","Test":"TestCredentialBearingHookProfilesRefused"}
+{"Time":"2026-12-04T06:11:04.2339384+03:30","Action":"output","Package":"medodpi/internal/vpn","Test":"TestCredentialBearingHookProfilesRefused","Output":"=== RUN   TestCredentialBearingHookProfilesRefused\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"run","Package":"medodpi/internal/server","Test":"TestSessionSecurityAndRealCaptureImport"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"output","Package":"medodpi/internal/server","Test":"TestSessionSecurityAndRealCaptureImport","Output":"=== RUN   TestSessionSecurityAndRealCaptureImport\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"output","Package":"medodpi/internal/vpn","Test":"TestCredentialBearingHookProfilesRefused","Output":"--- PASS: TestCredentialBearingHookProfilesRefused (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"pass","Package":"medodpi/internal/vpn","Test":"TestCredentialBearingHookProfilesRefused","Elapsed":0}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"run","Package":"medodpi/internal/vpn","Test":"TestConservativeTrafficPath"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"output","Package":"medodpi/internal/vpn","Test":"TestConservativeTrafficPath","Output":"=== RUN   TestConservativeTrafficPath\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"output","Package":"medodpi/internal/vpn","Test":"TestConservativeTrafficPath","Output":"--- PASS: TestConservativeTrafficPath (0.00s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"pass","Package":"medodpi/internal/vpn","Test":"TestConservativeTrafficPath","Elapsed":0}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"run","Package":"medodpi/internal/vpn","Test":"TestProfileSecretsStayOutsideDatabase"}
+{"Time":"2026-12-04T06:11:04.2344774+03:30","Action":"output","Package":"medodpi/internal/vpn","Test":"TestProfileSecretsStayOutsideDatabase","Output":"=== RUN   TestProfileSecretsStayOutsideDatabase\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2746956+03:30","Action":"output","Package":"medodpi/internal/vpn","Test":"TestProfileSecretsStayOutsideDatabase","Output":"--- PASS: TestProfileSecretsStayOutsideDatabase (0.04s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2746956+03:30","Action":"pass","Package":"medodpi/internal/vpn","Test":"TestProfileSecretsStayOutsideDatabase","Elapsed":0.04}
+{"Time":"2026-12-04T06:11:04.2746956+03:30","Action":"output","Package":"medodpi/internal/vpn","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.2778686+03:30","Action":"output","Package":"medodpi/internal/vpn","Output":"ok  \tmedodpi/internal/vpn\t0.060s\n"}
+{"Time":"2026-12-04T06:11:04.2778686+03:30","Action":"pass","Package":"medodpi/internal/vpn","Elapsed":0.06}
+{"Time":"2026-12-04T06:11:04.3481917+03:30","Action":"output","Package":"medodpi/internal/server","Test":"TestSessionSecurityAndRealCaptureImport","Output":"--- PASS: TestSessionSecurityAndRealCaptureImport (0.11s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.3487904+03:30","Action":"pass","Package":"medodpi/internal/server","Test":"TestSessionSecurityAndRealCaptureImport","Elapsed":0.11}
+{"Time":"2026-12-04T06:11:04.3487904+03:30","Action":"run","Package":"medodpi/internal/server","Test":"TestSSEHasBatchAndHeartbeatInfrastructure"}
+{"Time":"2026-12-04T06:11:04.3487904+03:30","Action":"output","Package":"medodpi/internal/server","Test":"TestSSEHasBatchAndHeartbeatInfrastructure","Output":"=== RUN   TestSSEHasBatchAndHeartbeatInfrastructure\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.4376812+03:30","Action":"output","Package":"medodpi/internal/server","Test":"TestSSEHasBatchAndHeartbeatInfrastructure","Output":"--- PASS: TestSSEHasBatchAndHeartbeatInfrastructure (0.09s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.4376812+03:30","Action":"pass","Package":"medodpi/internal/server","Test":"TestSSEHasBatchAndHeartbeatInfrastructure","Elapsed":0.09}
+{"Time":"2026-12-04T06:11:04.4376812+03:30","Action":"run","Package":"medodpi/internal/server","Test":"TestOptionalTSharkAndExportEndpoints"}
+{"Time":"2026-12-04T06:11:04.4376812+03:30","Action":"output","Package":"medodpi/internal/server","Test":"TestOptionalTSharkAndExportEndpoints","Output":"=== RUN   TestOptionalTSharkAndExportEndpoints\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.7376288+03:30","Action":"output","Package":"medodpi/internal/server","Test":"TestOptionalTSharkAndExportEndpoints","Output":"--- PASS: TestOptionalTSharkAndExportEndpoints (0.30s)\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.7376288+03:30","Action":"pass","Package":"medodpi/internal/server","Test":"TestOptionalTSharkAndExportEndpoints","Elapsed":0.3}
+{"Time":"2026-12-04T06:11:04.7376288+03:30","Action":"output","Package":"medodpi/internal/server","Output":"PASS\n","OutputType":"frame"}
+{"Time":"2026-12-04T06:11:04.7391631+03:30","Action":"output","Package":"medodpi/internal/server","Output":"ok  \tmedodpi/internal/server\t0.522s\n"}
+{"Time":"2026-12-04T06:11:04.7391631+03:30","Action":"pass","Package":"medodpi/internal/server","Elapsed":0.522}

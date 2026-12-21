@@ -1,0 +1,494 @@
+                                                      A QUIC(K) Way Through Your Firewall?
+                                                   Exploring Bypass Capabilities and Mitigation Strategies of Stateful Firewalls
+                                                                      in the Presence of HTTP/3 / QUIC
+
+                                                                     Konrad Yuri Gbur                                              Florian Tschorsch
+                                                                Technische Universität Berlin                                 Technische Universität Berlin
+                                                             konrad.y.gbur@campus.tu-berlin.de                                florian.tschorsch@tu-berlin.de
+
+
+
+
+                                            Abstract—The QUIC protocol is a new approach to combine                                                                    HTTP/3
+                                         encryption and transport layer stream abstraction into one
+arXiv:2107.05939v1 [cs.CR] 13 Jul 2021
+
+
+
+
+                                                                                                                                    HTTP/2
+                                                                                                                Application                                              QUIC
+                                         protocol to lower latency and improve security. However, the
+                                         decision to encrypt transport layer functionality may limit the                         Multistreaming                     Multistreaming
+                                         capabilities of firewalls to protect networks. To identify these       "Security"            TLS                                TLS
+                                         limitations we created a test environment and analyzed generated
+                                         QUIC traffic from the viewpoint of a middlebox. This paper                            Stream Abstraction                 Stream Abstraction
+                                                                                                                Transport
+                                         shows that QUIC indeed exposes traditional stateful firewalls to                            TCP                                UDP
+                                         UDP hole punching bypass attacks. On the contrary we show the
+                                         robustness against censorship of QUIC through the encrypted             Network                                IP
+                                         transport layer design and analyze the capabilities to re-gain
+                                         stateful tracking capabilities by deep packet inspection of the
+                                         few exposed QUIC header fields.                                        Fig. 1. Protocol stacks of HTTP/2 over TCP/TLS and HTTP/3 over QUIC
+                                                                                                                based on [9] and [4]. The original ISO/OSI network stack did not include a
+                                                               I. I NTRODUCTION                                 specific security layer but TLS is usually regarded as a separate layer.
+
+                                            Since the web was first proposed in 1989, the primary
+                                         transport protocol used for all the Hypertext Transport Proto- Engineering Task Force (IETF) standardizes QUIC and HTTP/3
+                                         col (HTTP) traffic has been the Transmission Control Proto- which could lead to a change of the web’s core protocol from
+                                         col (TCP). Providing a reliable data stream abstraction directly TCP to UDP in the near future [6]–[8].
+                                         in the transport layer of the ISO/OSI network protocol stack,       However, besides the advantages through QUIC, the change
+                                         TCP was more suitable than the connection-less User Datagram from TCP to UDP may inherit some security challenges for
+                                         Protocol (UDP) for providing documents via HTTP [1], [2].        firewalls. Stateful firewalls rely on connection tracking to
+                                            With the web transforming from hosting static documents distinguish which packets belong to a specific client-server
+                                         only to hosting entire security-critical web applications such communication. For example, a web server firewall will only
+                                         as online banking, encrypted communication became a core allow incoming traffic on the HTTP(S) ports 80 and 443 to
+                                         requirement. As the original Internet protocol stack used establish a connection, as there is no need for a web server to
+                                         for the web did not include any capabilities for encryption, initiate connections to hosts outside the intranet in most cases.
+                                         the Secure Socket Layer (SSL), now called Transport Layer To distinguish connections, it is not sufficient to rely on IP
+                                         Security (TLS), was introduced. Implementing the wanted addresses and ports only. The firewalls have to interpret more
+                                         encryption capabilities, TLS requires additional handshakes, of the packets content to reconstruct the stream abstraction.
+                                         resulting in two more round-trip times (RTT) to set up a secure In case of TCP, this can be implemented by analyzing the
+                                         connection [3].                                                  unencrypted SYN, ACK, FIN and RST flags in the TCP header
+                                            The extra amount of RTTs became an issue for increasingly which indicate handshakes, flow directions and teardowns of
+                                         popular real-time applications in high latency networks. The connections [10].
+                                         most prominent solution approach is the Quick UDP Internet          Since QUIC merges the stream abstraction and the encryption
+                                         Connection (QUIC), laying the foundation for the new HTTP/3 layer with the goal to provide as much privacy as possible and
+                                         standard [4], [5]. The differences between the HTTP/2 and reduce latency, the relevant header fields for stateful connection
+                                         HTTP/3 protocol are shown in Figure 1. It shows that QUIC tracking are encrypted as well. Only a minimum of header fields
+                                         combines the transport layer stream abstraction, the encryption are exposed for analysis through middleboxes [4], [6]. Besides
+                                         handling and parts of the application layer into one layer. By the limited insight a firewall could get from the few unencrypted
+                                         combining these components, QUIC is able to eliminate the header fields, many stateful firewall implementations, may not
+                                         two additional RTTs introduced by TLS [4]. QUIC can further even analyze protocol information above the transport layer
+                                         be configured to utilize the new TLS 1.3 0-RTT handshake in the first place. QUIC is built on top of UDP to provide
+                                         for known endpoints, completely eliminating the RTTs for compatibility with old network stacks and it is not regarded
+                                         the connection setup. At the time of writing, the Internet as a transport layer protocol in a traditional view [4].
+
+
+
+                                                                                                            1
+Client                                                                 Server
+                                      TCP SYN                                       # Generated by iptables-save v1.8.4
+                                                                                    *filter
+                                    TCP SYN,ACK
+                                                                                    :INPUT DROP [581:48486]
+                                      TCP ACK                                       :FORWARD DROP [0:0]
+                                                                                    :OUTPUT DROP [27:3466]
+                                                                                    -A INPUT -p tcp -m tcp --dport 443 -m conntrack
+                       TLS 1.3 CH: Supported Ciphers, Key Share
+                                                                                        --ctstate NEW,RELATED,ESTABLISHED -j ACCEPT
+                        TLS 1.3 SH: Chosen Ciphers, Key Share                       -A INPUT -p udp -m udp --dport 443 -m conntrack
+                                 {Cert, Signature, FIN}
+                                     TLS 1.3 {FIN}
+                                                                                        --ctstate NEW,RELATED,ESTABLISHED -j ACCEPT
+                                    {HTTP GET...}                                   -A OUTPUT -p tcp -m tcp --sport 443 -m conntrack
+                               TLS 1.3 {HTTP 200 OK...}                                 --ctstate RELATED,ESTABLISHED -j ACCEPT
+                                                                                    -A OUTPUT -p udp -m udp --sport 443 -m conntrack
+                                                                                        --ctstate RELATED,ESTABLISHED -j ACCEPT
+         Fig. 2. TCP/TLS 1.3 Handshakes for encrypted communication.                COMMIT
+
+
+                                                                                               Fig. 3. The iptables rules deployed on the server.
+   Firewalls built to perform a deep packet inspection above the
+transport layer have to parse the packets and decide heuristically
+which protocol is used in a general case because the transport                                              II. BACKGROUND
+layer does not contain any information about the higher layer                          Since QUIC is directly built upon the encryption capabilities
+protocols. This could impact the performance of the firewall                        provided by TLS 1.3, this section introduces the basics of
+and might not be an option in many network scenarios [11].                          how the TLS handshake, shown in Figure 2, works. The client
+Decker [12] has already shown that existing intrusion detection                     starts initiating the TCP 3-way handshake with a server that is
+systems (IDS) and intrusion prevention systems (IPS) are not                        listening on a specific port. After the stream is set up, the client
+able to detect malicious QUIC traffic and many providers                            sends a Client Hello (CH) message to the server along with
+of firewalls recommend not to use QUIC until sophisticated                          the supported cipher suites and the necessary key information
+methods for detection are developed.                                                for one cipher suite (key share) that is most likely supported
+  In this paper, we analyze how traditional transport layer                         by the server. The choice of algorithm could be preset or
+based stateful firewalls like the linux conntrack module cope                       based on a guess performed in the client implementation. On
+with QUIC. Our contributions are the following:                                     receiving the CH, the server answers with a Server Hello (SH)
+                                                                                    containing the chosen cipher suite and the key share for the
+    • We show that firewalls handling QUIC are prone to UDP                         server-side in plain text. Furthermore, the server certificate, the
+      hole punching, a technique that is well known and has                         signature and a hashed transcript of the setup so far, called the
+      been documented for years but so far has a limited effect                     Finished Message (FIN), are transmitted in the same message
+      in the real world for web servers protected by firewalls.                     but already encrypted. If the data provided by the server is
+    • We demonstrate the threats of UDP hole punching by                            trusted by the client and the validity of the FIN message is
+      creating a reverse shell that would not be similarly possible                 confirmed, the client also sends an encrypted FIN message
+      in a TCP/TLS scenario.                                                        finalizing the cryptographic handshake. Together with the FIN
+    • Furthermore, we show that one of the reasons for this                         message from the client, the first application data can already
+      attack being possible with QUIC is also the reason for its                    be transmitted [7], [13].
+      resistance to censorship.
+                                                                                                          III. T ESTING S ETUP
+    • We analyze which information are exposed by QUIC
+      and can be used for stateful connection tracking without                         To test how QUIC traffic is working, a simple point-to-point
+      reducing the censorship resistance.                                           topology was chosen with a local firewall on the server. We
+                                                                                    have used the QUIC implementation quiche by Cloudflare [14]
+   The paper is structured in the following way: Section II                         which provides a patch for Nginx to support HTTP/3 and can
+provides a short introduction into the concepts of stream                           be integrated into the curl [15] web client tool. The QUIC
+abstraction and encryption with TLS. Our testing setup is                           implementation by Cloudflare is based on the IETF QUIC and
+explained in Section III. In Section IV, we analyze how                             HTTP/3 drafts in revision 29 [6], [8]. Since curl also supports
+statefulness is implemented for UDP packets in iptables                             the current HTTP standard over TCP/TLS it can be used for
+utilizing conntrack and compare it to TCP in perspective of                         direct comparison of the TCP/TLS and QUIC protocol stacks.
+firewall bypass capabilities. First approaches to stateful tracking                 Both hosts are running as virtual machines (VM) in the same
+capabilities in QUIC in order to mitigate UDP hole punching                         local network. The client is an Ubuntu 20.04 64-bit with the
+are explored in Section V by dissecting the network traffic and                     local IP 192.168.79.132 and the server is an Ubuntu Server
+correlating it with the QUIC specification. This section also                       20.04 reachable over the IP 192.168.79.128. In the following
+shows how the QUIC protocol design achieves a resistance                            sections, the IP addresses are indicated by the last octet only.
+against reset attacks as they exist in TCP. Section VI contains                     Detailed technical information about the setup of curl on the
+a discussion about the topic and implications for future work                       client and the Nginx server as well as the reset attack script
+before we give a conclusion in Section VII.                                         used later can be found in our GitHub repository [16].
+
+
+
+                                                                                2
+   Figure 3 lists the iptables rules used on the server. The                 Client 192.168.79.132                     Firewall                    Server 192.168.79.128
+                                                                                                                                                    Listening on TCP/443
+firewall allows incoming TCP and UDP traffic only for the                                 (TCP,.132,.128,12345,443) SYN
+destination port 443 and allows outgoing packets from this                                                        NEW SYN_SENT
+                                                                                                              (TCP,.132,.128,12345,443)
+port only for established connections or related packets. The                                                      [Unreplied] 120
+                                                                                                                              (TCP,.132,.128,12345,443) SYN
+connection state is tracked with the conntrack module which
+                                                                                                                            (TCP,.128,.132,443,12345) SYN,ACK
+also provides an API to access the tables via the command line
+                                                                                                                 UPDATE SYN_RECV
+tool also called conntrack. All information about the connection                                             (TCP,.132,.128,12345,443) 60
+                                                                                        (TCP,.128,.132,443,12345) SYN,ACK
+state was retrieved from this tool.                                                       (TCP,.132,.128,12345,443) ACK
+
+                                                                                                               UPDATE ESTABLISHED
+          IV. S TATEFUL C ONNECTION T RACKING                                                                 (TCP,.132,.128,12345,443)
+                                                                                                                  [Assured] 432000
+                                                                                                                              (TCP,.132,.128,12345,443) ACK
+
+   Stateless firewalls treat all incoming packets individually
+                                                                                                        Communication on Established Channel
+and compare them to a list of rules. Packets are interpreted as
+5-tuples consisting of protocol, source IP address, destination                                                               (TCP,.128,.132,443,12345) FIN
+IP address, source port, and destination port. There exists a set                                                UPDATE FIN_WAIT
+                                                                                                              (TCP,.132,.128,12345,443)
+of rules for in- and outbound traffic, with each rule matching                                                      [Assured] 120
+                                                                                          (TCP,.128,.132,443,12345) FIN
+a number of entries in the 5-tuple for a packet. This concept
+                                                                                          (TCP,.132,.128,12345,443) ACK
+is not sufficient for real-world applications in most cases. In                                                 UPDATE CLOSE_WAIT
+our testing topology, a stateless firewall would not be able                                                  (TCP,.132,.128,12345,443)
+                                                                                                                     [Assured] 60
+                                                                                                                              (TCP,.132,.128,12345,443) ACK
+to allow outbound traffic only if inbound traffic initiated the
+                                                                                          (TCP,.132,.128,12345,443) FIN
+connection beforehand (and vice-versa), because there is no
+                                                                                                                 UPDATE LAST_ACK
+possibility to “remember” the previous inbound connection.                                                    (TCP,.132,.128,12345,443)
+                                                                                                                     [Assured] 30
+Furthermore, rules for static ports do not work, since source                                                                 (TCP,.132,.128,12345,443) FIN
+
+ports are usually chosen randomly by the client [10].                                                                         (TCP,.128,.132,443,12345) ACK
+
+   To cope with random source ports, stateful firewalls maintain                                                UPDATE TIME_WAIT
+                                                                                                              (TCP,.132,.128,12345,443)
+                                                                                                                    [Assured] 120
+a state table. This table stores 5-tuples of processed packets                            (TCP,.128,.132,443,12345) ACK
+
+together with the state a packet represents. With this table it                                              Conntrack Entry Timeout after
+                                                                                                                    120 Seconds
+is possible to allow packets only if there was a connection                                                          DESTROY
+                                                                                                              (TCP,.132,.128,12345,443)
+setup from the other direction beforehand. This concept works                                                         [Assured]
+
+
+especially well for TCP, where all the stream abstraction is
+                                                                        Fig. 4. Conntrack events for a TCP packet flow in an HTTP scenario. The
+present unencrypted in the transport layer headers and can be           5-tuple is structured as follows: (protocol, src ip, dst ip, src port, dst port).
+used to track connections. Concerning UDP, firewalls are able
+to track packets in a table but they can only guess if returning
+packets with the same 5-tuple belong to the same connection.               Without loss of generality, we assume that the server initiates
+All table entries are paired with a time-to-live (TTL) field            the teardown of the TCP connection. The teardown is initiated
+that is reset or changed with each update. If an entry times            by a FIN message. The firewall updates the connection table
+out, the entry is destroyed [10]. To see how exactly stateful           entry to FIN_WAIT and then to CLOSE_WAIT when the
+firewalls (i.e., conntrack) exactly cope with TCP and UDP               corresponding ACK is received. After receiving the second
+packets, the firewall tracking mechanisms for both protocols            FIN message from the client, the table entry is updated to
+and the resulting implications for the security of the firewall         LAST_ACK and finally to TIME_WAIT as soon as the FIN
+are examined in more detail in the following paragraphs.                message is acknowledged by the server. Lastly, the entry times
+                                                                        out in the TIME_WAIT state and is deleted. The purpose for
+A. Stateful TCP                                                         this waiting state is to ensure that packets belonging to the
+   Figure 4 visualizes how TCP packets trigger conntrack events         connection are still valid as long as the IP datagrams used in
+and change the connection table. Conntrack is able to use the           this connection are still valid. In order to reduce the number
+TCP header flags to track the state of a connection. Therefore,         of packets, modern TCP implementations usually “piggyback”
+new connections from the client always have to start with a             the ACK for the first FIN on the second FIN in one combined
+SYN packet for which a new table entry is created, storing              FIN-ACK. In this case, the firewall skips the CLOSE_WAIT
+the 5-tuple of the connection, the state SYN_SENT and the               state and updates the table entry to LAST_ACK directly.
+label UNREPLIED. If the firewall receives a corresponding                  The other possibility to close a connection is by sending a
+SYN-ACK from the server the state of the table entry is updated         TCP reset, which informs the sender to terminate the connection.
+to SYN_RECV and the UNREPLIED label is removed. After                   Resets should only be used if a received TCP packet cannot
+receiving the SYN-ACK, the client sends an ACK message to               be associated with any connection. In order to perform a TCP
+complete the 3-way handshake. The firewall receives this ACK            reset, the RST bit in the header is set. When conntrack receives
+and updates the table entry to ESTABLISHED and marks the                a packet for a matching 5-tuple with a RST bit, the correlating
+entry as Assured.                                                       table entry is removed immediately via a CLOSE event.
+
+
+
+                                                                    3
+    Client 192.168.79.132                      Firewall                      Server 192.168.79.128       Client 192.168.79.132            Firewall                Server 192.168.79.128
+                                                                              Listening on UDP/443                                     HTTP/3 Request
+
+                   (UDP,.132,.128,12345,443)                                                                                           HTTP/3 Response
+
+                                 NEW (UDP,.132,.128,12345,443)                                                                      Conntrack rule remains:
+                                        [Unreplied] 30                                                                            (UDP,.132,.128,12345,443)
+                                                     (UDP,.132,.128,12345,443)                                                           [Assured] 30
+                                                                                                           $ nc -ulvnp 12345
+                                                          (UDP,.128,.132,443,12345)
+                                                                                                                                                                 $ mknod /tmp/bp p; /bin/sh
+                                             UPDATE                                                                                                               0</tmp/bp | nc -uvp 443
+                                   (UDP,.132,.128,12345,443) 30                                                                                                    192.168.79.132 12345
+                                                                                                                                                                        1>/tmp/bp
+                   (UDP,.128,.132,443,12345)                                                                                       UDP reverse shell initiated
+                   (UDP,.132,.128,12345,443)                                                                                         Conntrack rule updated:
+                                                                                                                                   (UDP,.132,.128,12345,443)
+                                             UPDATE                                                                                       [Assured] 120
+                                    (UDP,.132,.128,12345,443)                                                                    shell commands and responses
+                                           [Assured] 30
+                                                      (UDP,.132,.128,12345,443)
+
+
+                              Communication on Established Channel                                        Fig. 6. Utilizing UDP hole punching to spawn a reverse shell.
+
+                                 Conntrack Entry Timeout after 30
+                                             seconds
+                                           DESTROY
+                                   (UDP,.132,.128,12345,443)
+                                                                         to-peer (P2P) networks or for virtual private network (VPN)
+                                            [Assured]
+                                                                         connections [17]. However, it is also possible to utilize the
+Fig. 5. Conntrack events for the UDP packet flow in a HTTP/3 connection. bypass techniques for malicious purposes.
+                                                                            The missing teardown for QUIC increases the risk of a UDP
+                                                                         hole punching attack being performed successfully. Since the
+B. Stateful UDP                                                          conntrack entries for UDP have a TTL of 30 seconds, it is
+   Figure 5 shows how conntrack attempts to track “UDP possible for an attacker to indefinitely keep the hole open by
+connections”. Since there are no flags representing a connection sending a UDP packet every few seconds. Therefore, an attacker
+in UDP packets, the firewall has to treat every UDP packet as has an arbitrary amount of time to perform malicious actions
+a new connection attempt. Thus it creates a new entry for the even after the original connection has been shut down. While
+5-tuple in the connection table and marks it as UNREPLIED. such a hole can always be used to exfiltrate data with a forged
+If the firewall receives a returning packet with the same 5- IP address and port, an attacker with sufficient control over
+tuple it assumes that it belongs to the same connection and either the ports on the web server or the IP address mapping to
+updates the table entry by removing the UNREPLIED status. another attacker controlled machine behind the same firewall,
+For any further packet from the client with the same 5-tuple, e.g., over ARP spoofing, is able to perform more sophisticated
+the table entry is updated to ASSURED. While it is possible to attacks. Such an attack is demonstrated in Figure 6 which
+use large TTL values for established TCP connections because shows how UDP hole punching though HTTP/3 can be utilized
+the firewall can use the FIN and RST packets to determine to create a fully interactive reverse shell. The TIME_WAIT
+when to remove the connection table entries, entries for UDP state for TCP also has to time out but the firewall will not
+have to be updated with each packet to reset the TTL value. accept SYN packets with the same 5-tuple during this period.
+That is, UDP is connectionless. There is no teardown or reset Therefore, it is not possible to initiate a new connection from
+procedure and the entries always have to time out.                       the server side during this state that can be exploited in a
+                                                                         similar way to the UDP scenario.
+C. UDP Hole Punching
+                                                                                       V. QUIC / HTTP/3 D ISSECTION
+   Since UDP can only be tracked packet by packet, stateful
+firewalls are prone to bypass techniques utilizing this behavior.           Since UDP is connectionless, a firewall that aims to provide
+One of the most prominent bypass techniques is UDP hole the same level of connection tracking for QUIC as for TCP,
+punching. For our investigation of UDP hole punching in the has to analyze the application layer. In general, an application
+case of conntrack firewalls handling QUIC, we assume that an layer firewall would require parsing the whole packet and
+attacker has already compromised the web server, e.g., via a performing heuristic analysis and string matching operations
+remote code execution (RCE) vulnerability on the application to determine the protocol, as the application layer protocol is
+level or that she has access to another machine in the same a priori unknown to all middleboxes in a connection. Both
+internal network as the web server.                                      the parsing as well as the heuristic analysis would impact the
+   As described above, UDP tries to mimic the TCP 3-way performance in comparison to a transport layer based stateful
+handshake. However, since the packets cannot be associated firewall [10]. However, an application layer firewall that only
+with a connection, any packet from the server side with the expects QUIC communication can directly parse and interpret
+correct 5-tuple subsequently “punches a hole” in the firewall the packet, increasing the performance as a result. A real-
+for all packets coming from the server side with the same world performance analysis of different concepts of firewalls
+5-tuple. This technique stems from the core design of UDP for QUIC, it is out of the scope of this paper but should be
+and can usually not be avoided. There are even multiple benign revisited in the future as soon as implementations are available.
+applications of this bypass technique in modern networks, e.g., In the following sections, we examine which options exist to
+for dealing with network address translation (NAT) in peer- provide connection based stateful interpretation of QUIC.
+
+
+
+                                                                                                     4
+                                               Fig. 7. Wireshark packet capture for a HTTP/3 request and response.
+
+
+Client                                                                   Server
+                                Initial: CRYPTO[CH]
+                                                                                      UDP datagram, as it was implemented in the quiche version
+                              Initial: CRYPTO[SH], ACK
+                                                                                      used. In Figure 7, we see that, e.g., the initial frames and
+                      Handshake: CRYPTO[EE, CERT, CV, FIN]                            the handshake frames from the server are split into the two
+                                        Initial ACK
+                           Handshake: CRYPTO[FIN], ACK
+                      Payload: STREAM[0, "HTTP GET..."], ACK
+                                                                                      different UDP datagrams 2 and 3.
+                                    Handshake: ACK
+                     Payload: STREAM[3, "HTTP 200 OK..."], ACK
+
+                                                                                      B. Unencrypted Content in QUIC Messages
+Fig. 8. QUIC handshake according to the IETF specification draft with the
+adapted TLS 1.3 handshake.The first two CRYPTO frames in the initial message             As soon as the cryptographic handshake is completed, QUIC
+carry the Client Hello and the Server Hello while the CRYPTO frames in the            only uses a short unencrypted header that contains barely more
+first two handshake messages carry the cipher suite, certificate, signature and
+finished hashes.                                                                      than a destination connection ID (DCID). Since this value is
+                                                                                      intended to track connections for correct delivery when network
+                                                                                      and transport layer endpoints change, it can also be utilized
+A. Analysis of QUIC traffic with Wireshark                                            for connection tracking in a stateful firewall. The first set of
+   To analyze QUIC, we have captured the traffic of a complete                        connection IDs is always negotiated in the initial and handshake
+HTTP/3 request and response in the point-to-point topology                            messages visible to an external observer. However, the QUIC
+described in Section III with Wireshark. Wireshark implements                         specification allows for changing connection IDs via encrypted
+heuristic matching steps for application layer protocols as de-                       NEW_CONNECTION_ID frames during a connection. As a
+scribed above and is thereby suitable to represent a hypothetical                     firewall is not able to decrypt these messages, changes to
+firewall with deep packet inspection. The payload of a UDP                            the DCID would appear spontaneously and could yet only
+packet is passed to fitting protocol dissectors which parse the                       be correlated by matching classical 5-tuple values. It was
+packet and perform string matching to check if it could be their                      not possible to reproduce the scenario with the used quiche
+protocol. Based on these results Wireshark decides to which                           implementation. The DCID set in the initial handshake, stayed
+protocol the packet most likely belongs to. The complete packet                       unchanged even for continuous connections that lasted longer
+capture is shown in Figure 7. Wireshark is able to distinguish                        than 15 minutes. If a final implementation preserves connection
+between three types of QUIC messages, Initial, Handshake,                             IDs in the same way, the DCID value is the most promising
+and Protected Payload.                                                                option for tracking QUIC connections. Changing DCIDs may
+   Before having a closer look into the individual packet types,                      still provide some tracking capabilities but they would require
+the first question that comes up concerns the number of packets                       a firewall to allow all QUIC packets from one host with a
+captured. QUIC promises to reduce latency by removing RTTs                            specific 5-tuple regardless of the connection ID. While such
+which on a first glance contradicts the 22 packets captured in                        behavior should be considered in future work to gain a more in-
+Figure 7. To consider: a comparable HTTPS request over TCP                            depth understanding, the bypass capabilities through changing
+“only” needs 18 packets. However, analyzing the source and                            connection IDs appear limited.
+destination IP addresses reveals that multiple packets are sent                          The long header of the initial and handshake messages
+in the same direction in bursts which do not affect the number                        contain, besides an identifier for the packet type, the connection
+of RTTs. The QUIC specification [6] suggests that multiple                            IDs for source and destination (and their lengths). This can
+QUIC frames in the same direction are packed into one UDP                             be utilized by a firewall, since the DCID of the next returning
+packet, if possible while adhering to UDP size limitations.                           packet is known in advance. If the IDs are chosen randomly by
+Figure 8 visualizes the QUIC handshake as proposed in the                             the peers, it should be infeasible to forge them [6]. Furthermore,
+IETF specification and shows that in total four UDP packets                           the structured behavior of the handshake can be used similar to
+would be sufficient to complete the handshake. However, it is                         how conntrack handles the TCP 3-way handshake to determine
+generally allowed to pack every QUIC frame into a separate                            the state of a connection.
+
+
+
+                                                                                  5
+C. Mapping of the QUIC Handshake to Conntrack States                         A stateless reset packet has the following structure:
+   All handshake messages are detectable by the long header                Stateless Reset {
+indicating the initial or handshake packet type. The firewall                      Fixed Bits (2) = 1,
+                                                                                   Unpredictable Bits (38..),
+states for a TCP 3-way handshake can be mapped one-to-one                          Stateless Reset Token (128),
+to the inital messages.                                                    }
+   • A firewall accepts a new connection only, if it is a valid
+                                                                           With the first two bits set to 01 and than at least 38 random bits
+      initial packet. It stores the source connection ID (SCID)
+                                                                           (in total at least 5 bytes), the packet looks like a typical QUIC
+      and its length to identify following packets to the client to-
+                                                                           packet with a short header and some DCID to an external
+      gether with the 5-tuple of the UDP packet. The state of the
+                                                                           observer. Since the stateless reset token is only known to the
+      connection is marked as SYN_SENT and Unreplied.
+                                                                           endpoints, it will appear like arbitrary encrypted content. To
+   • When the firewall receives a returning initial packet, it
+                                                                           test the server’s reaction to stateless reset packets, we wrote a
+      matches the 5-tuple of the UDP datagram and checks, if
+                                                                           script using RAW sockets to forge these packets with different
+      the DCID is equal to the SCID of the first initial packet.
+                                                                           possible values as the reset token. However, these packets
+      The SCID of the packet is added to the connection state
+                                                                           were not even processed by the server, since the stateless reset
+      table together with its length to identify messages to
+                                                                           feature was not yet implemented in our quiche version. A
+      the server. The state is updated to SYN_RECV and the
+                                                                           thorough analysis of this attack should be re-visited for future
+      Unreplied tag is removed. From this point onward, the
+                                                                           releases. Even if we were not able to experimentally verify the
+      firewall matches the connection IDs for all packets.
+                                                                           stateless reset oracle attack, a correct QUIC implementation
+   • On receiving the next valid and matching initial message
+                                                                           should leave an attacker no choice but to brute force the reset
+      from the client, the state is set to ESTABLISHED.
+                                                                           token which should be infeasible on modern hardware.
+The firewall could also keep track of the cryptographic
+handshake as well as checking its validity. However, this would                       VI. D ISCUSSION AND F UTURE W ORK
+go beyond tracking only the stream abstraction. In addition to
+                                                                      Once more we would like to emphasize that all of the
+the connection IDs and the extended information in the long
+                                                                   analysis was performed on an experimental implementation of
+header of initial and handshake messages, QUIC exposes no
+                                                                   a draft protocol design. Therefore, it is advisable to re-visit
+more valuable information for connection tracking. So far, there
+                                                                   the experiments for the final IETF specification, especially the
+is still no possibility to track the connection teardown, since
+                                                                   stateless reset oracle attack. It would also be interesting to re-
+all of the involved messages are fully encrypted. QUIC has
+                                                                   visit some of the work performed for Google’s original QUIC
+an equivalent to the TCP reset called stateless reset which
+                                                                   design (gQUIC) for QUIC like [5], [19], [20]. While the stateful
+is technically not encrypted but requires information only
+                                                                   tracking proposed in this work achieves a desirable trade-
+exchanged encrypted and should not be distinguishable from
+                                                                   off between security and censorship resistance, it will likely
+encrypted payload packets. We discuss the stateless reset design
+                                                                   need more resources than a traditional firewall like conntrack.
+and its implications for DoS mitigation in the following section.
+                                                                   To estimate the real-world feasibility of our approach, it is
+D. The Upside to an Encrypted Communication                        necessary to conduct a performance comparison and evaluation.
+   On the contrary to the security challenges which the protocol Finally, as described in Subsection V-B, the QUIC specification
+change to UDP inherits, the encrypted connection teardown also allows for DCIDs to change during a connection. While we
+has direct benefits in mitigating common strategies for firewall could not observe this behavior in the used implementation,
+censoring mechanisms. The Great Firewall of China (GFWC) our stateful tracking approach needs to be re-evaluated for
+for example uses, besides other techniques, TCP reset attacks implementations supporting this feature. If implementations
+to terminate existing TCP connections. The advantage of are not able to use changing connection IDs, this would
+terminating connections after a short while over blocking immediately expose stateless reset packets because they use
+connections in advance is that the communication can be a random value as a “fake” DCID. Besides the stateless reset
+analyzed to gain more insight over the communicating hosts. oracle, the security considerations in the QUIC specification [6]
+TCP reset attacks work by forging TCP packets with a RST flag mention other possible attack vectors. According to the number
+set. If the forger is able to set all values of the RST packet to of DoS vulnerabilities mentioned in the specification that could
+a convincing value, an endpoint will terminate the connection be possible for QUIC, DoS capabilities in general should be
+because they think the packet came from its peer [18].             analyzed in future research.
+   In theory, there is an equivalent reset attack described in the
+QUIC specification called “stateless reset oracle”. However,                              VII. C ONCLUSION
+the feasibility of this attack depends on the attacker being          The QUIC protocol inherits many long-needed updates to
+able to generate a 16-byte stateless reset token only known to the way transport protocols are designed today with a strong
+the endpoints of a connection. These tokens are unique to a requirement for security and privacy while reducing latency
+connection ID, they should be infeasible to guess and they are issues. However, this paper shows that encrypting the stream
+issued via encrypted frames in the handshake or during the abstraction of a connection, also limits the capabilities of
+ongoing communication [6].                                         firewalls to track connection states, introducing new challenges
+
+
+
+                                                                       6
+for network operators and firewall developers. On the other                               [8] M. Bishop, “ Hypertext Transfer Protocol Version 3 (HTTP/3) draft-
+hand, the same components limiting these capabilities inherit                                 ietf-quic-http-29,” June 2020, visited 2020-12-13. [Online]. Available:
+                                                                                              https://tools.ietf.org/html/draft-ietf-quic-http-29
+desirable censorship resistance. Our work provides insight into                           [9] Y. Cui, T. Li, C. Liu, X. Wang, and M. Kühlewind, “Innovating Transport
+the limited capabilities within the QUIC protocol design that                                 with QUIC: Design Approaches and Research Challenges,” IEEE Internet
+can be utilized to achieve a stateful firewall design in presence                             Computing, 2017.
+                                                                                         [10] W. Goralski, The Illustrated Network - How TCP/IP Works in a Modern
+of QUIC traffic. The resistance against reset attacks in contrast                             Network, 2009.
+to the more difficult state tracking in QUIC shows that the                              [11] S. Kumar, J. Turner, and J. Williams, “Advanced algorithms for fast and
+capabilities of firewalls are always a two-sided coin. Achieving                              scalable deep packet inspection,” pp. 81–92, 2006.
+                                                                                         [12] L. Decker, “QUIC & The Dead: Which of the Most Common IDS/IPS
+more privacy might also impact the possibilities of “good”                                    Tools Can Best Identify QUIC Traffic,” 2020, visited 2021-02-08.
+firewalls to keep networks safe.                                                              [Online]. Available: https://www.sans.org/reading-room/whitepapers/
+                                                                                              detection/quic-dead-common-ids-ips-tools-identify-quic-traffic-39590
+                               R EFERENCES                                               [13] E. Rescorla, “The Transport Layer Security (TLS) Protocol Version
+                                                                                              1.3,” August 2018, visited 2020-12-13. [Online]. Available: https:
+ [1] R. Fielding, J. Gettys, J. Mogul, H. Frystyk, L. Masinter, P. Leach, and                 //tools.ietf.org/html/rfc8446
+      T. Berners-Lee, “Hypertext Transfer Protocol – HTTP/1.1,” June 1999,               [14] Cloudflare, “Quiche GitHub,” visited 2020-12-13, commit
+      visited 2021-01-28. [Online]. Available: https://tools.ietf.org/html/rfc2616            26871b7c9ac10dd9f9e55bf216586935b9c39cf8. [Online]. Available:
+ [2] T. Berners-Lee, “Realising the Full Potential of the Web,” December                      https://github.com/cloudflare/quiche
+      1997, visited 2021-01-28. [Online]. Available: https://www.w3.org/1998/            [15] D. Stenberg and others, “Curl GitHub,” visited 2020-12-13, commit
+      02/Potential.html                                                                       b2bde86bbb18ba33c024837485335ede2a9b789a. [Online]. Available:
+ [3] E. Rescorla, “HTTP Over TLS,” May 2000, visited 2021-01-28. [Online].                    https://github.com/curl/curl
+      Available: https://tools.ietf.org/html/rfc2818                                     [16] Y. Gbur, “QUIC Testing Setup.” [Online]. Available: https://github.com/
+ [4] A. Langley, A. Riddoch, A. Wilk, A. Vicente, C. Krasic, D. Zhang,                        yurigbur/quic-firewall-paper/blob/main/QUIC%20Testing%20Setup.md
+      F. Yang, F. Kouranov, I. Swett, J. Iyengar, J. Bailey, J. Dorfman,                 [17] G. Halkes and J. Pouwelse, “Udp nat and firewall puncturing in the wild,”
+      J. Roskind, J. Kulik, P. Westin, R. Tenneti, R. Shade, R. Hamilton,                     in NETWORKING 2011. Springer Berlin Heidelberg, 2011.
+      V. Vasiliev, W.-T. Chang, and Z. Shi, “The QUIC Transport Protocol:                [18] N. Weaver, R. Sommer, and V. Paxson, “Detecting forged TCP Reset
+      Design and Internet-Scale Deployment,” Proceedings of the Conference                    Packets.” NDSS, September 2009.
+      of the ACM Special Interest Group on Data Communication, SIGCOMM                   [19] O. Nalawade, A. Dhanwani, and T. Prabhu, “Comparison of Present-
+     ’17, 2017.                                                                               day Transport Layer network Protocols and Google’s QUIC,” 2018
+ [5] R. Lychev, S. Jero, A. Boldyreva, and C. Nita-Rotaru, “How Secure and                    International Conference on Smart City and Emerging Technology
+      Quick is QUIC? Provable Security and Performance Analyses,” 2015                        (ICSCET), 2018.
+      IEEE Symposium on Security and Privacy, 2015.                                      [20] T. Jager, J. Schwenk, and J. Somorovsky, “On the Security of TLS 1.3 and
+ [6] J. Iyengar and M. Thomson, “QUIC: A UDP-Based Multiplexed                                QUIC Against Weaknesses in PKCS#1 v1.5 Encryption,” Proceedings of
+      and Secure Transport draft-ietf-quic-transport-29,” June 2020,                          the 22nd ACM SIGSAC Conference on Computer and Communications
+      visited 2020-12-13. [Online]. Available: https://tools.ietf.org/html/                   Security, 2015.
+      draft-ietf-quic-transport-29
+ [7] M. Thomson and S. Turner, “Using TLS to Secure QUIC draft-
+      ietf-quic-tls-29,” June 2020, visited 2020-12-13. [Online]. Available:
+      https://tools.ietf.org/html/draft-ietf-quic-tls-29
+
+
+
+
+                                                                                     7
+

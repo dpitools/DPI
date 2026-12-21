@@ -1,0 +1,7 @@
+{
+  "BaseURL": "http://127.0.0.1:41005",
+  "DataDirectory": "/home/xxx/Desktop/antidpi/testdata/e2e-1797114718617",
+  "ExitCode": 0,
+  "Signal": null,
+  "Scope": "Dedicated loopback test services; no VPN lifecycle operations"
+}

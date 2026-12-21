@@ -1,0 +1,52 @@
+# Build outputs
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Test & runtime data
+data/
+data-linux/
+testdata/runtime/
+testdata/browser-runtime/
+testdata/e2e*/
+testdata/browser-artifacts/
+testdata/captures/
+
+# Go build cache (THE BIG ONES!)
+.cache/
+.gocache-debug/
+.gomodcache-debug/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.next/
+frontend/.nuxt/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+*.pcap
+*.pcapng
+
+# Local config
+*.local.json
+configs/method01.local.json
+
+# Temporary files
+tmp/
+temp/
+*.tmp

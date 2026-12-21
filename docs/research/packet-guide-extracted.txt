@@ -1,0 +1,1019 @@
+DEEP-DIVE TECHNICAL GUIDE / 2026 EDITION
+
+
+
+Packet Injection
+and DPI State
+Desynchronization
+How extra packets are created, how inspectors interpret them, why endpoint
+systems may reject them, and how to evaluate the mechanisms in a controlled
+lab.
+
+
+
+
+             CLIENT                                         DPI / INSPECTOR                                             SERVER
+     Creates genuine connection                          Observes packets and tracks                           Receives and processes traffic
+                                                                    state
+
+
+
+
+                                   Injected decoy: DPI accepts it; endpoint must reject or ignore it
+
+                           The challenge is to create different interpretations without damaging the real connection.
+
+
+
+
+ SCOPE                                          FOCUS                                             IMPORTANT
+
+
+ Extra packet insertion and                     Zapret2's `fake`, `syndata`,                      No universal success percentage
+ TCP-state manipulation. SNI decoys,            `rst`/`rstack`, `synack`, plus                    exists. Published numbers are tied
+ payload fragmentation, and                     research-described insertion                      to a specific censor, time, network
+ ordinary TCP splitting are excluded            strategies.                                       path, and test design.
+ from the main ranking.
+
+
+
+
+Prepared from the supplied research, the official Zapret2 manual, IETF RFCs, and published censorship-measurement research.
+Sources checked 28 November 2026.
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                    Technical learning guide
+
+
+
+
+ Executive summary
+ The central trick is not simply to send a fake packet. It is to create a difference between the state or data
+ remembered by an inspector and the state or data accepted by the real destination. A fake packet that both
+ systems reject is useless; a fake packet accepted by both can corrupt the real connection.
+
+
+   The two conditions for a useful insertion packet
+   1. Inspector side: the DPI must accept or act on the inserted packet.
+   2. Endpoint side: the real endpoint must reject, ignore, or never receive it.
+
+   If either condition is missing, the technique fails or damages the connection.
+
+
+
+ What this guide concludes
+   • Zapret2's fake function is the clearest direct extra-packet injection primitive: it sends a separate fake packet
+     or group while allowing the original packet to continue.
+   • syndata is related but different: it adds a payload to the SYN and sends the modified SYN instead of the
+     original. It is an early-handshake data technique, not a separate extra packet alongside an unchanged SYN.
+   • rst and rstack inject empty TCP control packets. They try to disturb the inspector's connection state but are
+     fragile when endpoints and inspectors validate resets correctly.
+   • synack injects a SYN-ACK before the real SYN to confuse connection direction. Zapret2 warns that it breaks
+     ordinary NAT use.
+   • Academic work shows that more sophisticated, path-specific combinations of TCP-state insertion could work
+     well against one historical censor. The reported percentages cannot be transferred to another ISP or to
+     today's DPI deployments.
+
+ Contents
+ 1. What packet injection means - Basic terms, TCP state, and the Zapret2 processing pipeline
+ 2. Direct fake-packet injection - The fake function, payload types, endpoint rejection, and failure modes
+ 3. SYN-data - Early-handshake payloads and TCP Fast Open
+ 4. Fake UDP - Why UDP is different and why stateless DPI is a problem
+ 5. RST and RSTACK - Connection-state teardown and modern reset validation
+ 6. SYN-ACK / TCB turnaround - Handshake-role confusion and the NAT limitation
+ 7. Research insertion strategies - TCB creation, teardown, in-order insertion, MD5, and measured
+ outcomes
+ 8. How DPI defends - State tracking, validation, re-synchronization, and middleboxes
+ 9. How to evaluate safely - Lab topology, packet captures, Zapret2 interface, and measurements
+ 10. Practical conclusions and sources - What to test first, glossary, and references
+
+
+
+
+Educational research | Controlled and authorized testing only                                                           2
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                                  Technical learning guide
+
+
+
+
+ 1. What packet injection means
+ A packet is one small unit of network traffic. A TCP connection is not one packet: it is a conversation made
+ from many packets. The operating system keeps a record of that conversation. That record is called a TCP
+ control block, or TCB. It remembers who is talking, which direction data is flowing, which byte number should
+ arrive next, and what has already been acknowledged.
+
+ A DPI may keep its own shadow copy of that connection state. If the DPI and the real endpoint disagree about
+ the state, they can interpret later traffic differently. That disagreement is called desynchronization.
+
+
+
+
+                  CLIENT                                           DPI / INSPECTOR                                              SERVER
+         Creates genuine connection                             Observes packets and tracks                           Receives and processes traffic
+                                                                           state
+
+
+
+
+                                          Injected decoy: DPI accepts it; endpoint must reject or ignore it
+
+                                  The challenge is to create different interpretations without damaging the real connection.
+
+
+
+ The four numbers and fields that matter most
+   Term                     Simple meaning                                                   Why it matters
+
+   5-tuple                  Source IP, destination IP, source port, destination              Identifies the flow the inspector is tracking.
+                            port, and protocol.
+
+   SEQ                      The byte position of data in the TCP stream.                     A receiver can reject data that is outside its
+                                                                                             expected window.
+
+   ACK                      The next byte the sender expects to receive from the             Can reveal whether a packet fits the live
+                            other side.                                                      conversation.
+
+   Window                   The range of sequence numbers the receiver is                    A packet may be outside the receiver's acceptable
+                            currently willing to accept.                                     range.
+
+   TCB                      The operating system's connection-state record.                  The inspector may maintain its own, separate copy.
+
+   TTL / Hop Limit          A counter reduced by routers as a packet travels.                A packet can expire before reaching the destination.
+
+
+
+ How Zapret2 fits into the path
+             Kernel hook                        nfqws2 / winws2                         Lua strategy                      Network interface
+         Intercept selected traffic           Parse IP, TCP/UDP, payload           Choose fake / pass / modify /          Transmit selected packets
+                                                                                              drop
+
+
+
+
+                              Reply-path interception may be needed for strategies that learn connection state or hop count.
+
+
+
+ The official manual describes `nfqws2` as the packet-interception and parsing engine (`winws2` on Windows;
+ `dvtws2` on BSD). It parses traffic, tracks flows, then calls Lua strategies that can send an extra packet or
+ pass, modify, or drop the original. Those are different actions: injection adds a packet; modification changes
+ one already in the flow; replacement drops one and sends another. [1]
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                                          3
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                     Technical learning guide
+
+
+
+
+ 2. Direct fake-packet injection
+ Zapret2 calls its main direct fake-packet primitive `fake`. The manual defines fakes as individual packets
+ containing false information that the DPI should accept but the server should not. A direct fake is a separate
+ packet, or sometimes a group of packets. The original packet is not blocked by this function; it continues on
+ its normal path. [1]
+
+
+
+
+     Time order (conceptual)
+
+                                                                                            Failure condition
+       1      Genuine flow starts
+
+                                                                                If the endpoint accepts the fake payload, it may
+       2      Extra fake packet is injected                                   corrupt the stream, execute an unintended request,
+                                                                                             or reset the connection.
+       3      DPI examines the fake packet
+
+
+       4      Server rejects / ignores it
+
+
+       5      Genuine packet is processed
+
+
+
+
+ A simple story
+ Imagine a receptionist who reads every envelope before it reaches a company. A sender slips in an extra
+ envelope containing a decoy message. The receptionist reads it and updates their notes. The actual recipient
+ rejects the decoy envelope because it is invalid, then processes the genuine one. The trick only works if the
+ receptionist and recipient have different acceptance rules.
+
+ How the technique is assembled - conceptually
+   • Choose the protocol being imitated. The fake payload must resemble something the inspector knows how to
+     parse, such as an HTTP request or a UDP protocol opening message.
+   • Place it in the same flow context. It must be associated with the connection or tuple that the DPI is
+     inspecting. A fake unrelated packet may simply be ignored.
+   • Create an endpoint/inspector difference. The fake must fail to reach the application or be rejected by the
+     endpoint, while remaining visible and meaningful to the DPI. Zapret2 calls the header-level tools for this
+     fooling.
+   • Keep the genuine traffic intact. The actual application payload still needs to reach the destination in the right
+     order and with valid connection state.
+   • Check both views. A packet capture near the sender shows what was transmitted; a capture near the
+     receiver shows what actually arrived. Server application logs show what was consumed.
+
+ Direct fake versus hidden fake
+   Kind                  What it means                                         Example / consequence
+
+   Direct fake           A separate packet or group of packets is injected.    Zapret2 `fake` sends an extra packet while the original
+                                                                               packet continues.
+
+   Hidden fake           False bytes are embedded in a modified original       Usually depends on other packet-layout techniques;
+                         packet or a group of packets.                         outside the strict direct-injection scope of this guide.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                             4
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                  Technical learning guide
+
+
+
+
+ 2A. What can the fake packet imitate?
+ The packet-injection engine and the fake payload are separate ideas. The engine sends an extra packet; the
+ payload is the protocol-shaped data inside it. Zapret2's manual describes `fake` as accepting a binary blob
+ and sending a separate fake packet or group. It can be used with different protocol payloads when the
+ payload detector and strategy support them. [1]
+
+   Fake payload              What the DPI may think it is seeing             What the real application might do if it accepts it
+
+   HTTP request              A web request with a method, path, and          Could parse it as a genuine request; it might trigger an
+                             headers.                                        unintended fetch or modify server state depending on
+                                                                             the request.
+
+   QUIC Initial              The beginning of a QUIC connection.             A real QUIC endpoint may reject a malformed or
+                                                                             cryptographically invalid Initial; a valid one may
+                                                                             advance connection state.
+
+   WireGuard initiation      The start of a WireGuard handshake.             A peer may ignore an invalid handshake message, or
+                                                                             treat a valid one as an actual initiation.
+
+   STUN message              A NAT-discovery or connectivity-check           A STUN implementation may ignore malformed
+                             message.                                        messages or respond to valid ones.
+
+   DHT message               A peer-to-peer dictionary/bencode message.      A DHT implementation may reject invalid encoding or
+                                                                             process valid messages.
+
+   Unknown UDP blob          Some recognizable or generic UDP payload.       There may be no application parser that accepts it;
+                                                                             outcome depends on the protocol and socket.
+
+
+
+ Why the fake has to match the protocol
+ A DPI does not automatically understand arbitrary bytes. If you send random data, a protocol-aware DPI may
+ label it 'unknown' and continue. A fake designed to look like a known protocol is intended to trigger the same
+ parser or classifier that would inspect genuine traffic. This does not guarantee that it will work: modern
+ inspectors can validate more than the first few bytes, track state, and compare later packets with the
+ handshake.
+
+ The payload should be thought of as a decoy identity card, not as encryption. It does not hide the real data by
+ itself. It only tries to influence what a particular middlebox believes about the flow. Geneva describes packet
+ manipulation as a combination of packet injection, modification, duplication, and dropping, and emphasizes
+ that results are dependent on the censor being tested. [6]
+
+
+   The critical fooling requirement
+   The fake must be meaningful to the DPI but rejected or ignored by the endpoint. If both reject it, nothing changes; if
+   both accept it, the real connection may be corrupted. Zapret2 therefore distinguishes direct fakes from hidden fakes
+   and requires packet-header differences to keep false bytes away from the application. [1]
+
+ SNI note: TLS ClientHello/SNI decoys are deliberately excluded from this guide, as requested.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                           5
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                              Technical learning guide
+
+
+
+
+ 3. SYN-data injection
+ Zapret2's `syndata` function adds a payload to a TCP SYN packet and sends that modified packet instead of
+ the original. It is a phase-zero / connection-establishment technique. The payload must fit inside a single
+ packet; this function does not split it into multiple packets. It applies to SYN retransmissions and stops once a
+ non-SYN packet passes. [1]
+
+    Normal TCP handshake
+
+                Client                                                                                                         Server
+                                                                             SYN
+
+
+
+                                                                         SYN + ACK
+
+
+
+                                                                             ACK
+
+    TCB turnaround idea
+                                                 Injected SYN + ACK appears before the real SYN
+
+
+
+                                      A DPI may record the wrong connection direction if it trusts this unexpected order.
+
+
+
+ In plain language
+ A normal SYN says: 'I want to start a connection.' SYN-data says: 'I want to start a connection, and I am
+ attaching a little data to the opening message.' A DPI may inspect the attached bytes before the ordinary
+ handshake finishes.
+
+ Why does the server sometimes ignore it?
+ TCP has historically allowed data to be carried in a SYN, but ordinary TCP semantics do not allow the receiving
+ application to consume that data before the three-way handshake finishes. TCP Fast Open (TFO) changes this
+ behavior: it permits application data in SYN/SYN-ACK during the handshake when the service has explicitly
+ enabled TFO and the cookie requirements are satisfied. The IETF describes TFO as an experimental TCP
+ mechanism and notes its replay and compatibility considerations. [3]
+
+   Situation                              What can happen
+
+   Ordinary TCP; TFO not enabled          The data is not delivered to the application as early data. Implementations and network
+                                          devices may differ in how they handle the payload; Zapret2's manual says major OSes
+                                          generally ignore SYN data when TFO is not involved.
+
+   TFO enabled and valid cookie           The server can accept the data during the handshake and deliver it to the application. That
+                                          may make a fake payload dangerous rather than harmless.
+
+   Middlebox dislikes                     It may drop the SYN or options, causing delays or a failed handshake.
+   payload-bearing SYN
+
+
+ Why it is not the same as `fake`
+ `fake` creates a separate extra packet and leaves the original packet in place. `syndata` changes the SYN
+ itself by attaching data, then replaces the original SYN with that modified SYN. So it is best described as
+ early-handshake payload insertion, not ordinary additional-packet injection.
+
+ Poor fit: avoid assuming this is harmless where TCP Fast Open may deliver SYN data to the application, where the path filters
+ unusual SYNs, where the payload will not fit in one packet, or where the service's SYN behavior is unknown. It is not a general
+ answer to IP-address blocking.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                                     6
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                             Technical learning guide
+
+
+
+
+ 4. Fake UDP injection
+ UDP is simpler than TCP. It does not have TCP's ordered byte stream, sequence numbers, acknowledgements,
+ or three-way connection handshake. An application receives datagrams, and the application protocol decides
+ whether each datagram is meaningful.
+
+ This changes the fake-packet problem. With TCP, an inserted segment can be made unacceptable by placing
+ its sequence position outside the receiver's valid state. UDP has no equivalent sequence window. If a fake
+ datagram reaches the application socket and looks valid, the application may process it.
+
+
+
+
+                  CLIENT                                        DPI / INSPECTOR                                            SERVER
+       Creates genuine connection                           Observes packets and tracks                           Receives and processes traffic
+                                                                       state
+
+
+
+
+                                      Injected decoy: DPI accepts it; endpoint must reject or ignore it
+
+                              The challenge is to create different interpretations without damaging the real connection.
+
+
+
+ What UDP fakes are useful for
+ The Zapret2 manual says UDP offers far fewer manipulation options than TCP. It states that fakes can help
+ against stateful DPI but do not help against stateless DPI. It also lists payload distortion as another option,
+ with the warning that many applications discard corrupted datagrams. [1]
+
+   Inspector type              What it remembers                                           Possible outcome
+
+   Stateful DPI                Tracks a UDP flow over time and may classify it             A fake opening datagram can potentially influence
+                               based on an earlier datagram.                               its flow classification if the fake is accepted by its
+                                                                                           parser.
+
+   Stateless DPI               Inspects each datagram independently, with little           An earlier fake does not necessarily change how it
+                               or no flow history.                                         classifies the real datagram.
+
+
+ Why UDP fakes are less general-purpose
+   • No TCP sequence number exists to make a datagram 'old' or 'out of window'.
+   • A valid fake handshake can be processed as a real message by the endpoint.
+   • A malformed datagram may be rejected by both the DPI and application, resulting in no useful difference.
+   • Protocol-specific fields, authentication, transaction IDs, and cryptographic checks can prevent a fake from
+     looking valid.
+   • NAT and middleboxes may rewrite ports, drop unfamiliar datagrams, or treat fragments and padding
+     differently.
+
+   Practical interpretation
+   Treat UDP fake injection as protocol-specific research, not as a universal technique. First identify the exact UDP
+   protocol and learn how its real endpoint handles duplicate, malformed, or unauthenticated datagrams.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                                       7
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                   Technical learning guide
+
+
+
+
+ 5. RST and RSTACK injection
+ A TCP RST is a reset control packet. It means the sender is aborting the connection. Zapret2's `rst` function
+ sends an empty TCP packet with the RST flag. With the `rstack` argument, it sends RST+ACK instead. The
+ function sends this extra packet without blocking the original packet. [1]
+
+ Why an inspector might be fooled
+ A DPI that accepts the injected reset may close or alter its shadow connection record. The real endpoints
+ might continue the connection if their TCP stacks reject the reset. The purpose is not to send real application
+ content; it is to influence the inspector's connection-state machine.
+
+   Variant              What is in the packet                   Plain-language meaning
+
+   RST                  RST flag set                            'Stop this TCP connection.'
+
+   RSTACK               RST and ACK flags set                   'Stop this connection, and this packet also acknowledges sequence
+                                                                state.'
+
+
+ Why this is fragile
+ The receiving endpoint must validate a reset before acting on it. RFC 9293 says reset segments are validated
+ using the sequence field; a reset is valid when its sequence number is in the receive window. RFC 5961
+ describes a stricter challenge-ACK mitigation for in-window but non-exact reset sequence numbers. A modern
+ endpoint can therefore reject a forged reset rather than tear down a real connection. [2][4]
+
+ There is also a practical danger: if the real server or client accepts the injected RST, the actual connection
+ ends. If a middlebox drops the RST before it reaches the DPI, the DPI state does not change. If the DPI
+ validates the reset as carefully as the endpoint, it may ignore it too.
+
+
+   What the 2017 measurement found
+   In one historical Great Firewall experiment, simple TCB teardown using RST had about 73% success, but around 24%
+   of trials triggered the censor's reset response. These were not universal results and the paper later developed more
+   careful combined strategies. See Section 7.
+
+
+
+ How to think about RST injection
+ It is a state-manipulation signal, not a way to carry a fake website request. The question is: 'Will the DPI
+ accept this control packet and change its record, while the endpoints keep their connection alive?' That
+ depends on exact connection state and on how strictly each device validates the reset.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                          8
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                              Technical learning guide
+
+
+
+
+ 6. SYN-ACK injection and TCB turnaround
+ Zapret2's `synack` function sends a SYN+ACK packet before the real SYN. The official manual calls this TCB
+ turnaround: it is intended to confuse the DPI about the TCP connection direction. The manual also warns that
+ it breaks use through NAT; ordinary usage through NAT is impossible. Transit use requires a particular
+ nftables / POSTNAT setup. [1]
+
+    Normal TCP handshake
+
+                Client                                                                                                         Server
+                                                                             SYN
+
+
+
+                                                                         SYN + ACK
+
+
+
+                                                                             ACK
+
+    TCB turnaround idea
+                                                 Injected SYN + ACK appears before the real SYN
+
+
+
+                                      A DPI may record the wrong connection direction if it trusts this unexpected order.
+
+
+
+ The simple analogy
+ Imagine a conversation in which one person always starts by saying 'hello'. An observer assumes the first
+ person who sends a reply must be the one being called. TCB turnaround sends a reply-looking message first,
+ hoping the observer records the roles incorrectly. When the real opening message arrives, the observer may
+ try to fit it into the wrong state.
+
+ What has to be true for it to work
+   • The DPI must create or update its flow state from the injected SYN+ACK before seeing the real SYN.
+   • The later legitimate handshake must not immediately repair the DPI's mistaken state.
+   • The inserted packet must not cause a real endpoint or NAT device to break the handshake.
+   • The network path and packet interception point must support the required source/destination addressing and
+     reply visibility.
+
+ Why it often fails
+ A modern DPI can track both directions and recognize unexpected SYN/SYN-ACK sequences. It may enter a
+ resynchronization state and learn the real connection state from subsequent packets. NAT is a significant
+ barrier because address/port translation changes what the injected packet must look like. Zapret2's own
+ manual explicitly warns about the NAT limitation. [1]
+
+
+   Don't confuse this with `synack_split`
+   `synack_split` is a different, server-side TCP split-handshake technique. It replaces the server's outgoing SYN-ACK
+   with a different handshake sequence. It is not simply a client sending an extra packet before its SYN. It is included
+   here only as a neighboring research technique, not in the direct-injection ranking. [1]
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                                     9
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                   Technical learning guide
+
+
+
+
+ 7. Research insertion strategies
+ The earlier list focused on Zapret2's named packet functions. Academic research documents a wider family of
+ insertion packets: crafted packets accepted by a censor's shadow TCP state but ignored by the real server, or
+ packets that cause the censor and server to update their TCP state differently. The 2017 paper Your State is
+ Not Mine examined this problem across multiple vantage points and ISPs. [5]
+
+ The paper divides the problem into three broad ideas
+   Family                         Simple explanation                                              Representative insertion
+
+   TCB creation                   Make the DPI think a connection already exists, but with        An early fake SYN.
+                                  different state from the real endpoint.
+
+   Data-buffer / receive-state    Make the DPI record bytes or byte positions that the endpoint   An in-order data insertion packet
+   manipulation                   does not accept.                                                that is ignored by the server.
+
+   TCB teardown                   Make the DPI believe the connection has ended while the         A fake RST or RST+ACK.
+                                  actual endpoint connection remains alive.
+
+
+ The study's test conditions
+ The authors used 11 vantage points in nine Chinese cities and three ISPs. They tested 77 websites, repeated
+ tests 50 times for each client/server pair, and measured outcomes in April and May 2017. The study's target
+ was a particular Great Firewall behavior involving TCP connection resets after sensitive HTTP content. This
+ matters: it was not a general test of every modern DPI, VPN protocol, or ISP. [5]
+
+
+   What success meant in that paper
+   A trial counted as a success when the researchers received the expected HTTP response and did not receive a reset
+   from the GFW. 'Failure 1' meant no HTTP response and no GFW reset; 'Failure 2' meant the GFW sent a reset. These
+   categories are specific to the paper's experiment. [5]
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                         10
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                        Technical learning guide
+
+
+
+
+ 7A. TCB creation with a fake SYN
+ The original idea was: if the censor creates its shadow TCP connection when it sees a SYN, send a first SYN
+ that causes the censor to remember a false starting sequence. Then the real handshake arrives and may look
+ unexpected to the censor. The server should not accept the false SYN as the real connection. [5]
+
+ Why the old idea stopped being dependable
+ The research found that the Great Firewall's behavior had evolved. It could also create state from SYN-ACK
+ packets and could re-synchronize when it saw unusual handshake sequences. The old assumption - 'the
+ censor only trusts the first SYN' - was no longer consistently true. In the paper's 2017 test, simple TCB
+ creation with SYN had only 6.9% success with TTL-based insertion and 6.2% with bad-checksum insertion,
+ with close to 89% Failure 2. [5]
+
+
+   Lesson
+   A technique can work against one version of a DPI and fail after the DPI adds state validation or a resynchronization
+   path. The name of the method does not tell you whether the target still has the weakness.
+
+
+
+
+ 7B. TCB teardown with RST / RSTACK
+ Here the goal is to make the DPI discard its stored connection state. The injected reset is accepted by the DPI
+ but is not supposed to terminate the real server connection. This is related to Zapret2's `rst` / `rstack` packet
+ function, but the research strategy includes the state assumptions and packet construction needed for a
+ particular censor. [1][5]
+
+ In the first set of 2017 tests, the simpler RST and RST+ACK teardown variants each reached about 73%
+ success, but about 24% of tests received resets from the censor. More careful composite strategies improved
+ those results later in the paper. [5]
+
+
+ 7C. In-order data insertion / receive-buffer
+ prefill
+ This is not ordinary fragmentation. The idea is to insert a data-bearing TCP packet that the censor accepts
+ into its receive buffer, while the true server rejects or never receives that packet. The DPI's stream position
+ can then differ from the server's stream position. A later genuine packet may be interpreted at a different
+ byte offset by the two systems. [5]
+
+ Think of two librarians keeping page numbers for the same book. One librarian is tricked into writing down a
+ page that the other librarian never receives. Every following page can then be filed under a different position.
+ The trick depends on the DPI and server having different packet-acceptance rules.
+
+ The initial 2017 measurements reported 90.6% success for one in-order-data insertion variant using TTL,
+ 83.1% using a bad ACK number, and 87.2% using a bad checksum. These are not percentages for Zapret2's
+ generic `fake` function; they are results from this specific research experiment. [5]
+
+
+
+
+Educational research | Controlled and authorized testing only                                                              11
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                    Technical learning guide
+
+
+
+
+ 7D. Insertion modifiers: TTL, checksum,
+ ACK, timestamp, and MD5
+ These are not separate injection engines. They are ways of making an injected packet acceptable to one
+ observer but unacceptable to another.
+
+   Modifier                   What it means                                           Main limitation
+
+   TTL-limited packet         The injected packet is allowed to travel only part of   The inspector must be before the point where
+                              the route.                                              the packet expires. Route changes and
+                                                                                      asymmetric paths make the estimate unstable.
+
+   Bad checksum               The endpoint's network stack should discard the         A router, firewall, or other middlebox can discard
+                              packet as corrupted.                                    it before it reaches the DPI. Some
+                                                                                      offload/capture setups also make checksum
+                                                                                      readings confusing.
+
+   Bad ACK / SEQ              The packet claims an acknowledgement or byte            Some servers and middleboxes accept more
+                              position that does not fit the endpoint's current TCP   than expected; a DPI may validate the same
+                              state.                                                  fields and reject it.
+
+   Old timestamp              TCP timestamp information is deliberately               Only relevant when timestamps are negotiated
+                              inconsistent with the endpoint's recent state.          and enforced; endpoint behavior differs.
+
+   Unsolicited TCP MD5        A packet carries a TCP MD5 Signature option without     The research tested specific Linux versions and
+   option                     the endpoint having negotiated that authentication.     middleboxes; older kernels or custom
+                                                                                      configurations can behave differently.
+
+
+ The MD5 finding is especially interesting, but easy to overstate
+ The 2017 paper found that, in its tested environment, packets with an unsolicited TCP MD5 option were
+ ignored by the tested server but processed by the GFW. The authors also reported that the middleboxes they
+ encountered did not drop those packets. However, they noted exceptions with older Linux versions and
+ configuration differences. This is a historical, environment-specific observation, not proof that every server
+ today rejects the option. [5]
+
+ Zapret2's current manual documents a `tcp_md5` fooling field, alongside TCP sequence offset, ACK offset,
+ timestamp offset, TCP flag changes, and other header-level changes. The manual is explicit that these are
+ modifications applied by the packet-processing library; they do not by themselves guarantee that the
+ intended remote host will reject a packet. [1]
+
+
+ 7E. Composite strategies and reported
+ success
+   Strategy in 2017 paper                                          Inside China average success       Outside China average
+                                                                                                      success
+
+   Improved TCB teardown                                           95.8%                              89.8%
+
+   Improved in-order data overlapping                              94.5%                              92.7%
+
+   TCB creation + resync/desync                                    95.6%                              84.6%
+
+   TCB teardown + TCB reversal                                     96.2%                              89.5%
+
+   INTANG adaptive strategy selection                              98.3%                              Not reported in that row
+
+ INTANG's 98.3% was not one packet trick. It was a measurement-driven system that selected a strategy
+ based on prior results for each server IP and path. The study targeted HTTP keyword censorship by the 2017
+ Great Firewall; its results depended on path and server, and some strategies failed when TTL estimates were
+ inaccurate or middleboxes accepted supposedly invalid packets. Treat these as historical experimental
+ outcomes, not a prediction for a 2026 ISP. [5]
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                           12
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                     Technical learning guide
+
+
+
+
+ 8. How a modern DPI can defend
+ The defender's goal is to make its interpretation match the real endpoint's interpretation. The simplest way is
+ not to believe every packet that appears on the wire. It is to track the connection and validate packets before
+ using their payload to make a classification decision.
+
+   Defense                            Plain-language description                                  Which injection it weakens
+
+   Full bidirectional state           Watch the handshake and both traffic directions;            Fake data, SYN-data, RST, SYN-ACK
+   tracking                           maintain expected sequence and acknowledgement              role confusion.
+                                      state.
+
+   Endpoint-equivalent TCP            Check sequence windows, reset acceptance, flags,            Bad SEQ/ACK, RST/RSTACK, bad
+   validation                         checksums, and negotiated options before parsing            checksum, option-based insertion.
+                                      payload.
+
+   Resynchronization logic            When unexpected SYN/SYN-ACK or packet order                 TCB creation and TCB turnaround.
+                                      appears, rebuild the flow state from later valid traffic.
+
+   Protocol-aware validation          Parse the complete protocol message and validate            Fake HTTP, QUIC, WireGuard, STUN,
+                                      required fields, lengths, and cryptographic structure.      and other payload decoys.
+
+   Middlebox-aware                    Account for NAT, firewalls, offload, route asymmetry,       TTL, checksum, option, and
+   normalization                      and packet rewriting.                                       address-dependent insertion.
+
+   Conservative ambiguity             When packet streams are ambiguous, block or avoid           Most injection methods that rely on
+   handling                           making a permissive classification based on a single        parser differences.
+                                      packet.
+
+
+ Why DPI is not automatically perfect
+ A DPI is often a high-speed network appliance. It may see a mirrored copy of traffic rather than sit directly in
+ the forwarding path. It may have limited CPU or memory, observe only one direction, or use simplified
+ protocol parsers to keep up with network throughput. The 2017 research describes a censor maintaining a
+ 'shadow' connection state and shows that this model can diverge from endpoints. The IRTF's RFC 9505
+ surveys RST injection and other censorship mechanisms, explaining why forged packets and state tracking
+ are important to network interference. [5][6]
+
+ But modern DPI can also improve
+ A 2023 study of the Great Firewall found it had evolved to detect some fully encrypted traffic using
+ traffic-level heuristics, and examined how it reassembles TCP flows and tracks direction. The study is a
+ reminder that the censor can change its parser and flow model over time. A strategy that exploited an old
+ state machine can stop working when the inspector adds re-synchronization or better protocol recognition. [7]
+
+
+   The arms race
+   An evasion method exploits a difference in implementation. A defender can close that difference by validating more
+   carefully, tracking more state, or normalizing packets to match endpoint behavior. An attacker can then search for a
+   different inconsistency. There is no permanent winner.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                           13
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                                 Technical learning guide
+
+
+
+
+ 9. How to evaluate the methods safely
+ A success percentage is meaningful only when you define the network, endpoint, protocol, and success
+ condition. The best way to understand a packet-injection method is to observe what is sent, what crosses the
+ middlebox, and what the real application receives.
+
+
+
+            TEST CLIENT                                              TEST DPI                                              TEST SERVER
+          Capture A: outbound                                    Controlled middlebox                                      Capture B + app log
+
+
+
+
+                                Use owned endpoints; capture both sides; compare packet traces and application outcomes.
+
+
+
+
+ Recommended controlled-lab procedure
+   • Build three roles: a test client, a controlled inspection point (your own DPI emulator or test appliance), and a
+     test server that you own. Keep the path and route stable.
+   • Capture both sides: capture at the client-facing and server-facing interfaces. Also collect the receiving
+     server's application logs. A single capture cannot prove what the server actually accepted.
+   • Run a baseline first: confirm the application works without any injection. Save the packet captures and timing
+     information.
+   • Test one method at a time: direct fake, then SYN-data, then UDP fake, then reset or handshake-state tests.
+     Do not combine methods until you understand each one's independent effect.
+   • Repeat enough trials: run multiple attempts across cold and reused connections, different MTUs, IPv4/IPv6
+     where relevant, and more than one endpoint operating system.
+   • Classify the result: success means the real application completed correctly while the inspector's test rule did
+     not trigger. Record false positives, resets, timeouts, retransmissions, and throughput changes.
+   • Change one variable at a time: otherwise you will not know whether a result came from the fake payload,
+     packet header, route, NAT, or timing.
+
+ A measurement sheet
+   Metric                               What to record
+
+   Application success                  Did the real client complete the request and receive correct data?
+
+   Inspector result                     Did the test DPI classify or block the flow? Which packet caused it?
+
+   Endpoint side effects                Did the server receive the fake? Did the application process it? Did the connection reset?
+
+   Transport health                     Retransmissions, duplicate ACKs, RSTs, handshake time, timeouts.
+
+   Path behavior                        NAT, CDN, MTU, asymmetric routing, packet drops, IPv4/IPv6 differences.
+
+   Reproducibility                      Number of trials, date/time, route, endpoint OS/kernel, DPI build/configuration.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                                       14
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                 Technical learning guide
+
+
+
+
+ 9A. Where these methods live in Zapret2
+ The current Zapret2 manual describes a C packet engine plus Lua desynchronization functions. Lua calls are
+ made through `--lua-desync`. The general call format is a function name followed by named arguments
+ separated by colons. Binary payloads can be loaded through `--blob`. The order of repeated `--lua-desync`
+ instances matters. [1]
+
+ Relevant function names
+   Name                         What the manual says it does                                      Classification
+
+   `fake`                       Sends a separate fake packet or group; original packet is not     Direct extra-packet injection
+                                blocked by this function.
+
+   `syndata`                    Adds a payload to the SYN and sends the modified SYN instead of   Early-handshake payload
+                                the original.                                                     insertion / replacement
+
+   `rst`                        Sends an empty RST packet.                                        Direct extra control-packet
+                                                                                                  injection
+
+   `rst` with `rstack`          Sends RST+ACK instead of RST.                                     Direct extra control-packet
+                                                                                                  injection
+
+   `synack`                     Sends SYN+ACK before SYN to confuse connection direction.         Direct handshake-control
+                                                                                                  insertion
+
+   `synack_split`               For server use; replaces outgoing SYN+ACK with a                  Related server-side handshake
+                                split-handshake sequence.                                         transformation; not a simple
+                                                                                                  extra-packet function
+
+
+ Conceptual interface shape
+ The next block shows the documented calling pattern, not a ready-to-run bypass profile. The payload name,
+ protocol filter, fooling behavior, interface interception, and route must all be selected and validated for a
+ private test environment. A fake that reaches the application can damage the connection.
+
+    --blob=<blob-name>:@<payload-file>
+    --payload=<detected-protocol>
+    --lua-desync=fake:blob=<blob-name>:<fooling-options>
+
+    --lua-desync=syndata:blob=<blob-name>:<fooling-options>
+    --lua-desync=rst
+    --lua-desync=rst:rstack
+    --lua-desync=synack
+
+
+ The official manual's example demonstrates that a `fake` call can receive a named blob plus fooling
+ arguments, and that profile filters such as `--payload` apply to subsequent instances. The manual also
+ explains that `--dry-run` validates command-line options and file accessibility but does not initialize the Lua
+ engine, so it cannot detect Lua syntax errors. [1]
+
+ Automated testing
+ Zapret2 includes `blockcheck2`, described by its manual as an automated strategy-testing tool with modular
+ test suites. Use it only against endpoints and networks you own or are authorized to test. Preserve its logs
+ and compare its results with captures and server-side logs; do not assume that a reported candidate works
+ equally well for other hosts or routes. [1]
+
+
+   Important deployment boundary
+   The packet manipulator must be placed where it can observe and affect the relevant packets. A remote VPN server
+   on the far side of a censor cannot retroactively alter packets that already crossed the censor. The network location
+   of the injector is part of the method, not just an installation detail.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                       15
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                     Technical learning guide
+
+
+
+
+ 10. Practical conclusions
+ What I would study first
+   Priority      Technique                           Why it deserves attention                       Main weakness
+
+   1             Direct fake packet (`fake`)         Most flexible Zapret2 extra-packet primitive;   DPI may reject it too; endpoint
+                                                     supports different protocol-shaped payloads.    may accept it; middleboxes may
+                                                                                                     drop it.
+
+   2             Research-style in-order data        A 2017 measurement study found strong           Not a universal Zapret2
+                 insertion                           results for this family against one specific    one-command mode; endpoint and
+                                                     stateful censor.                                path semantics matter.
+
+   3             TCB teardown with                   Tests a meaningful weakness in an               Modern reset validation; can tear
+                 RST/RSTACK                          inspector's shadow connection state.            down the real connection.
+
+   4             SYN-data (`syndata`)                Acts early, before normal application data      TFO and middlebox compatibility
+                                                     exchange.                                       can make it fail or deliver data to
+                                                                                                     the application.
+
+   5             TCB turnaround (`synack`)           A distinct handshake-state manipulation idea.   NAT limitation and modern
+                                                                                                     handshake resynchronization.
+
+   6             Fake UDP payloads                   Relevant where a DPI classifies stateful UDP    No TCP sequence window; weak
+                                                     protocols.                                      against stateless DPI.
+
+ This ranking is a research priority, not a universal success ranking. If you are measuring a particular DPI, the
+ published evidence supports evaluating multiple strategies and choosing by observed path-specific results.
+ The 2017 INTANG system's strongest headline number came from selecting a strategy for each server/path
+ based on prior measurements - not from one static packet-injection trick. [5]
+
+ What not to assume
+   • Do not assume a 2017 Great Firewall result predicts a 2026 ISP, corporate firewall, or mobile carrier.
+   • Do not assume an invalid checksum or low TTL reaches the DPI; a nearer middlebox may drop it first.
+   • Do not assume the server ignores SYN data; TFO can intentionally deliver early data to the application.
+   • Do not assume an injected RST is harmless; if the endpoint accepts it, the real connection is reset.
+   • Do not assume UDP fake injection works against a stateless inspector.
+   • Do not treat `synack_split` as ordinary client-side fake-packet injection.
+
+   Bottom line
+   A packet-injection technique succeeds only when the inspector and endpoint disagree in the exact way the
+   technique expects. The hard part is not generating a strange packet; it is predicting how every device along the
+   route will process it. Measure the actual path, capture both sides, and treat every success percentage as specific to
+   the environment in which it was measured.
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                              16
+PACKET INJECTION / DPI STATE DESYNCHRONIZATION                                                                     Technical learning guide
+
+
+
+
+ Glossary
+   Term                           Meaning
+
+   DPI                            Deep Packet Inspection: a system that inspects packet headers, payloads, or flow state to classify or
+                                  filter traffic.
+
+   Packet injection               Sending an additional crafted packet into an existing or emerging flow.
+
+   Insertion packet               A packet intended to be accepted by the censor but ignored or rejected by the endpoint.
+
+   TCB                            Transmission Control Block; the state record for one TCP connection.
+
+   Desynchronization              A mismatch between the state or byte stream reconstructed by the DPI and that used by the endpoint.
+
+   SEQ / ACK                      TCP sequence and acknowledgement numbers used to track byte positions and delivery.
+
+   TFO                            TCP Fast Open; an extension allowing application data to be carried and consumed during the TCP
+                                  handshake.
+
+   NAT                            Network Address Translation; rewrites network addresses and often ports, which can affect packet
+                                  injection assumptions.
+
+   Stateful DPI                   A DPI that maintains flow history and connection state.
+
+   Stateless DPI                  A DPI that evaluates packets largely independently, without relying on a detailed flow record.
+
+
+
+
+ References and further reading
+ Source note: the Zapret2 English manual says it is mostly AI-translated; verify fine implementation details against current source.
+ The percentage results below are historical and were not re-tested for this report.
+ [1] bol-van, Zapret2 - English Manual, master documentation. Official source for the Lua `fake`, `syndata`, `rst`, `synack`,
+ `synack_split`, interception pipeline, `--lua-desync`, `--blob`, and `blockcheck2` descriptions. Accessed 28 Nov 2026.
+ https://raw.githubusercontent.com/bol-van/zapret2/master/docs/manual.en.md
+
+ [2] W. Eddy (ed.), RFC 9293: Transmission Control Protocol (TCP), IETF, August 2022. TCP connection state, data transfer, reset
+ processing, and sequence validation.
+ https://www.rfc-editor.org/rfc/rfc9293.html
+
+ [3] Y. Cheng et al., RFC 7413: TCP Fast Open, IETF Experimental RFC, December 2014. Data in SYN, cookies, server acceptance, and
+ replay/compatibility concerns.
+ https://www.rfc-editor.org/rfc/rfc7413.html
+
+ [4] J. Touch, RFC 5961: Improving TCP's Robustness to Blind In-Window Attacks, IETF, August 2010. Challenge ACK and stricter reset
+ validation.
+ https://www.rfc-editor.org/rfc/rfc5961.html
+
+ [5] Z. Wang, Y. Cao, Z. Qian, C. Song, S. V. Krishnamurthy, Your State is Not Mine: A Closer Look at Evading Stateful Internet
+ Censorship, ACM IMC 2017. Historical multi-vantage-point experiments, insertion strategies, and INTANG results. DOI:
+ 10.1145/3131365.3131374.
+ https://www.cs.ucr.edu/~zhiyunq/pub/imc17_censorship_tcp.pdf
+
+ [6] K. Bock et al., Geneva: Evolving Censorship Evasion Strategies, ACM CCS 2019. Packet-manipulation strategies and automatic
+ strategy discovery against real censors.
+ https://geneva.cs.umd.edu/
+
+ [7] M. Wu et al., How the Great Firewall of China Detects and Blocks Fully Encrypted Traffic, USENIX Security 2023; release page last
+ modified 12 Jan 2024. TCP reassembly, traffic classification, and evolved detection.
+ https://gfw.report/publications/usenixsecurity23/en/
+
+ [8] J. L. Hall et al., RFC 9505: A Survey of Worldwide Censorship Techniques, IRTF, November 2023. Survey of censorship methods,
+ including RST packet injection.
+ https://www.rfc-editor.org/rfc/rfc9505.html
+
+ [9] bol-van, Zapret2 source repository. Project structure and release/source updates.
+ https://github.com/bol-van/zapret2
+
+ [10] therealaleph, sni-spoofing-rust. Included only as background to distinguish fake ClientHello/SNI decoys from the non-SNI methods
+ covered here.
+ https://github.com/therealaleph/sni-spoofing-rust
+
+
+
+
+Educational research | Controlled and authorized testing only                                                                             17
+

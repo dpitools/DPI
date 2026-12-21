@@ -1,0 +1,16 @@
+{
+  "Enabled": false,
+  "Targets": [
+    {
+      "Name": "my-authorized-destination",
+      "IP": "192.0.2.10",
+      "Port": 8080,
+      "PhysicalInterface": "enp3s0",
+      "Interfaces": ["enp3s0", "wg0"],
+      "Modes": ["DIRECT", "VPN"],
+      "VPNPeerIP": "198.51.100.20",
+      "VPNPeerPort": 51820,
+      "VPNTransport": "udp"
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/V2JoiuHyJB8yKx2g5M5UWOmniWM</id>
+  <title>arXiv Query: search_query=all:censorship AND all:QUIC&amp;id_list=&amp;start=0&amp;max_results=30</title>
+  <updated>2026-12-04T04:40:40Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:censorship+AND+all:QUIC&amp;start=0&amp;max_results=30&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>30</opensearch:itemsPerPage>
+  <opensearch:totalResults>3</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2304.01073v2</id>
+    <title>QUICstep: Evaluating connection migration based QUIC censorship circumvention</title>
+    <updated>2025-10-14T17:30:19Z</updated>
+    <link href="https://arxiv.org/abs/2304.01073v2" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2304.01073v2" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Internet censors often rely on information in the first few packets of a connection to censor unwanted traffic. With the rise of the QUIC transport protocol, prior work has suggested the method of using QUIC connection migration to conceal the first few handshake packets using a different network path (e.g., an encrypted proxy channel). However, the use of connection migration for censorship circumvention has not been explored or validated in terms of feasibility or performance. We bridge this gap by providing a rigorous quantitative evaluation of this approach that we name QUICstep. We develop a lightweight, application-agnostic prototype of QUICstep and demonstrate that QUICstep is able to circumvent a real-world QUIC SNI censor. We find that not only does QUICstep outperform a fully encrypted channel in diverse settings, but also that it can significantly reduce traffic load for encrypted channel providers. We also propose using QUICstep as a tool for measuring QUIC connection migration support in the wild and show that support for connection migration is on the rise. While as of now QUIC and connection migration support is limited, we envision that QUICstep can be a useful tool for the future where QUIC is the de facto norm for the Internet.</summary>
+    <category term="cs.CR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.NI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2023-04-03T15:31:58Z</published>
+    <arxiv:primary_category term="cs.CR"/>
+    <arxiv:journal_ref>Proceedings on Privacy Enhancing Technologies 2026(1)</arxiv:journal_ref>
+    <author>
+      <name>Seungju Lee</name>
+    </author>
+    <author>
+      <name>Mona Wang</name>
+    </author>
+    <author>
+      <name>Watson Jia</name>
+    </author>
+    <author>
+      <name>Qiang Wu</name>
+    </author>
+    <author>
+      <name>Henry Birge-Lee</name>
+    </author>
+    <author>
+      <name>Liang Wang</name>
+    </author>
+    <author>
+      <name>Prateek Mittal</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2107.05939v1</id>
+    <title>A QUIC(K) Way Through Your Firewall?</title>
+    <updated>2021-07-13T09:23:37Z</updated>
+    <link href="https://arxiv.org/abs/2107.05939v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2107.05939v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The QUIC protocol is a new approach to combine encryption and transport layer stream abstraction into one protocol to lower latency and improve security. However, the decision to encrypt transport layer functionality may limit the capabilities of firewalls to protect networks. To identify these limitations we created a test environment and analyzed generated QUIC traffic from the viewpoint of a middlebox. This paper shows that QUIC indeed exposes traditional stateful firewalls to UDP hole punching bypass attacks. On the contrary we show the robustness against censorship of QUIC through the encrypted transport layer design and analyze the capabilities to re-gain stateful tracking capabilities by deep packet inspection of the few exposed QUIC header fields.</summary>
+    <category term="cs.CR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.NI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2021-07-13T09:23:37Z</published>
+    <arxiv:comment>7 pages, 8 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.CR"/>
+    <author>
+      <name>Konrad Yuri Gbur</name>
+    </author>
+    <author>
+      <name>Florian Tschorsch</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2505.05292v1</id>
+    <title>QUIC-Exfil: Exploiting QUIC's Server Preferred Address Feature to Perform Data Exfiltration Attacks</title>
+    <updated>2025-05-08T14:31:28Z</updated>
+    <link href="https://arxiv.org/abs/2505.05292v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2505.05292v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>The QUIC protocol is now widely adopted by major tech companies and accounts for a significant fraction of today's Internet traffic. QUIC's multiplexing capabilities, encrypted headers, dynamic IP address changes, and encrypted parameter negotiations make the protocol not only more efficient, secure, and censorship-resistant, but also practically unmanageable by firewalls. This opens doors for attackers who may exploit certain traits of the QUIC protocol to perform targeted attacks, such as data exfiltration attacks. Whereas existing data exfiltration techniques, such as TLS and DNS-based exfiltration, can be detected on a firewall level, QUIC-based data exfiltration is more difficult to detect, since changes in IP addresses and ports are inherent to the protocol's normal behavior. To show the feasibility of a QUIC-based data exfiltration attack, we introduce a novel method leveraging the server preferred address feature of the QUIC protocol and, thus, allows an attacker to exfiltrate sensitive data from an infected machine to a malicious server, disguised as a server-side connection migration. The attack is implemented as a proof of concept tool in Rust. We evaluated the performance of five anomaly detection classifiers - Random Forest, Multi-Layer Perceptron, Support Vector Machine, Autoencoder, and Isolation Forest - trained on datasets collected from three network traffic scenarios. The classifiers were trained on over 700K benign and malicious QUIC packets and 786 connection migration events, but were unable to detect the data exfiltration attempts. Furthermore, post-analysis of the traffic captures did not reveal any identifiable fingerprint. As part of our evaluation, we also interviewed five leading firewall vendors and found that, as of today, no major firewall vendor implements functionality capable of distinguishing between benign and malicious QUIC connection migrations.</summary>
+    <category term="cs.CR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2025-05-08T14:31:28Z</published>
+    <arxiv:comment>Accepted at the 20th ACM ASIA Conference on Computer and Communications Security (ACM ASIACCS 2025)</arxiv:comment>
+    <arxiv:primary_category term="cs.CR"/>
+    <author>
+      <name>Thomas Grübl</name>
+    </author>
+    <author>
+      <name>Weijie Niu</name>
+    </author>
+    <author>
+      <name>Jan von der Assen</name>
+    </author>
+    <author>
+      <name>Burkhard Stiller</name>
+    </author>
+  </entry>
+</feed>

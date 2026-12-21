@@ -1,0 +1,7 @@
+﻿goos: windows
+goarch: amd64
+pkg: medodpi/internal/packet
+cpu: 13th Gen Intel(R) Core(TM) i7-13650HX
+BenchmarkDecode-20    	  311385	      3872 ns/op	  24.54 MB/s	    5747 B/op	      84 allocs/op
+PASS
+ok  	medodpi/internal/packet	1.258s

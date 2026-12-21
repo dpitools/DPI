@@ -1,0 +1,37 @@
+{
+  "health": {
+    "Application": "MedoDPI",
+    "Status": "ok"
+  },
+  "interface_count": 14,
+  "capture_start": "capturing",
+  "capture_status": {
+    "State": "stopped",
+    "Error": "",
+    "FileID": "c7f1e6f479e103b3da6ac13e",
+    "Interface": "\\Device\\NPF_Loopback",
+    "Packets": 53,
+    "Bytes": 4116,
+    "DecodeErrors": 0,
+    "DisplayEvicted": 0,
+    "PipelineDrops": 0,
+    "StorageFailures": 0,
+    "FlowEvictions": 0,
+    "BackendDrops": null,
+    "Started": "2026-12-04T01:47:29.6484948Z",
+    "Protocols": {
+      "HTTP": 8,
+      "TCP": 45
+    },
+    "Retained": 53,
+    "Paused": false
+  },
+  "packet_query": 53,
+  "flows": 4,
+  "stream_direction_count": 2,
+  "archive_count": 1,
+  "archive_bytes": 4988,
+  "reopened_packets": 53,
+  "method_count": 23,
+  "simulation": "SIMULATED_DIVERGENCE"
+}

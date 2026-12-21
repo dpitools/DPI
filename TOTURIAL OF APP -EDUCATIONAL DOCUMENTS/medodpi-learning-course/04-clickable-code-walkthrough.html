@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>4 · Clickable code walkthrough | MedoDPI</title><link rel="stylesheet" href="assets/tutorial.css"><script defer src="assets/tutorial.js"></script></head>
+<body><header class="top"><a class="brand" href="index.html"><span class="brand-mark">M</span>MedoDPI Learning Course</a><nav class="main-nav" aria-label="Course pages"><a href="index.html">Start</a><a href="01-programming-foundations.html">1 · Foundations</a><a href="02-app-architecture.html">2 · Architecture</a><a href="03-files-and-change-guide.html">3 · File map</a><a href="04-clickable-code-walkthrough.html" aria-current="page">4 · Code lab</a><a href="05-build-an-app.html">5 · Build an app</a></nav><button class="theme" data-theme-toggle type="button" aria-label="Switch to dark theme" aria-pressed="false">Dark mode</button></header><main class="layout"><div class="crumb"><a href="index.html">Course home</a> / Clickable code walkthrough</div><section class="hero"><div class="eyebrow">Lesson 4 · Click a line to see its job</div><h1>Read real source code<br>one line at a time</h1><p>The panels below include actual source from this repository. Click a line in the left pane. Its explanation appears on the right. Code line numbers in a panel start at 1 for that displayed block; the file path links to the original source.</p></section>
+<section class="lesson"><h2>Before reading the code</h2><p>Read the function as a sequence of questions: What information comes in? What does this function create? What can fail? Who owns the resource after it is created? Where does control wait? A blank line separates related steps; it does not change the program.</p><div class="note-box"><strong>This page teaches representative application code.</strong> The startup file is shown in full, line by line. Other examples are complete small files or exact excerpts selected from larger files. The file map links to the full project source and explains where the other behavior lives.</div></section>
+<section class="lesson" id="startup-code"><h2>1. Full application startup: <code class="inline">cmd/medodpi/main.go</code></h2><p>This is the program the normal MedoDPI browser application starts from. It parses flags, creates the Go server, optionally opens a browser, serves HTTP, and chooses a platform command to open the dashboard.</p><div class="code-lesson" data-source="cmd/medodpi/main.go · full source"><div class="code-head"><div><h3>Application entry point</h3><div class="code-path"><a href="../../cmd/medodpi/main.go">Open original file: cmd/medodpi/main.go</a></div></div></div><div class="code-body"><pre class="click-code"><code>package main
+
+import (
+	"context"
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"runtime"
+	"syscall"
+	"time"
+
+	"medodpi/internal/browser"
+	"medodpi/internal/platform"
+	"medodpi/internal/server"
+)
+
+func main() {
+	exe, _ := os.Executable()
+	root := flag.String("data", filepath.Join(filepath.Dir(exe), "data"), "local data directory")
+	addr := flag.String("listen", "127.0.0.1:8787", "localhost listen address")
+	openBrowser := flag.Bool("open", true, "open the dashboard in Firefox or the default browser")
+	dev := flag.String("dev-origin", "", "optional exact Vite development origin")
+	flag.Parse()
+	host, _, e := net.SplitHostPort(*addr)
+	if e != nil || host != "127.0.0.1" {
+		log.Fatal("listen address must be 127.0.0.1:PORT")
+	}
+	s, e := server.New(*root)
+	if e != nil {
+		log.Fatal(e)
+	}
+	defer s.Close()
+	s.DevOrigin = *dev
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	url := "http://" + *addr
+	fmt.Printf("MedoDPI browser application: %s\nData remains local. Live capture starts only on request.\n", url)
+	if *openBrowser {
+		go func() {
+			client := &http.Client{Timeout: 250 * time.Millisecond}
+			ready := false
+			for i := 0; i &lt; 40; i++ {
+				resp, e := client.Get(url + "/api/v1/health")
+				if e == nil {
+					resp.Body.Close()
+					if resp.StatusCode == 200 {
+						ready = true
+						break
+					}
+				}
+				select {
+				case &lt;-ctx.Done():
+					return
+				case &lt;-time.After(50 * time.Millisecond):
+				}
+			}
+			if !ready {
+				return
+			}
+			name, args := dashboardCommand(runtime.GOOS, url, browser.Discover())
+			if err := platform.Command(context.Background(), name, args...).Run(); err != nil {
+				log.Printf("Could not open the browser. Open %s in Firefox. %v", url, err)
+			}
+		}()
+	}
+	if e = s.Serve(ctx, *addr); e != nil {
+		log.Fatal(e)
+	}
+}
+
+// Opening the dashboard is independent of the browser experiment. Prefer
+// Firefox without changing the desktop's default application or profile.
+func dashboardCommand(goos, url string, installed []browser.Installed) (string, []string) {
+	for _, candidate := range installed {
+		if candidate.ID == "firefox" && candidate.Path != "" {
+			return candidate.Path, []string{url}
+		}
+	}
+	switch goos {
+	case "windows":
+		return "rundll32.exe", []string{"url.dll,FileProtocolHandler", url}
+	case "darwin":
+		return "open", []string{url}
+	default:
+		return "xdg-open", []string{url}
+	}
+}</code></pre><aside class="line-explanation" aria-live="polite"></aside></div><div class="code-toolbar"><span>Click any line number or code line for its explanation.</span><button type="button" data-copy-source>Copy source</button></div><script type="application/json" data-line-notes>{
+"1":"Declares the package name. The special package name main builds an executable program rather than a library package.",
+"2":"A blank line visually separates the package declaration from imports.",
+"3":"Starts the import block, which lists packages this file uses.",
+"4":"Imports context tools for cancellation and time-limited work.",
+"5":"Imports flag parsing for command-line options such as --listen.",
+"6":"Imports formatted output functions, used here to print the local URL.",
+"7":"Imports logging functions used for startup failures and warnings.",
+"8":"Imports network address parsing, used to validate the host and port.",
+"9":"Imports HTTP client types used to check server readiness.",
+"10":"Imports operating-system information, including the executable path.",
+"11":"Imports operating-system signal helpers so shutdown signals can cancel work.",
+"12":"Imports file path operations for choosing a default data directory.",
+"13":"Imports runtime platform information such as Windows or Linux.",
+"14":"Imports named operating-system signals, including SIGTERM.",
+"15":"Imports time values used for request timeouts and retry delays.",
+"16":"A blank line separates standard-library imports from project packages.",
+"17":"Imports browser discovery code from this project's internal packages.",
+"18":"Imports the platform command wrapper for launching an external program.",
+"19":"Imports the main application server package.",
+"20":"Closes the import block.",
+"21":"A blank line separates imports from the executable entry function.",
+"22":"Declares main, the function Go runs when this executable starts.",
+"23":"Asks the operating system for the executable's path. The underscore discards the returned error in this implementation.",
+"24":"Defines a --data command-line flag. Its default is a data folder beside the executable; flag.String returns a pointer to the chosen string.",
+"25":"Defines the --listen flag and defaults it to local address 127.0.0.1 on port 8787.",
+"26":"Defines whether startup should try to open a browser. The default is true.",
+"27":"Defines an optional exact Vite development server origin for frontend development.",
+"28":"Reads the command-line arguments and fills the variables returned by the flag declarations.",
+"29":"Splits the address into host and port. The underscores intentionally ignore the port and error here because the next check uses the error.",
+"30":"Rejects malformed addresses and any host other than the IPv4 loopback address.",
+"31":"Prints a fatal startup error and exits the program if the safety condition fails.",
+"32":"Closes the invalid-address condition block.",
+"33":"Constructs the application server using the configured data directory. The short declaration creates s and e, or reuses e.",
+"34":"Checks whether server construction returned an error.",
+"35":"Stops startup and reports the error when the server could not be constructed.",
+"36":"Closes the error condition block.",
+"37":"Schedules server cleanup for when main returns, even if a later path returns early.",
+"38":"Passes the development origin from the command-line flag into the server configuration.",
+"39":"Creates a context that is cancelled when the process receives Ctrl+C or SIGTERM.",
+"40":"Schedules cancellation of the context as main returns, releasing its resources.",
+"41":"Builds the browser URL by joining the HTTP scheme with the listen address.",
+"42":"Prints the application address and clarifies that capture starts only after a user action.",
+"43":"Only enters the automatic browser-opening path when the flag is true.",
+"44":"Starts an anonymous function in a goroutine so browser checks do not block the HTTP server startup.",
+"45":"Creates an HTTP client whose individual readiness request will time out quickly.",
+"46":"Initializes a boolean that records whether the health endpoint became ready.",
+"47":"Makes at most 40 readiness attempts; i is the loop counter.",
+"48":"Requests the server's health URL to see if the HTTP server has begun responding.",
+"49":"Only uses the response if the request itself did not return an error.",
+"50":"Closes the response body promptly so the client can release the connection resources.",
+"51":"Checks for the successful HTTP status code expected from the health endpoint.",
+"52":"Records that startup has finished and the server is ready.",
+"53":"Stops retrying because readiness has been confirmed.",
+"54":"Closes the successful-status condition.",
+"55":"Closes the no-request-error condition.",
+"56":"Starts a select statement that waits for either shutdown or the retry delay.",
+"57":"Waits for the cancellation channel. The receive operator makes this case ready when the app is stopping.",
+"58":"Leaves the goroutine immediately if shutdown was requested.",
+"59":"Otherwise waits about 50 milliseconds before the next readiness attempt.",
+"60":"Closes the select block.",
+"61":"Closes the retry loop.",
+"62":"Checks whether every readiness attempt failed to find a ready server.",
+"63":"Leaves quietly; there is no point opening a browser before the server replies.",
+"64":"Closes the not-ready condition.",
+"65":"Chooses an operating-system command and arguments, preferring an installed Firefox browser.",
+"66":"Runs the chosen command. The ellipsis expands the string slice args into separate function arguments.",
+"67":"Logs a helpful message if the desktop could not open the browser automatically.",
+"68":"Closes the command error condition.",
+"69":"Calls the anonymous function immediately, with parentheses, while the go keyword runs it concurrently.",
+"70":"Closes the optional browser-opening condition.",
+"71":"Runs the HTTP server until its context is cancelled or serving fails.",
+"72":"Stops with a logged error if the server failed while serving.",
+"73":"Closes the server-error condition. Control then reaches the end of main unless an error caused the process to exit.",
+"74":"Closes main. Deferred server cleanup and context cancellation run as the function returns.",
+"75":"A blank line separates startup from the platform-specific browser command helper.",
+"76":"The first comment line documents why this helper exists.",
+"77":"The second comment line continues the explanation; Go associates this comment with the function below.",
+"78":"Declares a helper that accepts the operating system, URL, and discovered browsers, returning a command name and argument list.",
+"79":"Loops through installed browser records. The blank identifier ignores the numeric index.",
+"80":"Checks for a Firefox entry with a non-empty executable path.",
+"81":"Returns the Firefox executable and the URL as its one argument.",
+"82":"Closes the Firefox condition.",
+"83":"Closes the installed-browser loop.",
+"84":"Selects fallback behavior based on the operating system name.",
+"85":"Begins the Windows branch.",
+"86":"Uses Windows' URL file handler and passes it the address.",
+"87":"Begins the macOS branch, whose Go operating-system name is darwin.",
+"88":"Uses the macOS open command to open the URL.",
+"89":"Begins the default branch used by systems such as Linux.",
+"90":"Uses xdg-open to ask the desktop environment to open the URL.",
+"91":"Closes the switch statement.",
+"92":"Closes the dashboardCommand helper function."
+}</script></div><p class="smallprint">The displayed full file has 92 source lines, including blank lines that separate logical blocks.</p></section>
+<section class="lesson"><h2>2. How Go includes the browser files</h2><p>This very small source file is a good example of an embed directive. It declares an embedded filesystem value that other Go code can read.</p><div class="code-lesson" data-source="embedded/assets.go · full source"><div class="code-head"><div><h3>Embedded frontend assets</h3><div class="code-path"><a href="../../embedded/assets.go">Open original file: embedded/assets.go</a></div></div></div><div class="code-body"><pre class="click-code"><code>package embedded
+
+import "embed"
+
+//go:embed all:frontend
+var Assets embed.FS</code></pre><aside class="line-explanation" aria-live="polite"></aside></div><div class="code-toolbar"><span>Six lines: click to see how source assets enter the Go program.</span><button type="button" data-copy-source>Copy source</button></div><script type="application/json" data-line-notes>{"1":"Names the Go package that exposes the embedded assets.","2":"A blank line separates the package from its import.","3":"Imports Go's embed package. The package is required for the compiler directive below.","4":"A blank line separates the import from the directive.","5":"This compiler directive tells Go to include the frontend directory tree in the compiled program. It is not an ordinary Go function call.","6":"Declares Assets as an embedded filesystem. Server code can open built frontend files through this value."}</script></div></section>
+<section class="lesson"><h2>3. Frontend API URL: a short TypeScript excerpt</h2><p>This is an exact excerpt from the browser API helper. The function appends the currently selected channel to the API URL. Its code uses TypeScript's type annotation and JavaScript string joining.</p><div class="code-lesson" data-source="frontend/src/services/api.ts · excerpt, local line numbers"><div class="code-head"><div><h3>Build a URL for the active channel</h3><div class="code-path"><a href="../../frontend/src/services/api.ts">Open original file: frontend/src/services/api.ts</a></div></div></div><div class="code-body"><pre class="click-code"><code>export function url(path: string) {
+  return (
+    "/api/v1" +
+    path +
+    (path.includes("?") ? "&amp;" : "?") +
+    "channel=" +
+    encodeURIComponent(channel)
+  );
+}</code></pre><aside class="line-explanation" aria-live="polite"></aside></div><div class="code-toolbar"><span>This block is an excerpt. The local line numbers start at 1.</span><button type="button" data-copy-source>Copy source</button></div><script type="application/json" data-line-notes>{"1":"Exports a function named url so other frontend files can import it. The parameter path must be a string.","2":"Starts a parenthesized return expression. Parentheses make a multi-line expression easier to read.","3":"Starts the path with the API version prefix.","4":"Adds the route path supplied by the caller.","5":"Checks whether the path already contains a question mark. If so, append an ampersand; otherwise begin its query string with a question mark.","6":"Adds the name of the channel query parameter and its equals sign.","7":"Encodes the channel value so special characters cannot break the URL query syntax.","8":"Ends the return expression and then closes the function."}</script></div></section>
+<section class="lesson"><h2>4. A registry lookup: exact Go excerpt</h2><p>Method identifiers arrive as readable strings such as <code class="inline">method-01</code>. This helper converts that external name into an integer and rejects non-canonical spellings before looking up the method.</p><div class="code-lesson" data-source="internal/experiment/registry.go · MethodByKey excerpt"><div class="code-head"><div><h3>Validate and look up a method key</h3><div class="code-path"><a href="../../internal/experiment/registry.go">Open original file: internal/experiment/registry.go</a></div></div></div><div class="code-body"><pre class="click-code"><code>func MethodByKey(key string) (Method, error) {
+	id, err := strconv.Atoi(strings.TrimPrefix(key, "method-"))
+	if err != nil {
+		return Method{}, fmt.Errorf("invalid method identity %q", key)
+	}
+	if strings.HasPrefix(key, "method-") &amp;&amp; key != fmt.Sprintf("method-%02d", id) {
+		return Method{}, fmt.Errorf("noncanonical method identity %q", key)
+	}
+	return MethodByID(id)
+}</code></pre><aside class="line-explanation" aria-live="polite"></aside></div><div class="code-toolbar"><span>Exact excerpt from the Go method catalogue.</span><button type="button" data-copy-source>Copy source</button></div><script type="application/json" data-line-notes>{"1":"Defines a function that converts a string key to a Method result or an error. Parentheses after MethodByKey hold its input parameter.","2":"Removes the method- prefix if it exists, then parses the remaining characters as an integer. Both the parsed number and possible error are assigned.","3":"Checks whether parsing failed.","4":"Returns an empty Method value and a descriptive formatting error. The two values match the function's two return types.","5":"Closes the invalid-number condition.","6":"Requires a prefixed key to use the canonical zero-padded form, such as method-01 rather than method-1.","7":"Returns an error when the input parses but is not in the agreed format.","8":"Closes the canonical-format condition.","9":"Delegates the actual numeric lookup to MethodByID, avoiding a second implementation of that search.","10":"Closes the function."}</script></div></section>
+<section class="lesson"><h2>5. How to read an unfamiliar file</h2><ol><li>Read the package name and imports. They show the file's neighborhood and dependencies.</li><li>Scan type declarations before functions. They explain the shapes of the data.</li><li>Read function names and signatures. Inputs and outputs tell you the contract.</li><li>Follow one call at a time. Use “go to definition” in an editor, or search for the function name.</li><li>Look at the error paths. A returned error often changes what the caller is allowed to do next.</li><li>Read the matching tests. Tests provide concrete input and expected output examples.</li></ol><div class="note-box"><strong>Practical editor tip:</strong> open this repository folder as the workspace in a programming editor. Search for a type or function by name; avoid editing a copied source file in the tutorial folder.</div></section>
+<footer class="footer"><span>Next: <a href="05-build-an-app.html">use the patterns to build a feature →</a></span><div class="page-links"><a href="01-programming-foundations.html">Foundations</a><a href="02-app-architecture.html">Architecture</a><a href="03-files-and-change-guide.html">File map</a></div></footer></main></body></html>

@@ -1,0 +1,85 @@
+{
+  "Date": "2026-12-05",
+  "Status": "PASS within documented Windows scope",
+  "Guide": "HOW TO RUN THIS APP.md",
+  "MethodsCovered": 57,
+  "VariantLabelsMatchedToRegistries": 370,
+  "PowerShellBlocksParsed": 101,
+  "MethodRecipeCommandsExecuted": 120,
+  "TotalPersistedRunsIncludingExtraExamples": 127,
+  "RecipeExecutions": {
+    "SIMULATED": 36,
+    "OFFLINE_ANALYSIS": 66,
+    "LOCAL_ENDPOINT": 18
+  },
+  "RecipeOutcomes": {
+    "SIMULATED_NO_DIVERGENCE": 28,
+    "SIMULATED_DIVERGENCE": 7,
+    "SIMULATED_SELECTION": 1,
+    "INPUT_GENERATED": 37,
+    "PARSER_DIFFERENCE_DETECTED": 29,
+    "APPLICATION_REQUEST_SUCCEEDED": 13,
+    "ENDPOINT_REJECTED": 5
+  },
+  "Migration": {
+    "Capability": {
+      "ID": "quic-migration-transport",
+      "Implementation": "quic-go disposable loopback adapter",
+      "Version": "v0.62.0",
+      "Status": "LOCAL_ENDPOINT_AVAILABLE",
+      "Reason": "Local endpoint experiments can validate a real QUIC handshake, path probe, switch and application continuity. External lab and censorship paths remain unvalidated.",
+      "SupportsMigration": true
+    },
+    "EndpointHandshakeCompleted": true,
+    "PathValidated": true,
+    "ConnectionContinuous": true,
+    "ApplicationContinuous": true,
+    "ConnectionIDs": [
+      "c929c6d819953f10",
+      "b6107cf3ea305df3",
+      "66fccec6e560a31f",
+      "07b81a2c697ef530",
+      "dad56d41ae5222ef",
+      "1e5f58d092f51f87",
+      "c1df6f30ba8c42db",
+      "17ce8dfb1d9f59eb"
+    ],
+    "Events": [
+      {
+        "ConnectionID": "",
+        "PreviousLocal": "",
+        "PreviousPeer": "",
+        "LocalAddress": "127.0.0.1:56521",
+        "PeerAddress": "127.0.0.1:56520",
+        "Time": "2026-12-04T23:05:01.9883591Z",
+        "Kind": "TLS_HANDSHAKE_AND_BASELINE",
+        "Validation": "ENDPOINT_VALIDATED",
+        "Evidence": "Pinned disposable certificate verified; expected application response received on the original path.",
+        "RTTNanoseconds": null
+      },
+      {
+        "ConnectionID": "",
+        "PreviousLocal": "127.0.0.1:56521",
+        "PreviousPeer": "",
+        "LocalAddress": "127.0.0.1:56522",
+        "PeerAddress": "127.0.0.1:56520",
+        "Time": "2026-12-04T23:05:01.9888992Z",
+        "Kind": "TRANSPORT_PATH_VALIDATION_OBSERVED",
+        "Validation": "VALIDATED_BY_ADAPTER",
+        "Evidence": "quic-go Path.Probe and Path.Switch succeeded; the same server connection and stream observed the new peer port and returned the expected response.",
+        "RTTNanoseconds": null
+      }
+    ],
+    "BeforeSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+    "AfterSHA256": "8432b5cde9f6b11b62a075089bdc2421566acaa92ebf8b5287f30f689b7a8db2",
+    "RTTBefore": null,
+    "RTTAfter": null,
+    "Evidence": "Disposable loopback QUICv1/TLS1.3 endpoint using quic-go v0.62.0. One connection and one application stream are retained across path validation and switching. ConnectionIDs are actually generated local IDs, not a claim that every ID was selected. Application round-trip duration is not transport smoothed RTT. No censorship path or field effectiveness is measured.",
+    "ApplicationRoundTripBeforeMS": 0.529,
+    "ApplicationRoundTripAfterMS": 0.54
+  },
+  "ExportHashMatched": true,
+  "IsolatedDatabaseIntegrity": "ok",
+  "IsolatedDataDirectory": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\docs\\qa\\guide-command-check-20261205-023419\\data",
+  "FinalQAReportMethodRows": 57
+}

@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Beginner Supplement - MedoDPI Basics in Plain English</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            line-height: 1.8;
+            color: #1f2937;
+            background: #f9fafb;
+            padding: 20px;
+            font-size: 16px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        h1 {
+            color: #0d9488;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            border-bottom: 4px solid #0d9488;
+            padding-bottom: 15px;
+        }
+        h2 {
+            color: #2563eb;
+            font-size: 1.8em;
+            margin-top: 40px;
+            margin-bottom: 15px;
+            padding-left: 15px;
+            border-left: 5px solid #2563eb;
+        }
+        h3 {
+            color: #7c3aed;
+            font-size: 1.3em;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+        p {
+            margin: 15px 0;
+            font-size: 1.05em;
+        }
+        .intro {
+            background: #e0f2fe;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #0ea5e9;
+            margin: 25px 0;
+            font-size: 1.1em;
+        }
+        .warning {
+            background: #fef3c7;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #f59e0b;
+            margin: 20px 0;
+        }
+        .tip {
+            background: #dcfce7;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #16a34a;
+            margin: 20px 0;
+        }
+        .example {
+            background: #f3f4f6;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border: 2px dashed #9ca3af;
+        }
+        .example-title {
+            font-weight: bold;
+            color: #7c3aed;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+        }
+        ul, ol {
+            margin: 15px 0;
+            padding-left: 30px;
+        }
+        li {
+            margin: 10px 0;
+        }
+        code {
+            background: #f1f5f9;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            color: #be123c;
+            font-size: 0.95em;
+        }
+        .definition {
+            background: #fef2f2;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #ef4444;
+        }
+        .definition strong {
+            color: #dc2626;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background: #f3f4f6;
+            font-weight: bold;
+            color: #374151;
+        }
+        .step {
+            background: #ede9fe;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 15px 0;
+            border-left: 5px solid #8b5cf6;
+        }
+        .step-number {
+            display: inline-block;
+            background: #8b5cf6;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 35px;
+            font-weight: bold;
+            margin-right: 10px;
+        }
+        .nav-buttons {
+            display: flex;
+            gap: 15px;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        .nav-buttons a {
+            background: #0d9488;
+            color: white;
+            padding: 15px 25px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        .nav-buttons a:hover {
+            background: #0f766e;
+        }
+        .glossary-box {
+            background: #fef9c3;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 25px 0;
+        }
+        .glossary-box h4 {
+            color: #854d0e;
+            margin-bottom: 15px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Beginner Supplement: Start Here First!</h1>
+        
+        <div class="intro">
+            <p><strong>👋 Welcome!</strong> If you opened the main tutorials and felt overwhelmed, you're in the right place. This guide explains <strong>basic concepts in simple English</strong> before you dive into the technical details.</p>
+            <p><strong>Who is this for?</strong> Anyone learning programming, networking, or cybersecurity - even if you're a complete beginner!</p>
+        </div>
+
+        <div class="warning">
+            <strong>⚠️ Read This First:</strong> The main tutorials are amazing but assume you know certain things. This supplement fills those gaps. After reading this, the main tutorials will make much more sense!
+        </div>
+
+        <!-- SECTION 1: WHAT IS THIS APP -->
+        <h2>📱 Section 1: What Is MedoDPI? (In Simple Terms)</h2>
+        
+        <h3>🤔 The Big Picture</h3>
+        <p><strong>MedoDPI</strong> is a tool that helps you understand how internet traffic works and how some countries try to block or slow down websites.</p>
+        
+        <div class="example">
+            <div class="example-title">🌍 Real-World Example:</div>
+            <p>Imagine you want to watch a video on YouTube, but it's loading very slowly. Why? Maybe your internet provider is "throttling" (slowing down) video traffic. MedoDPI helps you:</p>
+            <ol>
+                <li><strong>See</strong> what's happening to your internet traffic</li>
+                <li><strong>Test</strong> different ways to make it work better</li>
+                <li><strong>Learn</strong> how networks and internet blocking actually work</li>
+            </ol>
+        </div>
+
+        <h3>🎯 Why Does This App Exist?</h3>
+        <ul>
+            <li><strong>Educational:</strong> Learn how networks, protocols, and internet censorship work</li>
+            <li><strong>Research:</strong> Test methods that might help bypass internet restrictions</li>
+            <li><strong>Analysis:</strong> Capture and examine real network traffic</li>
+        </ul>
+
+        <!-- SECTION 2: BASIC CONCEPTS -->
+        <h2>📚 Section 2: Basic Concepts You Need to Know</h2>
+
+        <h3>🔤 Key Terms (Glossary)</h3>
+
+        <div class="definition">
+            <strong>DPI (Deep Packet Inspection):</strong> When someone (like your internet provider or government) looks <em>inside</em> your internet traffic to see what websites you're visiting or what you're doing online.
+            <br><br>
+            <em>Simple analogy:</em> Like opening your mail to read what's inside, instead of just looking at the address.
+        </div>
+
+        <div class="definition">
+            <strong>Packet:</strong> A small piece of data that travels over the internet. When you load a web page, it's broken into many packets.
+            <br><br>
+            <em>Simple analogy:</em> If a webpage is a puzzle, each packet is one puzzle piece.
+        </div>
+
+        <div class="definition">
+            <strong>Protocol:</strong> A set of rules for how computers talk to each other. HTTP, HTTPS, DNS, TCP are all protocols.
+            <br><br>
+            <em>Simple analogy:</em> Like grammar rules for a language - computers need rules to understand each other.
+        </div>
+
+        <div class="definition">
+            <strong>TLS/HTTPS:</strong> Secure, encrypted web traffic. The "lock" icon in your browser means you're using HTTPS.
+            <br><br>
+            <em>Simple analogy:</em> Like putting your letter in a locked box before mailing it.
+        </div>
+
+        <div class="definition">
+            <strong>DNS (Domain Name System):</strong> Translates website names (like google.com) into IP addresses (like 142.250.80.46) that computers understand.
+            <br><br>
+            <em>Simple analogy:</em> Like a phone book that turns names into phone numbers.
+        </div>
+
+        <div class="definition">
+            <strong>TCP (Transmission Control Protocol):</strong> The main way data travels reliably over the internet. It makes sure all packets arrive in order.
+            <br><br>
+            <em>Simple analogy:</em> Like a delivery service that guarantees your package arrives complete and in order.
+        </div>
+
+        <div class="definition">
+            <strong>Capture/PCAP:</strong> Recording network traffic so you can analyze it later.
+            <br><br>
+            <em>Simple analogy:</em> Like recording a phone call so you can listen to it again later.
+        </div>
+
+        <h3>🏗️ How the Internet Actually Works (5-Minute Version)</h3>
+
+        <div class="step">
+            <span class="step-number">1</span>
+            <strong>You type a website</strong> (like www.example.com) in your browser
+        </div>
+
+        <div class="step">
+            <span class="step-number">2</span>
+            <strong>DNS lookup:</strong> Your computer asks "What's the IP address for example.com?" A DNS server answers: "It's 93.184.216.34"
+        </div>
+
+        <div class="step">
+            <span class="step-number">3</span>
+            <strong>TCP Connection:</strong> Your computer connects to that IP address and says "Hi, I want to talk!"
+        </div>
+
+        <div class="step">
+            <span class="step-number">4</span>
+            <strong>TLS Handshake:</strong> Your computer and the server create a secure, encrypted connection (if using HTTPS)
+        </div>
+
+        <div class="step">
+            <span class="step-number">5</span>
+            <strong>HTTP Request:</strong> Your browser says "Send me the webpage!"
+        </div>
+
+        <div class="step">
+            <span class="step-number">6</span>
+            <strong>HTTP Response:</strong> The server sends the webpage data back in many small packets
+        </div>
+
+        <div class="step">
+            <span class="step-number">7</span>
+            <strong>Rendering:</strong> Your browser puts all the packets together and displays the webpage
+        </div>
+
+        <div class="tip">
+            <strong>💡 Why This Matters:</strong> MedoDPI lets you see and modify steps 2-6! This helps you understand how censorship works and test ways around it.
+        </div>
+
+        <!-- SECTION 3: THE APP'S STRUCTURE -->
+        <h2>🏛️ Section 3: How This App Is Organized</h2>
+
+        <h3>📁 Main Folders (What They Do)</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Folder</th>
+                    <th>What It Does (Simple Explanation)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><code>cmd/</code></td>
+                    <td>Programs you can run from the command line (like medodpi.exe)</td>
+                </tr>
+                <tr>
+                    <td><code>internal/</code></td>
+                    <td>The "engine" - all the code that makes the app work</td>
+                </tr>
+                <tr>
+                    <td><code>internal/experiment/</code></td>
+                    <td>57 different "methods" - tricks to test against internet blocking</td>
+                </tr>
+                <tr>
+                    <td><code>internal/protocol/</code></td>
+                    <td>Code that understands different internet protocols (HTTP, DNS, TLS, etc.)</td>
+                </tr>
+                <tr>
+                    <td><code>internal/storage/</code></td>
+                    <td>Saves your test results in a database</td>
+                </tr>
+                <tr>
+                    <td><code>internal/browser/</code></td>
+                    <td>Opens Firefox to run automated tests</td>
+                </tr>
+                <tr>
+                    <td><code>datata/</code></td>
+                    <td>Where your captured network traffic and test results are saved</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>🎮 What Are "Methods"?</h3>
+        <p>The app includes <strong>57 different methods</strong> (numbered 01 to 57). Each method is a different <strong>technique</strong> or <strong>trick</strong> that might help bypass internet blocking.</p>
+
+        <div class="example">
+            <div class="example-title">📖 Example Methods:</div>
+            <ul>
+                <li><strong>Method 01:</strong> Split the HTTP request into tiny pieces</li>
+                <li><strong>Method 10:</strong> Change the order of TLS extensions</li>
+                <li><strong>Method 20:</strong> Add fake data to confuse DPI systems</li>
+                <li><strong>Method 30:</strong> Use DNS over HTTPS (DoH) instead of regular DNS</li>
+            </ul>
+            <p><strong>Why so many?</strong> Because different countries use different blocking techniques. What works in one place might not work in another!</p>
+        </div>
+
+        <!-- SECTION 4: HOW TO USE IT -->
+        <h2>🚀 Section 4: How Do I Use This App?</h2>
+
+        <h3>🖥️ Starting the App (Simple Steps)</h3>
+
+        <div class="step">
+            <span class="step-number">1</span>
+            <strong>Find the program:</strong> Look for <code>medodpi.exe</code> (Windows) or <code>medodpi</code> (Linux/Mac) in your download folder
+        </div>
+
+        <div class="step">
+            <span class="step-number">2</span>
+            <strong>Run it:</strong> Double-click the file, or open a command prompt and type: <code>medodpi.exe</code>
+        </div>
+
+        <div class="step">
+            <span class="step-number">3</span>
+            <strong>Open the dashboard:</strong> The app will automatically open in your web browser at <code>http://127.0.0.1:8787</code>
+        </div>
+
+        <div class="step">
+            <span class="step-number">4</span>
+            <strong>Explore:</strong> Click around! The dashboard shows:
+            <ul>
+                <li>Test history</li>
+                <li>Captured network traffic</li>
+                <li>Results from different methods</li>
+            </ul>
+        </div>
+
+        <div class="tip">
+            <strong>✅ What is 127.0.0.1?</strong> That's your own computer! It means the app runs <strong>only on your machine</strong> - nobody else can access it. It's safe and private.
+        </div>
+
+        <h3>🧪 Running Your First Test</h3>
+
+        <ol>
+            <li><strong>Pick a method</strong> from the list (try Method 01 first - it's the simplest)</li>
+            <li><strong>Choose a website</strong> to test (the app suggests safe test sites)</li>
+            <li><strong>Click "Start Test"</strong></li>
+            <li><strong>Wait</strong> - the app will:
+                <ul>
+                    <li>Try to connect to the website using that method</li>
+                    <li>Record what happened</li>
+                    <li>Show you if it worked or failed</li>
+                </ul>
+            </li>
+            <li><strong>View results</strong> - see captured packets, timing, and analysis</li>
+        </ol>
+
+        <div class="warning">
+            <strong>⚠️ Important:</strong> Some tests require administrator/root privileges because they need to capture network traffic. The app will tell you if it needs special permissions.
+        </div>
+
+        <!-- SECTION 5: UNDERSTANDING RESULTS -->
+        <h2>📊 Section 5: Understanding Your Test Results</h2>
+
+        <h3>🔍 What Am I Looking At?</h3>
+
+        <p>After a test runs, you'll see several things:</p>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>What You See</th>
+                    <th>What It Means</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Success ✅</strong></td>
+                    <td>The method worked! The connection completed successfully.</td>
+                </tr>
+                <tr>
+                    <td><strong>Failure ❌</strong></td>
+                    <td>The method didn't work. The connection was blocked or timed out.</td>
+                </tr>
+                <tr>
+                    <td><strong>Packets Captured</strong></td>
+                    <td>Number of data pieces recorded during the test</td>
+                </tr>
+                <tr>
+                    <td><strong>Duration</strong></td>
+                    <td>How long the test took (in milliseconds or seconds)</td>
+                </tr>
+                <tr>
+                    <td><strong>TLS Handshake</strong></td>
+                    <td>Did the secure connection setup work?</td>
+                </tr>
+                <tr>
+                    <td><strong>HTTP Response</strong></td>
+                    <td>Did the server send back data?</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <h3>📈 Packet Capture Viewer</h3>
+        <p>The app shows you <strong>every single packet</strong> that traveled between your computer and the test website. This includes:</p>
+
+        <ul>
+            <li><strong>Timestamp:</strong> Exact time the packet was sent/received</li>
+            <li><strong>Source/Destination:</strong> Where the packet came from and where it's going</li>
+            <li><strong>Protocol:</strong> What type of data (TCP, TLS, HTTP, DNS, etc.)</li>
+            <li><strong>Size:</strong> How big the packet is</li>
+            <li><strong>Content:</strong> What data is inside (shown in hexadecimal and text)</li>
+        </ul>
+
+        <div class="tip">
+            <strong>💡 Pro Tip:</strong> You don't need to understand every packet! Start by looking at:
+            <ol>
+                <li>DNS queries (did the name lookup work?)</li>
+                <li>TCP SYN packets (did the connection start?)</li>
+                <li>TLS Client Hello (did encryption begin?)</li>
+                <li>HTTP requests and responses (did data transfer happen?)</li>
+            </ol>
+        </div>
+
+        <!-- SECTION 6: PROGRAMMING CONCEPTS -->
+        <h2>💻 Section 6: Programming Concepts for Beginners</h2>
+
+        <h3>📝 What Programming Language Is This?</h3>
+        <p>MedoDPI is written in <strong>Go (also called Golang)</strong>. The web dashboard uses <strong>JavaScript</strong> and <strong>HTML/CSS</strong>.</p>
+
+        <div class="glossary-box">
+            <h4>🗣️ Why Go?</h4>
+            <p><strong>Go</strong> is a programming language created by Google. It's perfect for network tools because:</p>
+            <ul>
+                <li>It's <strong>fast</strong> (compiled language)</li>
+                <li>It's <strong>simple</strong> to read and understand</li>
+                <li>It has <strong>built-in tools</strong> for handling network connections</li>
+                <li>It can <strong>handle many tasks at once</strong> (concurrency)</li>
+            </ul>
+        </div>
+
+        <h3>🧩 Basic Go Concepts You'll See</h3>
+
+        <div class="definition">
+            <strong>Package:</strong> A collection of related code files. Like a folder that groups similar functions.
+            <br><br>
+            Example: <code>package main</code> at the top of a file
+        </div>
+
+        <div class="definition">
+            <strong>Function:</strong> A block of code that does a specific task. Functions have names and can take inputs.
+            <br><br>
+            Example: <code>func main() { ... }</code> is the function that runs when the program starts
+        </div>
+
+        <div class="definition">
+            <strong>Variable:</strong> A named container that holds data.
+            <br><br>
+            Example: <code>var port = 8787</code> creates a variable called "port" with value 8787
+        </div>
+
+        <div class="definition">
+            <strong>Struct:</strong> A custom data type that groups related information together.
+            <br><br>
+            Example: A "Packet" struct might contain: timestamp, source IP, destination IP, data
+        </div>
+
+        <div class="definition">
+            <strong>Import:</strong> Brings in code from other packages so you can use it.
+            <br><br>
+            Example: <code>import "net/http"</code> lets you work with HTTP connections
+        </div>
+
+        <h3>🎯 Common Patterns You'll See in the Code</h3>
+
+        <div class="example">
+            <div class="example-title">📌 Error Handling (Very Common in Go):</div>
+            <pre><code>result, err := DoSomething()
+if err != nil {
+    // Something went wrong!
+    log.Fatal(err)
+}</code></pre>
+            <p><strong>Translation:</strong> Try to do something. If there's an error (<code>err</code> is not nil/empty), handle it.</p>
+        </div>
+
+        <div class="example">
+            <div class="example-title">📌 Loops (Repeating Actions):</div>
+            <pre><code>for i := 0; i < 10; i++ {
+    // Do this 10 times
+}</code></pre>
+            <p><strong>Translation:</strong> Start with i=0. While i is less than 10, do something, then increase i by 1.</p>
+        </div>
+
+        <div class="example">
+            <div class="example-title">📌 Conditional (Making Decisions):</div>
+            <pre><code>if status == 200 {
+    // Success!
+} else {
+    // Something else happened
+}</code></pre>
+            <p><strong>Translation:</strong> If the status is 200 (HTTP OK), do one thing. Otherwise, do something else.</p>
+        </div>
+
+        <!-- SECTION 7: LEARNING PATH -->
+        <h2>🗺️ Section 7: Your Learning Path</h2>
+
+        <h3>📖 Suggested Order to Learn</h3>
+
+        <div class="step">
+            <span class="step-number">1</span>
+            <strong>Start Here (This Document)</strong><br>
+            Get comfortable with basic concepts and terminology
+        </div>
+
+        <div class="step">
+            <span class="step-number">2</span>
+            <strong>Run the App</strong><br>
+            Install and start MedoDPI. Click around the dashboard. Don't worry about understanding everything yet.
+        </div>
+
+        <div class="step">
+            <span class="step-number">3</span>
+            <strong>Run One Simple Test</strong><br>
+            Try Method 01 on a test website. Watch what happens. Look at the results.
+        </div>
+
+        <div class="step">
+            <span class="step-number">4</span>
+            <strong>Read the "START HERE" Tutorial</strong><br>
+            Now you're ready for the main tutorial! It will make much more sense now.
+        </div>
+
+        <div class="step">
+            <span class="step-number">5</span>
+            <strong>Explore Source Code</strong><br>
+            Use the "ALL SOURCE FILES" guide to understand how specific parts work
+        </div>
+
+        <div class="step">
+            <span class="step-number">6</span>
+            <strong>Experiment!</strong><br>
+            Try modifying methods, test different websites, analyze results
+        </div>
+
+        <h3>📚 Additional Resources to Learn</h3>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Topic</th>
+                    <th>What to Learn</th>
+                    <th>Free Resources</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Go Programming</strong></td>
+                    <td>Basic syntax, functions, structs</td>
+                    <td>
+                        • Tour of Go (tour.golang.org)<br>
+                        • Go by Example (gobyexample.com)
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Networking</strong></td>
+                    <td>TCP/IP, HTTP, DNS, TLS</td>
+                    <td>
+                        • Computer Networking: A Top-Down Approach (book)<br>
+                        • Khan Academy Computer Science
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Packet Analysis</strong></td>
+                    <td>Using Wireshark, understanding protocols</td>
+                    <td>
+                        • Wireshark Tutorial (wireshark.org/docs)<br>
+                        • Practical Packet Analysis (book)
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>Web Technologies</strong></td>
+                    <td>HTML, CSS, JavaScript basics</td>
+                    <td>
+                        • MDN Web Docs (developer.mozilla.org)<br>
+                        • freeCodeCamp.org
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- SECTION 8: COMMON QUESTIONS -->
+        <h2>❓ Section 8: Common Beginner Questions</h2>
+
+        <h3>Q: Is this legal to use?</h3>
+        <p><strong>A:</strong> The app itself is legal for <strong>educational and research purposes</strong>. However:</p>
+        <ul>
+            <li>✅ Using it to <strong>learn</strong> how networks work: Legal</li>
+            <li>✅ Using it on <strong>your own network</strong> for testing: Legal</li>
+            <li>⚠️ Using it to <strong>bypass restrictions</strong>: Depends on your country's laws</li>
+            <li>❌ Using it to <strong>attack others</strong> or <strong>break into systems</strong>: Illegal everywhere</li>
+        </ul>
+        <p><strong>Always check your local laws!</strong></p>
+
+        <h3>Q: Do I need to be a programmer to use this?</h3>
+        <p><strong>A:</strong> Not to <strong>use</strong> the app, but you'll learn more if you understand some programming basics. The app has a user-friendly dashboard that anyone can use.</p>
+
+        <h3>Q: What if I see an error?</h3>
+        <p><strong>A:</strong> Common errors and what they mean:</p>
+        <ul>
+            <li><strong>"Permission denied":</strong> Run as administrator/root</li>
+            <li><strong>"Address already in use":</strong> Another program is using port 8787. Close it or change the port.</li>
+            <li><strong>"No capture device found":</strong> Install WinPcap (Windows) or run with sudo (Linux/Mac)</li>
+            <li><strong>"Connection timeout":</strong> The test website didn't respond. Try a different site.</li>
+        </ul>
+
+        <h3>Q: Can this harm my computer?</h3>
+        <p><strong>A:</strong> No. The app only:</p>
+        <ul>
+            <li>Runs on <code>127.0.0.1</code> (your own computer)</li>
+            <li>Captures network traffic YOU create</li>
+            <li>Saves data to a local database</li>
+            <li>Does NOT install drivers or modify system files permanently</li>
+        </ul>
+
+        <h3>Q: What's the difference between baseline and experiment phases?</h3>
+        <p><strong>A:</strong></p>
+        <ul>
+            <li><strong>Baseline:</strong> A normal connection without any tricks (to see how it normally works)</li>
+            <li><strong>Experiment:</strong> A connection using one of the 57 methods (to see if the trick works)</li>
+        </ul>
+        <p>The app compares these two to see if the method made a difference!</p>
+
+        <h3>Q: Why are there so many files?</h3>
+        <p><strong>A:</strong> Real software is modular! Instead of one giant file, code is split into:</p>
+        <ul>
+            <li>Small, focused files that each do one thing</li>
+            <li>Organized folders by purpose</li>
+            <li>Separate files for tests, configs, and documentation</li>
+        </ul>
+        <p>This makes the code <strong>easier to maintain, understand, and modify</strong>.</p>
+
+        <!-- SECTION 9: NEXT STEPS -->
+        <h2>🎯 Section 9: Ready to Dive Deeper?</h2>
+
+        <div class="tip">
+            <strong>🎉 Congratulations!</strong> You now understand the basics. You're ready to explore the full tutorials!
+        </div>
+
+        <div class="nav-buttons">
+            <a href="START HERE - MedoDPI Programming Course.html">📘 Main Tutorial: Complete Course</a>
+            <a href="ALL SOURCE FILES - CLICK TO EXPLAIN.html">💻 Code Browser: All Source Files</a>
+        </div>
+
+        <h3>✨ Key Takeaways</h3>
+        <ol>
+            <li><strong>MedoDPI is an educational tool</strong> for understanding network traffic and internet blocking</li>
+            <li><strong>It includes 57 different methods</strong> to test against DPI and censorship</li>
+            <li><strong>The app captures and analyzes packets</strong> so you can see exactly what's happening</li>
+            <li><strong>It's written in Go</strong> for speed and network performance</li>
+            <li><strong>You don't need to understand everything at once</strong> - start simple and build up!</li>
+        </ol>
+
+        <div class="warning">
+            <strong>📌 Remember:</strong> Learning programming and networking takes time. Don't get frustrated if something doesn't make sense immediately. Keep experimenting, ask questions, and revisit concepts as you learn more. Every expert was once a beginner!
+        </div>
+
+        <hr style="margin: 40px 0; border: none; border-top: 2px solid #e5e7eb;">
+
+        <p style="text-align: center; color: #6b7280; font-size: 0.95em;">
+            <strong>Created:</strong> December 2024 | <strong>Purpose:</strong> Beginner supplement to MedoDPI tutorials<br>
+            This document is designed to be read <em>before</em> the main technical documentation.
+        </p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,1009 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FAQ - MedoDPI Common Questions</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            line-height: 1.8;
+            color: #1f2937;
+            background: linear-gradient(135deg, #f9fafb 0%, #e5e7eb 100%);
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        h1 {
+            background: linear-gradient(135deg, #0d9488, #2563eb);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-size: 2.8em;
+            margin-bottom: 15px;
+            border-bottom: 4px solid #0d9488;
+            padding-bottom: 15px;
+        }
+        .intro {
+            background: #e0f2fe;
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 5px solid #0ea5e9;
+            margin: 25px 0;
+        }
+        .category {
+            margin: 40px 0;
+        }
+        .category-title {
+            background: #f3f4f6;
+            color: #1f2937;
+            padding: 15px 20px;
+            border-left: 5px solid #0d9488;
+            font-size: 1.5em;
+            font-weight: bold;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        .faq-item {
+            margin: 20px 0;
+            border: 2px solid #e5e7eb;
+            border-radius: 10px;
+            overflow: hidden;
+            transition: all 0.3s;
+        }
+        .faq-item:hover {
+            border-color: #0d9488;
+            box-shadow: 0 4px 12px rgba(13, 148, 136, 0.15);
+        }
+        .question {
+            background: #f9fafb;
+            padding: 18px 20px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1em;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: background 0.3s;
+            user-select: none;
+        }
+        .question:hover {
+            background: #f3f4f6;
+        }
+        .question-icon {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0d9488, #2563eb);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+        .answer {
+            padding: 20px;
+            background: white;
+            display: none;
+        }
+        .faq-item.active .answer {
+            display: block;
+        }
+        .faq-item.active .question {
+            background: #e0f2fe;
+        }
+        .answer p {
+            margin: 12px 0;
+        }
+        .answer ul, .answer ol {
+            margin: 12px 0;
+            padding-left: 25px;
+        }
+        .answer li {
+            margin: 8px 0;
+        }
+        code {
+            background: #1f2937;
+            color: #10b981;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 15px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+        }
+        .tip-box {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .warning-box {
+            background: #fef3c7;
+            border-left: 4px solid #f59e0b;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .success-box {
+            background: #dcfce7;
+            border-left: 4px solid #16a34a;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 10px;
+            text-align: left;
+        }
+        th {
+            background: #f3f4f6;
+            font-weight: bold;
+        }
+        .expand-all {
+            background: #0d9488;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            margin: 20px 0;
+            transition: background 0.3s;
+        }
+        .expand-all:hover {
+            background: #0f766e;
+        }
+        .search-box {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #d1d5db;
+            border-radius: 10px;
+            font-size: 1em;
+            margin: 20px 0;
+            transition: border-color 0.3s;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: #0d9488;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>❓ Frequently Asked Questions (FAQ)</h1>
+        
+        <div class="intro">
+            <p><strong>🎯 Quick Answers to Common Questions</strong></p>
+            <p>Can't find what you're looking for? Use the search box below or expand all questions!</p>
+        </div>
+
+        <input type="text" class="search-box" id="faq-search" placeholder="🔍 Search questions... (type keywords like 'install', 'error', 'method')">
+        
+        <button class="expand-all" onclick="toggleAllFAQs()">Expand All Questions</button>
+
+        <!-- CATEGORY: GETTING STARTED -->
+        <div class="category">
+            <div class="category-title">🏁 Getting Started</div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What is MedoDPI and what does it do?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>MedoDPI</strong> is an educational tool that helps you:</p>
+                    <ol>
+                        <li><strong>Learn</strong> how internet traffic works at a deep level</li>
+                        <li><strong>Test</strong> different techniques to bypass internet censorship and DPI (Deep Packet Inspection)</li>
+                        <li><strong>Capture and analyze</strong> network packets to understand what's happening</li>
+                        <li><strong>Experiment</strong> with 57 different methods that modify traffic in various ways</li>
+                    </ol>
+                    <div class="tip-box">
+                        <strong>💡 Think of it as:</strong> A laboratory for understanding how governments and ISPs can block websites, and how those blocks might be circumvented.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Is this legal to use?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Short answer:</strong> Using it for education and research is generally legal. Using it to bypass restrictions depends on your country's laws.</p>
+                    
+                    <table>
+                        <tr>
+                            <th>Use Case</th>
+                            <th>Legal Status</th>
+                        </tr>
+                        <tr>
+                            <td>Learning how networks work</td>
+                            <td>✅ Legal everywhere</td>
+                        </tr>
+                        <tr>
+                            <td>Testing on your own network</td>
+                            <td>✅ Legal everywhere</td>
+                        </tr>
+                        <tr>
+                            <td>Academic research</td>
+                            <td>✅ Legal everywhere</td>
+                        </tr>
+                        <tr>
+                            <td>Bypassing censorship</td>
+                            <td>⚠️ Depends on your country</td>
+                        </tr>
+                        <tr>
+                            <td>Attacking others' networks</td>
+                            <td>❌ Illegal everywhere</td>
+                        </tr>
+                    </table>
+
+                    <div class="warning-box">
+                        <strong>⚠️ Important:</strong> Always check your local laws. This tool is for educational purposes. The developers are not responsible for misuse.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Do I need to be a programmer to use this?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>No!</strong> You can use the app's dashboard without programming knowledge.</p>
+                    
+                    <p><strong>What you CAN do without programming:</strong></p>
+                    <ul>
+                        <li>Run tests with any of the 57 methods</li>
+                        <li>View captured packets</li>
+                        <li>Analyze results</li>
+                        <li>Compare different methods</li>
+                        <li>Export data for further analysis</li>
+                    </ul>
+
+                    <p><strong>What DOES require programming:</strong></p>
+                    <ul>
+                        <li>Modifying existing methods</li>
+                        <li>Creating new methods</li>
+                        <li>Understanding the source code</li>
+                        <li>Contributing to the project</li>
+                    </ul>
+
+                    <div class="success-box">
+                        <strong>✅ Recommendation:</strong> Start using the dashboard first. As you get comfortable, gradually learn Go programming to understand and modify the code.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What are the system requirements?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Minimum Requirements:</strong></p>
+                    <ul>
+                        <li><strong>OS:</strong> Windows 10+, Linux (kernel 4.0+), macOS 10.14+</li>
+                        <li><strong>RAM:</strong> 2 GB (4 GB recommended)</li>
+                        <li><strong>Disk:</strong> 500 MB for app + space for captures</li>
+                        <li><strong>Network:</strong> Internet connection (for testing)</li>
+                        <li><strong>Browser:</strong> Firefox (preferred) or Chrome</li>
+                    </ul>
+
+                    <p><strong>Additional Requirements for Packet Capture:</strong></p>
+                    <ul>
+                        <li><strong>Windows:</strong> WinPcap or Npcap</li>
+                        <li><strong>Linux:</strong> libpcap (usually pre-installed)</li>
+                        <li><strong>macOS:</strong> libpcap (built-in)</li>
+                        <li><strong>Permissions:</strong> Administrator/root access</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATEGORY: INSTALLATION -->
+        <div class="category">
+            <div class="category-title">⚙️ Installation & Setup</div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>How do I install MedoDPI?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>MedoDPI is a single executable - no installation needed!</strong></p>
+                    
+                    <p><strong>Steps:</strong></p>
+                    <ol>
+                        <li>Download the binary for your OS from the release page</li>
+                        <li>Extract the archive (if zipped)</li>
+                        <li>On Linux/Mac, make it executable: <code>chmod +x medodpi</code></li>
+                        <li>Run it: <code>./medodpi</code> (Linux/Mac) or <code>medodpi.exe</code> (Windows)</li>
+                        <li>Open your browser to <code>http://127.0.0.1:8787</code></li>
+                    </ol>
+
+                    <div class="tip-box">
+                        <strong>💡 Tip:</strong> Put the executable in a dedicated folder. The app will create a <code>data/</code> folder next to it for storing captures and results.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Why do I get "permission denied" errors?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Packet capture requires elevated privileges.</strong></p>
+                    
+                    <p><strong>Solutions:</strong></p>
+                    
+                    <p><strong>Windows:</strong></p>
+                    <ol>
+                        <li>Right-click <code>medodpi.exe</code></li>
+                        <li>Choose "Run as administrator"</li>
+                        <li>Approve the UAC prompt</li>
+                    </ol>
+
+                    <p><strong>Linux:</strong></p>
+                    <pre><code>sudo ./medodpi</code></pre>
+
+                    <p><strong>macOS:</strong></p>
+                    <pre><code>sudo ./medodpi</code></pre>
+
+                    <div class="warning-box">
+                        <strong>⚠️ Alternative:</strong> Some methods don't require capture. Try testing without admin rights first - you'll only need elevated permissions for methods that capture raw packets.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What is WinPcap/Npcap and do I need it?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>WinPcap/Npcap</strong> allows programs to capture network packets on Windows.</p>
+
+                    <p><strong>Do you need it?</strong> Yes, if you want to:</p>
+                    <ul>
+                        <li>Capture packets during tests</li>
+                        <li>See detailed network traffic</li>
+                        <li>Analyze what methods are doing</li>
+                    </ul>
+
+                    <p><strong>Installation:</strong></p>
+                    <ol>
+                        <li>Download Npcap from <code>https://npcap.com/</code></li>
+                        <li>Run the installer</li>
+                        <li>Check "Install in WinPcap API-compatible mode"</li>
+                        <li>Restart your computer</li>
+                        <li>Run MedoDPI as administrator</li>
+                    </ol>
+
+                    <div class="tip-box">
+                        <strong>💡 Wireshark:</strong> If you have Wireshark installed, you already have Npcap!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATEGORY: USING THE APP -->
+        <div class="category">
+            <div class="category-title">🎮 Using the App</div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What's the difference between baseline and experiment?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Baseline:</strong> A <em>normal</em> connection with no modifications.</p>
+                    <p><strong>Experiment:</strong> A connection using one of the 57 methods (with modifications).</p>
+
+                    <table>
+                        <tr>
+                            <th>Aspect</th>
+                            <th>Baseline</th>
+                            <th>Experiment</th>
+                        </tr>
+                        <tr>
+                            <td><strong>Purpose</strong></td>
+                            <td>See how it normally works</td>
+                            <td>Test if a method helps</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Traffic</strong></td>
+                            <td>Standard, unmodified</td>
+                            <td>Modified by the method</td>
+                        </tr>
+                        <tr>
+                            <td><strong>When to use</strong></td>
+                            <td>Always run first</td>
+                            <td>After baseline</td>
+                        </tr>
+                    </table>
+
+                    <div class="success-box">
+                        <strong>✅ Best Practice:</strong> Always compare baseline vs experiment. If baseline fails, the method isn't the problem - the website or network is!
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Which method should I try first?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Start with Method 01!</strong> It's the simplest and easiest to understand.</p>
+
+                    <p><strong>Recommended Learning Order:</strong></p>
+                    <ol>
+                        <li><strong>Method 01:</strong> HTTP request fragmentation (simple, effective)</li>
+                        <li><strong>Method 02-05:</strong> Other HTTP tricks</li>
+                        <li><strong>Method 10:</strong> Basic TLS modifications</li>
+                        <li><strong>Method 20:</strong> DNS-based techniques</li>
+                        <li><strong>Method 30+:</strong> Advanced combinations</li>
+                    </ol>
+
+                    <div class="tip-box">
+                        <strong>💡 Pro Tip:</strong> Read the method description first! Each method explains what it does and why it might work.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What website should I test against?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>For learning, use simple, stable sites:</strong></p>
+
+                    <table>
+                        <tr>
+                            <th>Website</th>
+                            <th>Why Use It</th>
+                        </tr>
+                        <tr>
+                            <td><code>http://example.com</code></td>
+                            <td>Simple HTTP, minimal content, very stable</td>
+                        </tr>
+                        <tr>
+                            <td><code>http://neverssl.com</code></td>
+                            <td>Designed for testing, always HTTP (no HTTPS)</td>
+                        </tr>
+                        <tr>
+                            <td><code>https://www.google.com</code></td>
+                            <td>HTTPS test, widely available</td>
+                        </tr>
+                        <tr>
+                            <td><code>https://1.1.1.1</code></td>
+                            <td>Cloudflare DNS page, good for DNS tests</td>
+                        </tr>
+                    </table>
+
+                    <div class="warning-box">
+                        <strong>⚠️ Avoid:</strong> Complex sites with lots of JavaScript, CDNs, or anti-bot protection while learning. They make it hard to tell if failures are due to the method or the site's complexity.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>How do I read the packet capture?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Packets are shown in chronological order. Here's what to look for:</strong></p>
+
+                    <ol>
+                        <li><strong>DNS packets</strong> (usually first):
+                            <ul>
+                                <li>Query: "What's the IP for example.com?"</li>
+                                <li>Response: "It's 93.184.216.34"</li>
+                            </ul>
+                        </li>
+                        
+                        <li><strong>TCP handshake</strong> (connection setup):
+                            <ul>
+                                <li>SYN: Client starts connection</li>
+                                <li>SYN-ACK: Server accepts</li>
+                                <li>ACK: Connection established</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>TLS handshake</strong> (if HTTPS):
+                            <ul>
+                                <li>Client Hello: Request encryption</li>
+                                <li>Server Hello: Accept and send certificate</li>
+                                <li>Key Exchange: Agree on encryption keys</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>HTTP request/response</strong>:
+                            <ul>
+                                <li>GET /page.html HTTP/1.1</li>
+                                <li>HTTP/1.1 200 OK</li>
+                                <li>Data packets with content</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>TCP teardown</strong> (closing):
+                            <ul>
+                                <li>FIN: I'm done sending</li>
+                                <li>FIN-ACK: OK, I'm done too</li>
+                            </ul>
+                        </li>
+                    </ol>
+
+                    <div class="tip-box">
+                        <strong>💡 Quick Check:</strong> If you see DNS → TCP handshake → HTTP 200, the connection succeeded normally!
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATEGORY: TROUBLESHOOTING -->
+        <div class="category">
+            <div class="category-title">🔧 Troubleshooting</div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>My test failed with "Connection timeout". What now?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Systematic debugging steps:</strong></p>
+
+                    <ol>
+                        <li><strong>Check if the website is up:</strong>
+                            <ul>
+                                <li>Open it in a regular browser</li>
+                                <li>If it doesn't load there, it's not MedoDPI's fault!</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Run baseline first:</strong>
+                            <ul>
+                                <li>If baseline fails, the problem isn't the method</li>
+                                <li>Could be: firewall, DNS, or network issue</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Check the packets:</strong>
+                            <ul>
+                                <li>Did DNS lookup succeed? (Look for DNS response)</li>
+                                <li>Did TCP SYN go out? (Connection attempt)</li>
+                                <li>Was there a SYN-ACK reply? (Server responded)</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Common causes:</strong>
+                            <ul>
+                                <li>Firewall blocking the connection</li>
+                                <li>Website is actually down</li>
+                                <li>DNS lookup failed</li>
+                                <li>Method is too aggressive</li>
+                            </ul>
+                        </li>
+                    </ol>
+
+                    <div class="success-box">
+                        <strong>✅ Try this:</strong> Test with <code>http://example.com</code>. If that works, your setup is fine - try a different target site.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>The dashboard won't load in my browser</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Quick fixes:</strong></p>
+
+                    <ol>
+                        <li><strong>Check if the app is running:</strong>
+                            <ul>
+                                <li>Look at the terminal/command prompt</li>
+                                <li>Should say "MedoDPI browser application: http://127.0.0.1:8787"</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Try the exact URL:</strong>
+                            <ul>
+                                <li>Use <code>http://127.0.0.1:8787</code> (not https!)</li>
+                                <li>Don't use <code>localhost</code> - use the IP address</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Check for port conflicts:</strong>
+                            <ul>
+                                <li>Another app might be using port 8787</li>
+                                <li>Try: <code>medodpi --listen 127.0.0.1:9999</code></li>
+                                <li>Then access: <code>http://127.0.0.1:9999</code></li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Firewall/antivirus:</strong>
+                            <ul>
+                                <li>Temporarily disable and try again</li>
+                                <li>Add exception for medodpi.exe</li>
+                            </ul>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>No packets are being captured</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Checklist:</strong></p>
+
+                    <div class="warning-box">
+                        <strong>⚠️ Most Common Cause:</strong> Not running with administrator/root privileges!
+                    </div>
+
+                    <ol>
+                        <li><strong>Run as admin/sudo:</strong>
+                            <ul>
+                                <li>Windows: Right-click → "Run as administrator"</li>
+                                <li>Linux/Mac: <code>sudo ./medodpi</code></li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Install packet capture library:</strong>
+                            <ul>
+                                <li>Windows: Install Npcap from npcap.com</li>
+                                <li>Linux: <code>sudo apt-get install libpcap-dev</code></li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Check network interface:</strong>
+                            <ul>
+                                <li>Make sure your network adapter is active</li>
+                                <li>VPN or virtual adapters can interfere</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Verify in terminal:</strong>
+                            <ul>
+                                <li>Look for capture-related messages</li>
+                                <li>Any error about pcap or permissions?</li>
+                            </ul>
+                        </li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATEGORY: UNDERSTANDING RESULTS -->
+        <div class="category">
+            <div class="category-title">📊 Understanding Results</div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What does "success" actually mean?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>A test is "successful" when:</strong></p>
+                    <ul>
+                        <li>✅ Connection completed without errors</li>
+                        <li>✅ HTTP response was received (usually 200 OK)</li>
+                        <li>✅ Data was transferred successfully</li>
+                        <li>✅ No RST (reset) packets indicating forced closure</li>
+                    </ul>
+
+                    <p><strong>Success does NOT mean:</strong></p>
+                    <ul>
+                        <li>❌ The method will always work</li>
+                        <li>❌ DPI was definitely bypassed</li>
+                        <li>❌ This will work on blocked sites in your country</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <strong>💡 Think of it this way:</strong> Success means "the connection completed normally using this method." To know if DPI was bypassed, you'd need to test on an actually-blocked site.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Why do some methods produce more packets than baseline?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Methods modify traffic in ways that can create more packets:</strong></p>
+
+                    <table>
+                        <tr>
+                            <th>Reason</th>
+                            <th>Example</th>
+                        </tr>
+                        <tr>
+                            <td><strong>Fragmentation</strong></td>
+                            <td>Method 01 splits one request into multiple small packets</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Fake packets</strong></td>
+                            <td>Some methods send decoy data that's later ignored</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Retransmissions</strong></td>
+                            <td>Aggressive methods may cause the server to request resends</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Extra handshakes</strong></td>
+                            <td>Methods that reconnect or use multiple connections</td>
+                        </tr>
+                    </table>
+
+                    <div class="success-box">
+                        <strong>✅ This is normal!</strong> More packets isn't bad - it's often the whole point. DPI systems may not handle unusual packet patterns well.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>What's a "good" test duration?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Typical durations for simple sites:</strong></p>
+
+                    <table>
+                        <tr>
+                            <th>Phase</th>
+                            <th>Typical Duration</th>
+                            <th>Notes</th>
+                        </tr>
+                        <tr>
+                            <td>DNS Lookup</td>
+                            <td>10-50ms</td>
+                            <td>Can be much longer on first run</td>
+                        </tr>
+                        <tr>
+                            <td>TCP Handshake</td>
+                            <td>10-100ms</td>
+                            <td>Depends on distance to server</td>
+                        </tr>
+                        <tr>
+                            <td>TLS Handshake</td>
+                            <td>50-200ms</td>
+                            <td>Adds overhead for HTTPS</td>
+                        </tr>
+                        <tr>
+                            <td>HTTP Request/Response</td>
+                            <td>50-500ms</td>
+                            <td>Depends on content size</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total (HTTP)</strong></td>
+                            <td><strong>100-500ms</strong></td>
+                            <td>For simple pages</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Total (HTTPS)</strong></td>
+                            <td><strong>200-800ms</strong></td>
+                            <td>For simple pages</td>
+                        </tr>
+                    </table>
+
+                    <div class="warning-box">
+                        <strong>⚠️ If your test takes 10+ seconds:</strong> Something is probably wrong (timeout, retries, or the method is very slow). Check the packets to see what's happening.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CATEGORY: ADVANCED -->
+        <div class="category">
+            <div class="category-title">🚀 Advanced Questions</div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Can I use this in production / as a real VPN?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>No, MedoDPI is NOT production-ready:</strong></p>
+
+                    <ul>
+                        <li>❌ It's designed for research and education, not daily use</li>
+                        <li>❌ No security audit has been performed</li>
+                        <li>❌ Methods may be detectable and blocked</li>
+                        <li>❌ Not optimized for speed or reliability</li>
+                        <li>❌ No support for all applications (only specific tests)</li>
+                    </ul>
+
+                    <p><strong>For production censorship circumvention, use:</strong></p>
+                    <ul>
+                        <li>✅ Tor</li>
+                        <li>✅ Established VPN services</li>
+                        <li>✅ Shadowsocks</li>
+                        <li>✅ V2Ray</li>
+                        <li>✅ Other mature, tested tools</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <strong>💡 MedoDPI's value:</strong> Understanding HOW these techniques work so you can contribute to or improve production tools.
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>How do I create my own method?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>High-level steps:</strong></p>
+
+                    <ol>
+                        <li><strong>Understand an existing method:</strong>
+                            <ul>
+                                <li>Read <code>internal/experiment/method01.go</code></li>
+                                <li>Understand its structure and flow</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Copy and modify:</strong>
+                            <ul>
+                                <li>Copy <code>method01.go</code> to <code>method58.go</code></li>
+                                <li>Change the technique (different fragmentation, timing, etc.)</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Register your method:</strong>
+                            <ul>
+                                <li>Add entry to <code>internal/experiment/registry.json</code></li>
+                                <li>Include name, description, category</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Test it:</strong>
+                            <ul>
+                                <li>Rebuild: <code>go build -o medodpi cmd/medodpi/main.go</code></li>
+                                <li>Run tests against simple sites</li>
+                                <li>Check if it behaves as expected</li>
+                            </ul>
+                        </li>
+
+                        <li><strong>Add tests (optional but recommended):</strong>
+                            <ul>
+                                <li>Create <code>method58_test.go</code></li>
+                                <li>Test edge cases and error handling</li>
+                            </ul>
+                        </li>
+                    </ol>
+
+                    <div class="success-box">
+                        <strong>✅ Start simple:</strong> Your first custom method could be as simple as "send first byte, wait 100ms, send the rest." Complexity comes later!
+                    </div>
+                </div>
+            </div>
+
+            <div class="faq-item" onclick="toggleFAQ(this)">
+                <div class="question">
+                    <div class="question-icon">Q</div>
+                    <span>Can I export and analyze captures in Wireshark?</span>
+                </div>
+                <div class="answer">
+                    <p><strong>Yes! This is highly recommended for learning.</strong></p>
+
+                    <p><strong>How to export:</strong></p>
+                    <ol>
+                        <li>Run a test in MedoDPI</li>
+                        <li>Find the capture in <code>datata/captures/</code></li>
+                        <li>Files are saved as <code>.pcap</code> or <code>.pcapng</code></li>
+                        <li>Right-click → Open with Wireshark</li>
+                    </ol>
+
+                    <p><strong>What you gain from Wireshark:</strong></p>
+                    <ul>
+                        <li>More detailed protocol dissection</li>
+                        <li>Advanced filtering options</li>
+                        <li>Flow graphs and statistics</li>
+                        <li>Time sequence diagrams</li>
+                        <li>Export to various formats</li>
+                    </ul>
+
+                    <div class="tip-box">
+                        <strong>💡 Learning Path:</strong>
+                        <ol>
+                            <li>Start with MedoDPI's built-in viewer (simpler)</li>
+                            <li>Graduate to Wireshark when you want deeper analysis</li>
+                            <li>Use both: MedoDPI for quick checks, Wireshark for investigation</li>
+                        </ol>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div style="background: #f3f4f6; padding: 20px; border-radius: 10px; margin-top: 40px; text-align: center;">
+            <p style="margin: 10px 0;"><strong>Still have questions?</strong></p>
+            <p>Check the other tutorial documents or search online for networking/Go programming resources.</p>
+            <p style="margin-top: 15px; color: #6b7280; font-size: 0.95em;">
+                <strong>Created:</strong> December 2024 | <strong>Purpose:</strong> Answer common beginner questions about MedoDPI
+            </p>
+        </div>
+    </div>
+
+    <script>
+        function toggleFAQ(element) {
+            element.classList.toggle('active');
+        }
+
+        function toggleAllFAQs() {
+            const items = document.querySelectorAll('.faq-item');
+            const allExpanded = Array.from(items).every(item => item.classList.contains('active'));
+            
+            items.forEach(item => {
+                if (allExpanded) {
+                    item.classList.remove('active');
+                } else {
+                    item.classList.add('active');
+                }
+            });
+
+            const button = document.querySelector('.expand-all');
+            button.textContent = allExpanded ? 'Expand All Questions' : 'Collapse All Questions';
+        }
+
+        // Search functionality
+        document.getElementById('faq-search').addEventListener('input', function(e) {
+            const searchTerm = e.target.value.toLowerCase();
+            const faqItems = document.querySelectorAll('.faq-item');
+
+            faqItems.forEach(item => {
+                const question = item.querySelector('.question span').textContent.toLowerCase();
+                const answer = item.querySelector('.answer').textContent.toLowerCase();
+                
+                if (question.includes(searchTerm) || answer.includes(searchTerm)) {
+                    item.style.display = 'block';
+                    if (searchTerm.length > 2) {
+                        item.classList.add('active'); // Auto-expand matches
+                    }
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        });
+    </script>
+</body>
+</html>

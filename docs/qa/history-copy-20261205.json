@@ -1,0 +1,30 @@
+{
+  "Status": "PASS",
+  "Source": "testdata\\e2e-1796420355383\\medodpi.db",
+  "Copy": ".cache\\qa-history-copy-1796423540411483500",
+  "PreservedMetadata": {
+    "experiment": {
+      "Count": 17,
+      "SHA256": "7d3f5356326e90e1c857e11a700a2dac7f34a1d42348ed3b7a261131e6bf14ae"
+    },
+    "capture": {
+      "Count": 4,
+      "SHA256": "fc6ffbad5ac4c200ca74033cfe6677a50f132a4f5f449a71df5ea288f7e8b70a"
+    },
+    "vpn_profile": {
+      "Count": 0,
+      "SHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "vpn_session": {
+      "Count": 0,
+      "SHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "settings": {
+      "Count": 0,
+      "SHA256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "IntegrityCheck": "ok",
+  "ActiveMethods": 57,
+  "Limitations": "DB-only copy; historical packet files were not relocated. No VPN connection changes."
+}

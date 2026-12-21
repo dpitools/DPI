@@ -1,0 +1,66 @@
+{
+  "BuildDate": "2026-12-12",
+  "GoVersion": "go1.26.0",
+  "BuildCommand": "bash scripts/build.sh",
+  "WindowsRuntimeTested": false,
+  "LinuxCapabilities": {
+    "bin/medodpi": "cap_net_admin,cap_net_raw=ep",
+    "bin/linux-amd64/medodpi": "cap_net_admin,cap_net_raw=ep"
+  },
+  "Artifacts": [
+    {
+      "Path": "bin/medodpi",
+      "Bytes": 28607648,
+      "SHA256": "30e45ced707040d0366b77c9b6673c766934c56ddc073b13d9490b6d3d395aa7",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/client-agent",
+      "Bytes": 17263576,
+      "SHA256": "3bbc8093329add70d0cc349d247df4acba43494075ebf6d0130e88b678cac728",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/server-agent",
+      "Bytes": 16994160,
+      "SHA256": "a78c5cc40dd9907995c1ed32eb5ef0725f50bc6bce7fcf18ae452feaec554be6",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/medodpi.exe",
+      "Bytes": 28165120,
+      "SHA256": "365ffcb4b110c5646464fe1afd3065ac5951ee6d601441cd72c0d3945f47629d",
+      "Platform": "windows/amd64"
+    },
+    {
+      "Path": "bin/client-agent.exe",
+      "Bytes": 9311744,
+      "SHA256": "edf3b236df5cce914fa6bf160a8b93b4bd648cde75afbc9d3bf5177365d68320",
+      "Platform": "windows/amd64"
+    },
+    {
+      "Path": "bin/server-agent.exe",
+      "Bytes": 8899072,
+      "SHA256": "28d5f331c6d37db8e400db5e0637d387d5fc5e01e370f6f0036a24b7dbd02698",
+      "Platform": "windows/amd64"
+    },
+    {
+      "Path": "bin/linux-amd64/medodpi",
+      "Bytes": 28607648,
+      "SHA256": "30e45ced707040d0366b77c9b6673c766934c56ddc073b13d9490b6d3d395aa7",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/linux-amd64/client-agent",
+      "Bytes": 17263576,
+      "SHA256": "3bbc8093329add70d0cc349d247df4acba43494075ebf6d0130e88b678cac728",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/linux-amd64/server-agent",
+      "Bytes": 16994160,
+      "SHA256": "a78c5cc40dd9907995c1ed32eb5ef0725f50bc6bce7fcf18ae452feaec554be6",
+      "Platform": "linux/amd64"
+    }
+  ]
+}

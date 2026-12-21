@@ -1,0 +1,452 @@
+                               Detecting and Evading Censorship-in-Depth:
+                                  A Case Study of Iran’s Protocol Filter
+
+                        Kevin Bock          Yair Fax Kyle Reese Jasraj Singh                   Dave Levin
+                                                   University of Maryland
+
+
+                           Abstract                                   by Aryan et al. [3] in 2013, but to the best of our knowledge
+                                                                      was not used for years until it was turned back on this year.
+    As the censorship arms race advances, some nation-states
+                                                                      We are also unfamiliar with any work detailing how Iran’s
+are deploying “censorship-in depth,” composing multiple or-
+                                                                      protocol filter works or how to evade it—underscoring the dif-
+thogonal censorship mechanisms. This can make it more dif-
+                                                                      ficulties inherent in measuring and circumventing censorship-
+ficult to both measure and evade censorship. Earlier this year,
+                                                                      in-depth.
+Iran deployed their protocol filter that permits only a small set
+                                                                         In this paper, we present a detailed analysis of Iran’s pro-
+of protocols (DNS, HTTP, and HTTPS) and censors connec-
+                                                                      tocol filter: how it works, its limitations, and how it can be
+tions using any other protocol. Iran composes their protocol
+                                                                      defeated. Even though the protocol filter operates concur-
+filter with their standard censorship, threatening the success
+                                                                      rently with and on the same traffic as Iran’s standard deep
+of existing evasion tools and measurement efforts.
+                                                                      packet inspection (DPI)-based censorship, we demonstrate
+    In this paper, we present the first detailed analysis of Iran’s
+                                                                      that it is possible to engage with each censoring mechanism
+protocol filter: how it works, its limitations, and how it can
+                                                                      in isolation. That is, we show how to evade the filter only, the
+be defeated. We reverse engineer the fingerprints used by
+                                                                      regular censorship system only, and both in tandem. We used
+the protocol filter, enabling tool developers to bypass the
+                                                                      Geneva [4, 5], a genetic algorithm that automatically trains
+filter, and report on multiple packet-manipulation strategies
+                                                                      against censoring regimes in a black-box fashion to learn how
+that defeat the filter. Despite acting concurrently with and on
+                                                                      to evade them. We report on the three evasion techniques
+the same traffic as Iran’s standard DPI-based censorship, we
+                                                                      Geneva discovered, as well as the results from our follow-
+demonstrate that it is possible to engage with (and defeat)
+                                                                      on experiments that expose what the filter targets and what
+each censorship system in isolation. Our code is publicly
+                                                                      protocol fingerprints it uses.
+available at https://geneva.cs.umd.edu.
+                                                                         The rest of the paper is organized as follows. §2 reviews
+                                                                      prior work in measuring Iranian censorship. §3 describes our
+1   Introduction                                                      methodology and vantage points we use for our experiments.
+                                                                      §4 presents our analysis of the protocol filter. §5 discusses
+Censoring nation-states employ defense-in-depth, layering             how the protocol filter can be evaded. Finally, §6 concludes.
+multiple orthogonal censorship mechanisms to make it more
+difficult to communicate with certain destinations or via cer-        2   Prior Work
+tain protocols. Typically, such “censorship-in-depth” involves
+wholly different systems, such as combining lemon DNS re-             Iranian censorship has been studied in broader efforts to mea-
+sponses [2,14], IP blocking [5,18], and TLS SNI blocking [4].         sure global censorship [6, 10–13, 15]. There have been fewer
+As a result, each form of censorship targets different packets,       studies specific to how Iran’s censorship operates. Notably,
+and can often be studied and defeated in isolation.                   Anderson proposed a technique for detecting censorship via
+   Far less common are censorship mechanisms that directly            throttling in Iran [1].
+compose with one another, and target the same packets. In                 The most closely related study to ours was a 2013 study by
+such situations, it is more difficult to study censorship because     Aryan et al. [3]. They observed throttling between two vantage
+the two mechanisms’ side effects can be conflated, and it is          points that affected SSH, custom obfuscated SSH, and custom
+more difficult to evade censorship because one must evade             obfuscated HTTP. Since HTTP and HTTPS were unaffected,
+both mechanisms simultaneously.                                       the authors hypothesized that Iran had deployed a protocol
+   In early 2020, Iran launched such a form of censorship-in-         filter and were throttling connections that did not match HTTP
+depth by deploying their protocol filter. A protocol filter only      and HTTPS. This behavior disappeared shortly after Iran’s
+allows a small list of protocols to be used, and censors proto-       June 2013 election, and to the best of our knowledge, there
+cols it forbids. A similar system in Iran was first reported on       have been no further reports on protocol filtering.
+   The censorship system observed by Aryan et al. in 2013
+differs significantly from what we observe in 2020. First, the
+censorship mechanism is different; the prior system throttled
+forbidden protocols, but we observe outright dropping of all                            Protocol                 Standard
+packets for some period of time. Second, the affected ports                               Filter                Censorship
+appear to be different; Aryan et al. observed filtering of SSH
+but not HTTP, but we find this no longer to be true (we find                                        Permitted                        Internet
+
+more nuanced behavior, and test a wider set of protocols). We
+                                                                       Client
+are the first to delve deeply into how the protocol filter works
+and how to evade it, and thus cannot compare our results                                                             Blackhole
+directly.                                                                                         Not permitted
+
+
+
+3     Methodology                                                  Figure 1: Iran’s layered censorship system, employing de-
+                                                                   fense in depth. Note that the order of censorship systems is
+We performed our experiments from 6 vantage points geo-            unknown; this is simply a graphical depiction.
+graphically dispersed within Iran: Fars, Isfahan, Khorasan,
+Razavi, Tehran, and Zanjan. These contain a mix of both
+residential and business networks.                                 The filter censors connections by dropping all packets from
+    In our experiments to measure the protocol filter (§4), we     the client in the flow1 . The protocol filter can be triggered
+performed active measurements from these vantage points            manually by sending any data stream on a monitored port that
+to servers we controlled outside of Iran, in Amazon EC2,           does not resemble a permitted protocol. Packets within the
+Microsoft Azure, and DigitalOcean (located geographically          censored flow from the server are unaffected: the client still
+in Japan, Ireland, the United States, Australia, and India). We    receives all of the packets sent by the server even after the
+find no significant difference in the behavior of the protocol     protocol filter has been tripped. However, because the client
+filter across any of our vantage points or external servers, nor   cannot acknowledge or respond to any data, the connection is
+did we observe any change in the behavior of the filter during     effectively censored.
+the course of our experiments to the time of writing.
+                                                                   Which ports and protocols does the filter monitor? From
+    To develop new evasion strategies (§5), we used Geneva [4,
+                                                                   our vantage points, we made connections to servers we con-
+5], an open-source genetic algorithm that trains directly
+                                                                   trolled outside of Iran and repeatedly sent messages contain-
+against live censors and automatically discovers censorship
+                                                                   ing just the string “test” (a payload that is not compliant
+evasion strategies. Geneva operates over an input packet
+                                                                   with any of the protocols we tested) between sleeps for ev-
+stream that triggers censorship (such as an HTTP GET request
+                                                                   ery possible destination port value (0-65535). Connections
+with a censored keyword), composes multiple packet manipu-
+                                                                   that time out identify which ports are likely affected by the
+lations (such as duplicating packets, fragmenting them, and
+                                                                   filter. We repeated this experiment three times to validate our
+tampering with them), and mutates them over a series of “gen-
+                                                                   results.
+erations” until it discovers ways to evade censorship. Geneva
+need only run at one side of a connection, either the client [5]       We find that Iran’s protocol filter affects only TCP traf-
+or the server [4]. We employ both in this study, and show that     fic, and only on ports 53 (commonly DNS), 80 (commonly
+Iran’s protocol filter can be evaded from either side.             HTTP), and 443 (commonly HTTPS). Traffic sent on any
+                                                                   other port is not filtered (and is therefore also not subject to
+                                                                   Iran’s standard censorship, which only operates over these
+4     Protocol Filter                                              same ports).
+                                                                       We then sent well-formatted messages of a variety of pro-
+In this section, we explore how Iran’s protocol filter operates    tocols (DNS, HTTP, HTTPS, SMTP, and SSH) on these ports.
+and whom it affects, and we detail precisely what properties       Of these, we find that the filter permits only DNS, HTTP, and
+it looks for when filtering DNS, HTTP, and HTTPS traffic.          HTTPS traffic. However, none of these are bound to their
+                                                                   standard ports: the filter matches all three protocols on any of
+4.1    How Iran’s Protocol Filter Works                            the three ports.
+
+We performed active measurements to answer the following           How many packets does the filter monitor? To answer
+questions about the mechanics of the protocol filter:              this question, we sent multiple packets with non-protocol
+                                                                   data (e.g., “test”) before well-formatted allowed protocol
+How does the protocol filter censor forbidden protocols?
+Once a connection is observed to be communicating with a              1 We define “flow” to refer to the unique four-tuple of source and destina-
+
+disallowed protocol, the protocol filter censors the connection.   tion IP addresses and ports.
+         #IPs     Provider                                                     #IPs      Provider
+        1,453     Amazon Technologies Inc.                                    4,541      Cloudflare, Inc.
+          565     Cloudflare, Inc.                                            1,465      Unknown
+          229     Akamai Technologies, Inc.                                     657      Google, LLC
+          171     Amazon.com, Inc.                                              657      Alisoft
+          167     Fastly                                                        580      Amazon Technologies, Inc.
+          146     DigitalOcean, LLC                                             544      Asia Pacific NIC
+           97     Amazon Data Services Limited                                  537      RIPE Network Coordination Centre
+           92     RIPE Network Coordination Centre                              287      Alibaba.com LLC
+           64     Linode                                                        277      Amazon.com, Inc.
+           60     Amazon Data Services                                          253      Akamai Technologies, Inc.
+
+    Table 1: Top 10 providers for affected IP addresses.                 Table 2: Top 10 providers for unaffected IP addresses
+
+
+data. We determined that the filter monitors the first two data-     requests on filtered ports2 . We find that segmenting our re-
+carrying packets from the client at the start of a connection.       quests too many times incurs censorship from the protocol
+If either of those two packets matches a protocol fingerprint,       filter, indicating that, like Iran’s regular censorship infras-
+the flow is unharmed; if no packet does, the second packet           tructure [3–5], the filter is incapable of reassembling TCP
+and rest of the flow are dropped.                                    segments. We also note that the filter also does not check the
+                                                                     checksums of the packets it processes.
+How long does the filter censor an offending flow? To
+test this, we intentionally tripped the protocol filter, waited an   4.2     Whom the Filter Is Applied To
+interval of time, and then sent non-data-carrying packets in
+the censored flow. Recall that once we trigger the filter, these     During our experiments, we noticed that the protocol filter is
+packets will be dropped if the filter is still censoring our flow.   not applied to all server IP addresses. We find that whether or
+We repeat this experiment with time intervals from 1 second          not an IP address is filtered is consistent between our vantage
+to 90 seconds, each time using different source ports to avoid       points; we could not identify any destination IP addresses
+experiments conflicting with one another.                            for which the protocol filter was active from one vantage but
+   We find that, once tripped, the filter will continue to drop      inactive from another.
+the offending flow’s network traffic for 60 seconds, but each           To identify which IP addresses are affected by the filter, we
+time an additional packet is sent in a flow, the 60 second           tested the effects of the filter on the Alexa top-20,000 most
+timer resets. This means that, in practice, because TCP will         popular websites. To avoid the effects of DNS censorship or
+retransmit packets that are not acknowledged, an offending           requesting IP addresses inside of Iran (as the requests would
+flow will be affected by the filter for much longer than 60          not cross the filter), we used dig outside of Iran to get IP
+seconds.                                                             addresses for all 20,000.
+                                                                        Inside of Iran, we set up an experiment with two conditions.
+Is the protocol filter bidirectional? “Bidirectional” censor-        Our experiment The first condition was a control: we made
+ship systems do not differentiate between the client being the       normal GET requests to all 20,000 IP addresses and recorded
+host inside or outside the nation-state. Iran’s standard censor-     the success or failure of each request. The second condition
+ship system operates bidirectionally; it can be triggered by         tested for the filter: we requested all 20,000 IP addresses again,
+making requests from outside the country to servers inside the       this time sending “G”, “ET”, and “/” in separate messages3 .
+country (or vice versa). As a result, bidirectional censorship       IP addresses that respond in the first condition but time out in
+is often easier for researchers to study.                            the second condition are likely affected by the protocol filter.
+   However, we find that the filter is not bidirectional: it only    We perform this experiment ten times to validate the results.
+affects connections where the client is inside Iran. The server         Over all ten experiments, 3,595 IP addresses (17.9%)
+also receives almost no indication censorship has taken place.       tripped the filter at least eight times. Of those, 3,499 were
+Recall that packets from the server are unaffected: unlike           affected all ten times (17.4%), and 278 (1.4%) IP addresses
+with the Great Firewall of China, which sends RSTs in both           were affected 3–7 times. Tables 1 and 2 show the number of
+directions [16], Iran’s protocol filter only affects the packets     IP addresses per provider that were affected and unaffected
+sent by the client. This makes it difficult to identify and study    by the protocol filter, respectively. Overall, we find that IP
+the protocol filter without vantage points within Iran.                 2 We disabled Nagle’s algorithm for this experiment to avoid spurious
+
+                                                                     segment reassembly interfering with our results.
+Can the protocol filter reassemble TCP segments? We re-                 3 We performed this experiment over raw sockets, with Nagle’s algorithm
+
+peatedly made valid but segmented DNS, HTTP, and HTTPS               again disabled.
+address provider is not correlated with whether the filter af-             \x00\x00\x01\x00\x00\x01
+fects an IP address or not, but some prefixes are affected                 \x00\x00\x00\x00\x00\x00
+significantly more heavily than others.
+                                                                         The last requirement appears to be a bug in the implemen-
+Case Study: Cloudflare We explore how Cloudflare in par-
+                                                                      tation of the DNS fingerprint. Recall that the DNS-over-UDP
+ticular is affected by Iran’s protocol filter, as Cloudflare hosts
+                                                                      header is slightly different than DNS-over-TCP’s; over TCP,
+the most IP addresses from our dataset. Cloudflare makes its
+                                                                      the DNS header includes a length field [9]. Since the fil-
+entire list of IP addresses publicly available4 . Many of these
+                                                                      ter is only active over TCP but does not take the extra field
+prefixes are prohibitively large; instead of testing every IP ad-
+                                                                      into account, it will never match a legitimate DNS-over-TCP
+dress in each prefix, we sampled 256 IP addresses at random
+                                                                      packet. We believe the reason this oversight has not caused a
+from each prefix to test. We performed a similar experiment
+                                                                      significant issue is because DNS-over-TCP generally only re-
+to the one above: given a Cloudflare IP address, we made two
+                                                                      quires a single data-carrying packet from the client, but Iran’s
+requests to it (first normally, then segmented); IP addresses
+                                                                      protocol filter only begins dropping packets on the second
+that respond in the first condition but time out in the second
+                                                                      data-carrying packet.
+condition are likely affected. We repeated this experiment five
+                                                                         However, the faulty DNS fingerprint does still pose a prob-
+times for each prefix.
+                                                                      lem: clients can reuse DNS-over-TCP connections [7]. In
+   We found that only two of Cloudflare’s prefixes contained
+                                                                      such cases, the filter would allow the first query, but block any
+IP addresses that are affected by the filter: 104.18.0.0/16
+                                                                      subsequent queries made within 60 seconds.
+and 104.31.82.0/24. All of the IP addresses we tested in
+both of these prefixes were affected by the filter, but none of       HTTP Fingerprint To match the HTTP fingerprint, the fol-
+the IP addresses from the other prefixes were. It is unclear          lowing conditions must be met:
+why these prefixes are targeted specifically. We were unable
+to identify any commonality between the sites hosted on these           1. The TCP payload must be at least 8 bytes long.
+prefixes compared to unaffected prefixes.                               2. The payload must start with one of the following HTTP
+   We also performed traceroutes to a sample of the affected               verbs: GET, POST, HEAD, CONNECT, OPTIONS, DELETE, or
+and unaffected IP addresses owned by Cloudflare. We were                   PUT.
+unable to identify consistent routing differences between               3. The HTTP verb must be followed by one space.
+them. At this time, it is not clear why the protocol filter affects
+the IP addresses it does.                                                Note that two HTTP verbs are not supported by the proto-
+                                                                      col filter: PATCH and TRACE. Any website in the affected IP
+                                                                      address space that uses either of these would be censored.
+4.3     Protocol Fingerprints                                            For example, a message permitted by the HTTP fingerprint
+By repeatedly, manually tweaking the payloads of permitted            is: GET testing123.
+protocols and observing what gets censored and what does              HTTPS Fingerprint To match the HTTPS fingerprint, the
+not, we reverse engineered the filter’s fingerprints for each         following conditions must be met.
+protocol. Knowing the fingerprints can be a powerful tool
+for evaders: recall that the filter only monitors the first two         1. The TCP payload must be at least 41 bytes long: 5 bytes
+data-carrying packets, and thus sending compliant packets at               for the TLS header, 36 bytes for the TLS Client Hello.
+the start of a flow can allow all subsequent packets to bypass          2. The length field of the TLS Header must correctly de-
+the filter. Since the filter will match any of these fingerprints          scribe the length of the Client Hello.
+on all three ports, any fingerprint can be used on any protocol-        3. The TLS version header (bytes 2 and 3 of the TCP pay-
+filtered ports.                                                            load) must be TLS 1.0 (\x03\x01), 1.1 (\x03\x02), or
+DNS Fingerprint To match the protocol filter’s fingerprint                 1.2 (\x03\x03).
+for DNS-over-TCP, the following conditions must be met:
+                                                                         The last requirement makes no practical difference; real
+  1. The TCP payload must be at least 12 bytes long.                  TLS 1.x Client Hellos all have TLS 1.0 in this field.
+  2. The query/response (qr) field must be 0.                            Also, the last requirement again appears to be an error
+  3. The question count must be less than 15.                         in the design of the protocol filter. It allows TLS versions
+  4. The answer count must be 0.                                      1.0, 1.1, and 1.2 to be declared, but this version field is not
+  5. The structure of the TCP payload must be a valid DNS-            used accurately in practice: TLS servers must accept any two
+     over-UDP header, not a DNS-over-TCP header.                      byte value in this field so long as the first byte is \x03 [8,
+                                                                      Appendix E].
+For example, the following message would be permitted by
+                                                                         The HTTPS fingerprint does not filter specific HTTPS con-
+the DNS fingerprint:
+                                                                      nections or applications; it simply enforces that generic TLS
+   4 https://www.cloudflare.com/ips/                                  is used. As a result, censorship evasion tools that use TLS
+will likely be unaffected by the protocol filter at this time,                     filter fingerprints and incur censorship. However, if the HTTP
+as they will fulfill the above fingerprint requirements by de-                     request is segmented such that the first segment fulfills the
+fault. This also means the protocol filter would spare more                        requirements of the HTTP fingerprint (it is at least 8 bytes
+secure DNS transport protocols, such as DNS-over-HTTPS                             long and is well-formed), and the Host: header is split across
+and DNS-over-TLS, if those protocols were used over one of                         the second segment, the strategy can defeat both the protocol
+the affected ports.                                                                filter and the HTTP censor.
+   After the first 5 bytes of the packet (the type, version, and                       Importantly (and as we will see throughout this section),
+the length), the protocol filter does not check any of the re-                     merely evading the regular censorship system does not neces-
+maining contents of the Client Hello. So long as the first 5                       sarily imply defeating the protocol filter.
+bytes match the fingerprint and the packet is of the proper
+length, the rest of the packet can comprise arbitrary data and
+bypass the filter.
+                                                                                   5.2    Evolving New Strategies
+   An example message that matches the HTTPS finger-                               To identify new strategies to defeat the protocol filter, we lever-
+print is: \x16\x03\x01\x02\x00 followed by 512 null bytes,                         aged Geneva, an open-source genetic algorithm designed to
+where \x16 is the indication of a handshake, \x03\x01 is                           evolve packet-manipulation strategies to evade censorship [5].
+TLS version (1.0), and \x02\x00 is the length of the Client                        Unlike most anti-censorship systems, Geneva does not require
+Hello (512 bytes).                                                                 deployment at both ends of the connection: it runs exclusively
+                                                                                   at one side (client or server) and defeats censorship by ma-
+Using Fingerprints We find that any of the fingerprints can
+                                                                                   nipulating the packet stream to confuse the censor without
+be used to evade the filter. This presents an opportunity for
+                                                                                   impacting the underlying connection. Geneva’s packet ma-
+censorship evasion tool developers: by sending any fingerprint
+                                                                                   nipulation strategies are expressed in a domain-specific lan-
+at the start of a connection (or injecting it as an “insertion
+                                                                                   guage [5]; we describe each in plain English, but to allow us
+packet” [5, 16, 17]), we can ensure the filter will permit the
+                                                                                   to unambiguously express strategies, we also present them
+rest of the flow, regardless of the actual protocol used. As
+                                                                                   using Geneva’s language.
+we will see in the next section, Geneva also independently
+discovers strategies to inject innocuous fingerprints from the                        Geneva evaluates strategies with a fitness function, which
+client-side.                                                                       returns a numeric score that captures how successful a given
+                                                                                   strategy is at evading censorship. Strategies that receive a
+                                                                                   higher score are more likely to survive and pass their “genetic
+5     Evading the Protocol Filter                                                  code” to the next generation. Geneva tries to perform some
+                                                                                   forbidden action while a strategy manipulates the packet se-
+In this section, we demonstrate how to evade Iran’s proto-                         quence: if the forbidden action succeeds, the fitness function
+col filter. We begin by demonstrating that known evasion                           rewards the strategy; if it fails, the strategy is punished. To
+strategies developed against Iran’s standard censorship infras-                    apply Geneva to the protocol filter, we wrote a custom fit-
+tructure do not apply to the protocol filter.                                      ness function. Our custom fitness function connected to a
+                                                                                   vantage point outside of Iran and repeatedly sent messages to
+5.1     Old Strategies Do Not Apply                                                intentionally trip the filter. As Geneva allows for new fitness
+                                                                                   functions to be added dynamically, this required no changes
+We first explored whether we could apply the same strategies                       to Geneva itself. Using this fitness function, we can test and
+that work against Iran’s regular censorship system (affecting                      train strategies directly against the filter. Note that this fit-
+HTTP and HTTPS) to evade the protocol filter.5 The only                            ness function does not try to trigger the standard censorship
+functioning strategy in Iran we are aware of is simple seg-                        system.
+mentation: simply splitting the censored request into multiple                        We deployed Geneva against the protocol filter with a sin-
+packets to take advantage of the censor’s inability to reassem-                    gle evolution from the client-side. We follow the original
+ble TCP segments. We find that no other strategies identified                      training hyperparameters outlined by Bock et al. [5] and con-
+by Geneva or prior work defeats Iran’s censorship system.                          figure Geneva with a population pool of 200 individuals and
+   Unfortunately, the effectiveness of the segmentation strat-                     50 generations. In under two hours, it discovered three simple
+egy depends on its implementation: it does not necessarily                         strategies that defeat it. All of the strategies discussed herein
+generalize, and at worst, can be counterproductive to evasion.                     have a 100% success rate against the protocol filter.
+In the worse case, if the HTTP request is segmented at a byte
+index less than 8, although the regular HTTP censor can no
+longer recognize it, the first packet will not match the protocol
+                                                                                   5.3    Discovered Evasion Strategies
+   5 Contrary to the 2013 findings by Aryan et al. [3], from our vantage points,   Strategy 1: Innocuous Fingerprint The simplest strategy
+we find that Iran’s standard censorship infrastructure no longer targets DNS-      Geneva identified was to inject a PSH/ACK packet with a cor-
+over-TCP at all.                                                                   rupt checksum and an innocuous HTTP request as the payload
+immediately following the 3-way handshake. This trivially            Strategy 3: Nine ACKs
+serves to bypass the filter, as it matches the protocol finger-       [TCP:flags:A]-duplicate(
+prints. However, because the checksum is corrupt, the server               duplicate(duplicate,duplicate),
+will not accept this packet. There are other variants of this              duplicate(duplicate,duplicate(
+strategy that ensure that the filter processes the packet but the               duplicate(duplicate,),
+server does not, such as setting the TTL large enough to reach                  ))
+the censor but too small to reach the server [5].                          )-|
+   We note that we did not need to encode anything in Geneva
+for it to discover this strategy; Geneva already has the capacity
+to replace the TCP payload with a well-formed query for
+several protocols within its tamper primitive.                         This strategy presents us with an opportunity to evade the
+                                                                    protocol filter from the server side. Server-side censorship eva-
+ Strategy 1: Innocuous Fingerprint                                  sion allows completely unmodified clients to connect directly
+  [TCP:flags:PA]-duplicate(                                         to a server while the server subverts censorship on behalf of
+       tamper{TCP:load:replace:GET%20testing123}(                   the clients [4].
+            tamper{TCP:chksum:corrupt},),                              Since Strategy 3 is effective with any set of TCP flags, if
+       ),)-| \/                                                     a server can induce the client to send nine non-data-carrying
+                                                                    packets before it sends its forbidden request, we can defeat
+                                                                    the protocol filter. We can accomplish this using a trick from
+                                                                    prior deployments of Geneva: by sending multiple SYN+ACK
+Strategy 2: Double FINs This strategy works by sending              packets during the three-way handshake with a corrupted ack
+two additional packets before the 3-way handshake starts: two       number, we induce the client to respond with multiple RST
+empty packets with the FIN flag set. To the server, the FIN         packets.
+packets are ignored, as they are not a part of an active con-
+nection, but the filter processes them and causes it to ignore       Strategy 4: Nine Induced RSTs, Server Side
+the rest of the connection. We do not understand why this
+                                                                      [TCP:flags:SA]-duplicate(
+strategy works, though we hypothesize the FIN packets trick
+                                                                           tamper{TCP:ack:corrupt}(duplicate(
+the filter into thinking it has already missed the relevant data
+                                                                                duplicate(duplicate,duplicate),
+packets, causing it to ignore the rest of the flow.
+                                                                                duplicate(duplicate,duplicate(
+                                                                                     duplicate,))
+ Strategy 2: Double FIN                                                         ),),
+  [TCP:flags:S]-duplicate(                                                 )-| \/
+       tamper{TCP:flags:replace:F}(
+            duplicate,),
+       )-| \/
+                                                                    Strategy 4: Nine Induced RSTs This strategy sends nine
+                                                                    corrupted SYN+ACKs, followed by one unaltered SYN+ACK.
+   Although Geneva discovers this strategy with two FIN             This induces the client to send nine RST packets with cor-
+packets, we find that sending more than two FIN packets             rupted sequence numbers before sending its normal ACK,
+also works.                                                         thereby evading the protocol filter.
+
+Strategy 3: Nine ACKs The final client-side strategy we             We note that all of these strategies defeat the protocol filter
+present is stranger than the first two: this strategy works by      only, not the regular censorship system that works in tandem.
+sending nine copies of the ACK packet during the 3-way hand-        These allow us to bypass the filter and study Iran’s existing
+shake. This causes the filter to ignore the rest of the flow.       DPI censorship system in isolation.
+This strategy works 100% of the time, and does not affect
+the underlying TCP connection. We hypothesize this works            6   Conclusion
+because the filter has some internal limit on the number of
+packets it will process for a given flow.                           Early this year, Iran took the latest step in censorship-in-depth
+   This strategy does not require ACK packets to work: any          by deploying a protocol filter alongside their standard censor-
+combination of non-data-carrying packets, including RSTs or         ship infrastructure. In this paper, we have performed a deep
+SYNs, is also effective. The nine injected packets also need        investigation into Iran’s protocol filter. Using vantage points
+not have the correct seq or ack numbers: the strategy defeats       within Iran and servers outside, we empirically demonstrated
+the protocol filter regardless.                                     how the protocol filter works, what its fingerprints are, and to
+a lesser extent whom it filters. Also, using Geneva [4, 5], an
+                                                                    [7] J. Dickinson, S. Dickinson, R. Bellis, A. Mankin, and
+automated tool for discovering censorship evasion strategies,
+                                                                        D. Wessels. DNS Transport over TCP - Implementa-
+we identified four ways to bypass the protocol filter—three
+                                                                        tion Requirements. https://tools.ietf.org/html/
+from client-side and one from server-side. Our results collec-
+                                                                        rfc7766, March 2016. RFC 7766.
+tively show that Iran’s two censorship systems can still be
+studied in isolation, and bypassed together.                        [8] T. Dierks and E. Rescorla. The Transport Layer Security
+   As the censorship arms race advances, we anticipate                  (TLS) Protocol: Version 1.2. https://tools.ietf.
+censorship-in-depth to become increasingly common. Iran                 org/html/rfc5246, August 2008. RFC 5246.
+has had a greater capacity for censorship than they have
+exercised in the past, and the protocol filter can pose a           [9] Paul Mockapetris. Domain Names - Implementation
+threat to existing deployments of censorship-evasion tools              and Specification. https://tools.ietf.org/html/
+(VPNs, Tor, etc.). Our results present a path forward that other        rfc1035, November 1987. RFC 1035.
+anti-censorship researchers and activists can take to quickly
+                                                                   [10] Arian Akhavan Niaki, Shinyoung Cho, Zachary Wein-
+and thoroughly detect, understand, and evade censorship-in-
+                                                                        berg, Nguyen Phong Hoang, Abbas Razaghpanah, Nico-
+depth. To this end, we have made our code (including the
+                                                                        las Christin, and Phillipa Gill. ICLab: A Global, Longi-
+custom fitness function for Geneva) publicly available at
+                                                                        tudinal Internet Censorship Measurement Platform. In
+https://geneva.cs.umd.edu
+                                                                        IEEE Symposium on Security and Privacy, 2020.
+
+Acknowledgments                                                    [11] OONI: Open Observatory of Network Interference.
+                                                                        https://ooni.org/.
+We thank our shepherd David Fifield and the anonymous
+reviewers for their helpful feedback. We also thank the OTF        [12] Paul Pearce, Ben Jones, Frank Li, Roya Ensafi, Nick
+and OONI communities who have contributed insights and                  Feamster, Nick Weaver, and Vern Paxson. Global-Scale
+resources that made this work possible. This research was               Measurement of DNS Manipulation. In USENIX Secu-
+supported in part by the Open Technology Fund and NSF                   rity Symposium, 2017.
+grants CNS-1816802 and CNS-1943240.                                [13] Ram Sundara Raman, Adrian Stoll, Jakub Dalek, Armin
+                                                                        Sarabi, Reethika Ramesh, Will Scott, and Roya Ensafi.
+References                                                              Measuring the Deployment of Network Censorship Fil-
+                                                                        ters at Global Scale. In Network and Distributed System
+ [1] Collin Anderson. Dimming the Internet: Detecting                   Security Symposium (NDSS), 2020.
+     Throttling as a Mechanism of Censorship in Iran. In
+     arXiv preprint arXiv:1306.4361, 2013.                         [14] Sparks, Neo, Tank, Smith, and Dozer. The collateral
+                                                                        damage of Internet censorship by DNS injection. SIG-
+ [2] Anonymous. Towards a Comprehensive Picture of the                  COMM Computer Communication Review, 42(3):21–27,
+     Great Firewall’s DNS Censorship. In USENIX Work-                   2012.
+     shop on Free and Open Communications on the Internet
+     (FOCI), 2014.                                                 [15] Benjamin VanderSloot, Allison McDonald, Will Scott,
+                                                                        J. Alex Halderman, and Roya Ensafi. Quack: Scalable
+ [3] Simurgh Aryan, Homa Aryan, and J. Alex Halderman.                  Remote Measurement of Application-Layer Censorship.
+     Internet Censorship in Iran: A First Look. In USENIX               In USENIX Security Symposium, 2018.
+     Workshop on Free and Open Communications on the
+     Internet (FOCI), 2013.                                        [16] Zhongjie Wang, Yue Cao, Zhiyun Qian, Chengyu Song,
+                                                                        and Srikanth V. Krishnamurthy. Your State is Not Mine:
+ [4] Kevin Bock, George Hughey, Louis-Henri Merino, Tania               A Closer Look at Evading Stateful Internet Censorship.
+     Arya, Daniel Liscinsky, Regina Pogosian, and Dave                  In ACM Internet Measurement Conference (IMC), 2017.
+     Levin. Come as You Are: Helping Unmodified Clients
+     Bypass Censorship with Server-side Evasion. In ACM            [17] Zhongjie Wang, Shitong Zhu, Yue Cao, Zhiyun Qian,
+     SIGCOMM, 2020.                                                     Chengyu Song, Srikanth V. Krishnamurthy, Kevin S.
+                                                                        Chan, and Tracy D. Braun. SymTCP: Eluding Stateful
+ [5] Kevin Bock, George Hughey, Xiao Qiang, and Dave                    Deep Packet Inspection with Automated Discrepancy
+     Levin. Geneva: Evolving Censorship Evasion Strategies.             Discovery. In Network and Distributed System Security
+     In ACM Conference on Computer and Communications                   Symposium (NDSS), 2020.
+     Security (CCS), 2019.
+                                                                   [18] Philipp Winter and Jedidiah R. Crandall. The Great
+ [6] CAIDA IODA: Internet Outage Detection and Analysis.                Firewall of China: How It Blocks Tor and Why It Is
+     https://ioda.caida.org/.                                           Hard to Pinpoint. ;login:, 37(6):42–50, 2012.
+

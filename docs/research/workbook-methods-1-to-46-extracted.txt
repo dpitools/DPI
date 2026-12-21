@@ -1,0 +1,1831 @@
+PACKET-LEVEL DPI
+STEP-BY-STEP GO LAB WORKBOOK
+Build, inspect and reproduce packet-level mechanisms in an isolated client–middlebox–server lab
+CLIENT  ─────  DPI / ROUTER  ─────  SERVER10.10.1.2       10.10.1.1 / 10.10.2.1       10.10.2.2
+Go 1.23+  |  Linux network namespaces  |  PCAP-first workflow
+Version 2.1  •  4 December 2026  |  Expanded research catalogue: Methods 1–46
+Original Methods 1–23 preserved. Methods 24–46 and separate diagnostic modules added in this edition.
+
+Read this before building anything
+This workbook is deliberately practical. It gives you one repeatable Linux lab, a dependency-free Go packet-fixture generator, the packet calculations, and a recipe for every mechanism discussed in the previous explanation.
+Scope  All packet construction and replay steps are restricted to the three network namespaces you create on your own Linux machine. Do not replay these frames on a public ISP, third-party host, or network you do not administer.
+
+Important limitation  A generated PCAP is a packet specimen, not proof of a working bypass. Several methods depend on a live flow, the exact server TCP state, kernel behavior, middlebox location, and interception at the endpoint. The workbook distinguishes packet fixtures from complete stateful implementations.
+
+The request referred to methods against Iran or China in 2026. The principal public research underlying the packet sequences discussed here dates from 2017 and 2020. It establishes historical behavior under specific paths and protocols, not that those same mechanisms still work in November 2026. A claim of current effectiveness requires a time-stamped measurement on a specified ISP, path and protocol, with packet traces and endpoint behavior preserved for independent reproduction.
+A key distinction: client-side insertion techniques are built at the client; the 2020 server-side methods require control of the server response path; INTANG is an adaptive framework rather than a single packet. Do not try to implement a server-side SYN/ACK method only inside a client application.
+What you will build
+Deliverable
+What it does
+Three Linux namespaces
+A client, a forwarding middlebox/DPI observation point, and a server on two private subnets.
+Go `forge` program
+Creates offline Ethernet/IPv4/TCP PCAP fixtures; recalculates checksums unless a mode deliberately corrupts one.
+Packet inspection workflow
+Uses tcpdump/Wireshark to compare what the middlebox sees with what the endpoint receives.
+Method recipes
+Practical lab steps for sequence/window manipulation, TTL, checksum, options, TLS framing, TCB models, and historical server-side strategies.
+Negative tests
+Separates unsupported claims (ECE/CWR, arbitrary Session ID, DCID trick, magic PAWS value) from documented mechanisms.
+
+Method ownership at a glance
+Mechanism
+Where it must be implemented
+Go approach
+Out-of-window / TTL / checksum / TCP options
+Client or controlled packet-injection point
+Raw packet builder; for live flow, packet interception + injector.
+TCP overlap / TLS record framing
+Client-side stream/packet construction
+Build valid bytes first, then segment/reframe deliberately.
+TCB creation, resync, reversal, teardown
+Client insertion point plus a model of censor state
+State-machine simulator + packet scheduler.
+Simultaneous-open / corrupt ACK / Triple Load / Null Flags / Window Reduction
+Server response path
+Intercept outbound SYN/ACK; alter/duplicate/rewrite it in a controlled lab.
+INTANG
+Client-side framework
+NFQUEUE + raw packet sender + strategy interface + per-destination cache.
+ECE/CWR, fake Session ID, TFO-cookie/DCID claims
+No validated bypass recipe in the cited research
+Run negative protocol-conformance tests; do not treat as working bypasses.
+
+Contents
+1. Lab architecture and setup
+2. Build and use the Go packet generator
+3. Packet arithmetic you must know
+4. Client-side insertion methods
+5. TCP state-machine methods
+6. Server-side SYN/ACK methods
+7. Iran protocol-whitelister experiments
+8. Claims that should not be implemented as bypasses
+9. Go architecture for a real packet-processing lab
+10. Troubleshooting and validation
+11. Research references
+12. Expanded research catalogue: Methods 24–46
+13. Evidence and compatibility matrix for Methods 24–46
+14. Shared Go implementation architecture for Methods 1–46
+15. Validation rules for every added method
+16. Additional diagnostic modules — separate from the numbered methods
+17. Additional research references and protocol standards
+Tip: follow Sections 1–3 once. Each later method tells you which packet fixture to create, which direction it travels, what must be measured first, and what a correct lab observation looks like.
+
+1. Lab architecture and setup
+The lab is intentionally simple. The `dpi` namespace is a Linux router and a packet-capture point. It is not an emulation of the Chinese GFW or any Iranian DPI appliance. It lets you observe whether a packet reaches the middlebox and whether the destination endpoint accepts it.
+client namespace                 dpi/router namespace                 server namespace
+10.10.1.2/24 -- c0 <----> m0 -- 10.10.1.1 | 10.10.2.1 -- m1 <----> s0 -- 10.10.2.2/24
+                                           IPv4 forwarding
+
+1.1 Install the tools
+sudo apt update
+sudo apt install -y golang-go iproute2 iptables nftables ethtool tcpdump tcpreplay traceroute wireshark-common curl python3
+
+Command
+Why you run it
+`sudo apt update`
+Refreshes the package index; it does not install or upgrade packages by itself.
+`sudo apt install ...`
+Installs Go, namespace/network tools, packet capture/replay tools, offload controls, curl and Python.
+`iproute2`
+Provides `ip netns`, `ip link`, `ip addr` and route commands.
+`tcpdump`
+Captures and decodes packets at each lab interface.
+`tcpreplay`
+Replays a PCAP through a selected lab interface; it does not match live TCP state for you.
+`ethtool`
+Turns off segmentation/coalescing offloads that can make packet captures misleading.
+`wireshark-common`
+Provides command-line dissection utilities such as `tshark` (depending on package selection).
+
+1.2 Create the namespaces
+Unzip the companion project and enter its directory. Run the supplied script:
+sudo ./lab/setup.sh
+
+What the script does, in order:
+1. Creates three isolated network namespaces named `client`, `dpi`, and `server`. A namespace has its own interfaces, routes and network stack.
+2. Creates two virtual Ethernet cable pairs: `c0`–`m0` between client and middlebox, and `m1`–`s0` between middlebox and server.
+3. Moves one end of each cable into the appropriate namespace. The host namespace is not part of the routed path.
+4. Assigns 10.10.1.2/24 to the client, 10.10.1.1/24 to the DPI left interface, 10.10.2.1/24 to the DPI right interface, and 10.10.2.2/24 to the server.
+5. Brings loopback and virtual Ethernet links up, then installs a default route from each endpoint through the DPI namespace.
+6. Enables IPv4 forwarding in the DPI namespace so it routes packets between the two private subnets.
+7. Attempts to disable TSO, GSO, GRO and interface TX/RX offload on the lab links. Unsupported flags are ignored; that is why the script uses `|| true`.
+8. Prints interface MAC addresses. You will use these in Ethernet PCAP frames so they are delivered to the correct next hop.
+Check the topology  The only valid endpoint paths are client → dpi → server and server → dpi → client. If the two endpoints can communicate without the `dpi` namespace, your test is not measuring the intended lab path.
+
+1.3 Start a harmless test server
+sudo ip netns exec server python3 -m http.server 8080 --bind 10.10.2.2
+
+This starts a basic HTTP server inside the `server` namespace. `ip netns exec server` runs the command using the server namespace network stack; Python binds only to the lab server address; port 8080 is the TCP destination port.
+sudo ip netns exec client curl -v http://10.10.2.2:8080/
+
+This sends a normal baseline HTTP request from the client namespace. `-v` prints the TCP/HTTP connection progress. Confirm that the directory listing or HTTP response arrives before testing packet manipulation.
+1.4 Capture at the middlebox and endpoints
+sudo ip netns exec dpi tcpdump -ni any -s0 -vvv -w /tmp/dpi-view.pcap
+sudo ip netns exec server tcpdump -ni s0 -s0 -vvv -w /tmp/server-view.pcap
+sudo ip netns exec client tcpdump -ni c0 -s0 -vvv -w /tmp/client-view.pcap
+
+Option
+Meaning
+`-n`
+Do not resolve IP addresses or port names; keeps output literal and avoids DNS noise.
+`-i any`
+Capture on all interfaces in that namespace. Use `m0`, `m1`, `s0` or `c0` for a specific interface.
+`-s0`
+Capture the full packet rather than a truncated snap length.
+`-vvv`
+Show detailed protocol fields when printing live output.
+`-w file.pcap`
+Write raw packet captures to a file for later inspection.
+
+Run each capture command in its own terminal so they listen at the same time. Stop each with Ctrl+C. Inspect the saved files with:
+tcpdump -nnvvv -r /tmp/dpi-view.pcap
+
+`-r` reads an existing capture rather than listening on an interface. `-nn` disables name and service resolution. This gives you a stable record to compare across runs.
+1.5 Record the lab MAC addresses
+C_MAC=$(sudo ip netns exec client cat /sys/class/net/c0/address)
+DPI_LEFT_MAC=$(sudo ip netns exec dpi cat /sys/class/net/m0/address)
+S_MAC=$(sudo ip netns exec server cat /sys/class/net/s0/address)
+DPI_RIGHT_MAC=$(sudo ip netns exec dpi cat /sys/class/net/m1/address)
+printf "client=%s dpi-left=%s server=%s dpi-right=%s\n" "$C_MAC" "$DPI_LEFT_MAC" "$S_MAC" "$DPI_RIGHT_MAC"
+
+Each `cat` reads the MAC address assigned to that virtual interface. The first pair is used for a client-originated Ethernet frame sent to the router; the second pair is used for a server-originated frame sent to the router.
+1.6 Clean up
+sudo ./lab/cleanup.sh
+
+This deletes the three namespaces and their virtual interfaces. It does not delete your PCAP files.
+
+2. Build and use the Go packet generator
+The companion `forge` program is dependency-free. It constructs Ethernet + IPv4 + TCP bytes, fills the IPv4 header checksum and TCP pseudo-header checksum, and writes classic PCAP. In `bad-checksum` and `innocuous-fingerprint` modes it deliberately flips one bit of the TCP checksum after calculating it.
+go build -o bin/forge ./cmd/forge
+
+Run this from the unzipped project root. `go build` compiles the `cmd/forge` package and writes the executable to `bin/forge`. The generator itself does not transmit packets.
+2.1 The common command shape
+./bin/forge -mode MODE -out output.pcap \
+  -src-ip SOURCE_IP -dst-ip DEST_IP \
+  -src-mac SOURCE_MAC -dst-mac NEXT_HOP_MAC \
+  -sport SOURCE_PORT -dport DEST_PORT \
+  -seq SEQUENCE -ack ACKNOWLEDGEMENT -ttl TTL -window WINDOW
+
+For a client-originated packet, use source 10.10.1.2, destination 10.10.2.2, source MAC `$C_MAC`, next-hop MAC `$DPI_LEFT_MAC`, and the active client/server ports. For a server-originated packet, reverse IPs and ports, and use `$S_MAC` and `$DPI_RIGHT_MAC`.
+2.2 Example: make and inspect a normal packet
+./bin/forge -mode normal -out examples/normal.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001
+ 
+tcpdump -nnvvv -r examples/normal.pcap
+
+The sequence and acknowledgement values in this example are placeholders. Replace them with values from the connection you are testing. A fixture with the wrong four-tuple or stale sequence numbers does not reproduce the state of an active connection.
+2.3 Replay only inside your namespaces
+sudo ip netns exec client tcpreplay --intf1=c0 examples/normal.pcap
+
+`ip netns exec client` runs `tcpreplay` in the client namespace. `--intf1=c0` transmits the Ethernet frame on the client virtual NIC. The fixture must have the client MAC as source and the DPI-left MAC as destination. Replaying stale or mismatched TCP frames can cause RSTs or simply be ignored; that is expected.
+A replay is not a stateful injector  The generator does not sniff a flow, track retransmissions, or update its sequence numbers. A real packet-processing engine needs a per-flow state table and an interception mechanism. Section 9 explains that architecture.
+
+2.4 Modes provided by `forge`
+Mode
+What the PCAP contains
+`normal`
+One ordinary TCP packet with valid checksums.
+`out-of-window`
+One payload segment whose SEQ is shifted by `-seq-offset` from the supplied SEQ.
+`ttl-limited`
+One packet with the supplied IPv4 TTL.
+`bad-checksum`
+One payload packet with intentionally incorrect TCP checksum.
+`md5-option`
+One packet with a TCP MD5 option (placeholder digest) and valid TCP checksum.
+`timestamp`
+One packet with a TCP Timestamp option containing TSval/TSecr.
+`null-flags` / `fin-only`
+Packets with no TCP flags or only FIN.
+`double-fin` / `nine-ack`
+Two FIN-only packets or nine ACK-only packets.
+`triple-load`
+Three SYN/ACK packets with a small payload.
+`window-reduction`
+One SYN/ACK with window=10 and no TCP options (the fixture is simplified).
+`simopen-rst` / `simopen-load`
+RST then SYN, or SYN followed by SYN with a payload.
+`bad-ack` / `bad-ack-load`
+One SYN/ACK with shifted ACK, or bad-ACK SYN/ACK followed by a payload-bearing SYN/ACK.
+`overlap`
+Two data segments whose sequence ranges overlap.
+`innocuous-fingerprint`
+A benign HTTP-looking payload with intentionally bad TCP checksum.
+`tls-record-small`
+A TLS record-framing fixture with 1–5 payload bytes; not a valid ClientHello.
+`ecn-flags`
+ECE+CWR added for protocol-parser testing; no bypass claim.
+
+2.5 Every `forge` option explained
+Option
+Meaning and how to choose it
+`-mode`
+Selects the fixture recipe, such as `bad-checksum`, `out-of-window` or `nine-ack`.
+`-out`
+File path for the PCAP to write. Use one file per experiment so captures do not overwrite each other.
+`-src-ip` / `-dst-ip`
+IPv4 source and destination addresses. Reverse them for server-to-client packets.
+`-src-mac` / `-dst-mac`
+Ethernet source and next-hop destination MAC. Use the interface MACs printed by `lab/setup.sh`.
+`-sport` / `-dport`
+TCP source and destination ports. Use the actual ephemeral client port and server port for a live flow.
+`-seq` / `-ack`
+32-bit TCP sequence and acknowledgement numbers. Read them from the current capture; examples are placeholders.
+`-seq-offset`
+Unsigned amount added to `-seq` by the out-of-window fixture. Calculate the final SEQ from the receive-window edge; do not copy the example offset blindly.
+`-ack-offset`
+Unsigned amount added to `-ack` by the bad-ACK fixtures to create an intentionally inconsistent ACK.
+`-ttl`
+IPv4 TTL. `1` is useful for testing expiry at the first router in this exact lab.
+`-window`
+16-bit TCP advertised Window value. The `window-reduction` mode uses 10 regardless of this default.
+`-tsval` / `-tsecr`
+32-bit TCP Timestamp value and echoed timestamp for the timestamp-option fixture.
+`-flags`
+Flag letters for modes that keep caller flags: `F` FIN, `S` SYN, `R` RST, `P` PSH, `A` ACK, `U` URG, `E` ECE, `C` CWR. Example `SA` means SYN+ACK.
+`-payload`
+Literal TCP payload bytes. The shell does not turn `\r` into CR automatically; use a short marker such as `DECOY`, or Bash `$'...'` syntax when you need CR/LF bytes.
+
+go test ./...
+
+Run this from the project root after building. It executes the generator unit tests, including checks that normal IPv4/TCP checksums validate, the bad-checksum mode really corrupts TCP only, and the nine-ACK/window fixtures contain the expected packet counts and fields.
+
+3. Packet arithmetic you must know
+3.1 TCP sequence numbers
+TCP sequence numbers count bytes, not packets. If a segment has SEQ = S and carries L payload bytes, the next data sequence is S + L modulo 2^32. SYN consumes one sequence number; FIN consumes one as well.
+NextSeq = (SEQ + PayloadLength + SYN + FIN) mod 2^32
+ 
+Example:
+SEQ = 4,000,000
+PayloadLength = 80 bytes
+SYN = 0, FIN = 0
+NextSeq = 4,000,080
+
+The modulo operation matters because the 32-bit sequence space wraps from 0xFFFFFFFF to 0. Use unsigned 32-bit arithmetic for storage, and serial-number comparisons for ordering.
+3.2 Receive-window arithmetic
+The TCP Window field in the header is 16 bits. If Window Scale was negotiated in the SYN exchange, the effective window is:
+EffectiveWindow = AdvertisedWindow << WindowScale
+
+Example: advertised window 16,384 and scale 7 means 16,384 × 128 = 2,097,152 bytes. Use the scale shift sent by the endpoint whose advertised receive window you are interpreting: for the server receive window, read the server Window Scale option in its SYN/ACK; for the client receive window, read the client option in its SYN. Window Scale is negotiated during the handshake; it cannot be retroactively assumed if the option was not negotiated.
+For a lab-only out-of-window test, a sequence number just beyond the right edge is:
+RightEdge = RCV.NXT + EffectiveWindow
+TestSEQ  = RightEdge + 1
+
+Use 32-bit serial arithmetic and stay within the unambiguous half-space (< 2^31 difference). For a receiver with a 2 MiB effective window and RCV.NXT = 1,000,000, the first byte beyond the window is 3,097,153.
+3.3 TCP checksum
+The TCP checksum is not just a checksum of the TCP header. It includes a pseudo-header made from source IPv4 address, destination IPv4 address, zero, protocol number 6, TCP length, and the TCP header/options/payload. The checksum is the one’s complement of the folded 16-bit one’s-complement sum.
+pseudo = srcIPv4(4) || dstIPv4(4) || 0x00 || 0x06 || TCP_length(2)
+checksum = NOT(fold_ones_complement_sum(pseudo || TCP_segment))
+
+The Go generator calculates the checksum after it has written all TCP fields and payload. Its bad-checksum mode flips one bit after that calculation, creating an intentionally invalid checksum.
+3.4 IPv4 TTL
+TTL is decremented by each router. A packet with TTL=1 can arrive at the first router, be visible to a capture on the router ingress, and then expire before being forwarded. In a real network, the location and processing order of the DPI relative to router forwarding determine whether the DPI observes it. There is no universal “3–8 hops” value.
+3.5 TCP timestamps and PAWS
+PAWS compares 32-bit timestamp values using serial arithmetic. A practical signed-difference test is:
+delta = int32(incoming_TSval - TS.Recent)
+if delta < 0: incoming timestamp is older
+
+Example: TS.Recent=100,000 and incoming TSval=90,000 gives a modular difference whose signed interpretation is -10,000, so it is older. TSval=0xFFFFFFFF is not intrinsically bad: if TS.Recent is 0xFFFFFFFE, it is newer by one.
+3.6 TLS record header versus TCP segmentation
+A TLS record header is five bytes: ContentType (1), legacy record version (2), and length (2). TCP may split a TLS record across multiple TCP segments; that does not create multiple TLS records. A TLS handshake message may also span TLS records. A valid test must preserve all length fields and the full handshake encoding.
+3.7 Fragmentation versus overlap
+Term
+What changes
+What must be compared
+TCP segmentation
+One byte stream is carried in multiple TCP segments with adjacent sequence ranges.
+Whether DPI and endpoint reassemble the same byte stream.
+TCP overlap
+Two segments cover some of the same sequence positions.
+Which bytes the DPI chooses versus which bytes the endpoint accepts.
+IP fragmentation
+One IP datagram is split into fragments below TCP.
+Whether each IP stack reassembles or drops the fragments.
+TLS record splitting
+One TLS handshake message is carried across TLS records.
+Whether the TLS parser buffers records and reconstructs the handshake.
+
+
+Method 1. Out-of-window TCP sequence insertion
+Implementation class  Client-side packet insertion
+
+What it changes: It changes the TCP SEQ field so a DPI may inspect payload that the destination TCP receiver rejects as outside its receive window.
+Prerequisites: A live TCP connection in the lab; the current client SEQ and server RCV.NXT/window; ability to send a forged frame from the client namespace.
+Build it in the lab
+1. Capture a normal HTTP request and identify the active four-tuple (source IP/port and destination IP/port).
+2. From the server-side capture, read the server’s latest ACK. That value is normally the next client sequence byte expected (the client’s next send position).
+3. Find the server’s advertised receive window and the negotiated Window Scale option from the SYN/SYN-ACK exchange. Compute EffectiveWindow = window << scale.
+4. Compute a test SEQ beyond the server window: RCV.NXT + EffectiveWindow + 1. In a backward test, choose a segment that ends before RCV.NXT.
+5. Build a one-byte or short decoy payload with the same four-tuple. Keep ACK and all other fields consistent with the captured flow; use a new IPv4 ID.
+6. Replay only in the isolated client namespace, and capture at DPI ingress and server ingress. Check whether the server advances ACK or sends a challenge ACK while the middlebox capture contains the decoy.
+Generate the packet fixture
+./bin/forge -mode out-of-window -out examples/oow.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001 \
+  -seq-offset 100000 -payload "X"
+
+Verify
+A packet capture should show the same tuple but the forged SEQ value.
+The endpoint should not deliver rejected insertion bytes to the application; observe ACK/challenge-ACK behavior rather than assuming it silently drops.
+The DPI namespace sees the packet at `m0`; the server sees it only if the router forwards it.
+Common failure points
+A sequence offset of 100,000 is only a default. Recompute it from the actual scaled receive window.
+NATs and stateful firewalls may validate sequence numbers before a DPI sees the packet.
+Do not infer that a packet was ignored just because curl still succeeded; compare captures and TCP ACK progression.
+Evidence status: Historical mechanism; current operation unverified
+Method 2. TTL-limited decoy injection
+Implementation class  Client-side packet insertion
+
+What it changes: It changes the IPv4 TTL so the packet reaches a chosen observation point but expires before the destination.
+Prerequisites: A routed lab path with the DPI/router between client and server; TTL visibility at the DPI ingress; an insertion packet whose TCP content is otherwise meaningful.
+Build it in the lab
+1. First run `traceroute -n 10.10.2.2` from the client namespace to map the lab hop count. In this two-link lab, the DPI namespace is the router hop.
+2. Capture the normal packet and note its Ethernet direction and four-tuple.
+3. Create the decoy with a TTL that reaches the DPI ingress but expires when the router tries to forward it. TTL=1 is the starting point for this topology, not a value to copy to a different path.
+4. Capture on `m0` and `m1`. A correct test shows the decoy on the ingress side and no corresponding forwarded packet on the egress side.
+5. Run a normal application request after the decoy and confirm that the real TCP connection remains usable.
+Generate the packet fixture
+./bin/forge -mode ttl-limited -ttl 1 -out examples/ttl1.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001 -payload "DECOY"
+
+Verify
+`tcpdump` on `m0` sees TTL=1.
+`m1` and `s0` should not show a forwarded packet when it expires at the router.
+The packet capture proves only the lab router behavior; it does not locate an ISP DPI in the wild.
+Common failure points
+If DPI processing occurs after the forwarding TTL check, the packet may not be inspected. A capture is not a proof of a specific vendor’s processing order.
+TTL varies with route changes; a value measured once is not permanent.
+Evidence status: Historical mechanism; current operation unverified
+Method 3. Corrupted TCP checksum insertion
+Implementation class  Client-side packet insertion
+
+What it changes: It makes the TCP segment fail the endpoint checksum check while leaving the IP packet visible to a capture or a middlebox that does not validate TCP checksums before inspection.
+Prerequisites: A live lab four-tuple; full packet capture; offload disabled on lab interfaces; ability to compare router and server views.
+Build it in the lab
+1. Generate a baseline packet and inspect the TCP checksum field.
+2. Generate the same packet with `bad-checksum` mode. The builder computes a correct TCP checksum first, then flips one bit in the checksum field.
+3. Capture on `m0` and `s0`. The router ingress should contain the frame; the endpoint TCP stack should not acknowledge its payload as accepted data.
+4. Compare the ACK number from the server before and after the forged segment. No ACK advancement for the decoy is the expected endpoint-side observation.
+5. Repeat with a valid-checksum control packet to prove the test harness is not simply dropping all packets.
+Generate the packet fixture
+./bin/forge -mode bad-checksum -out examples/badsum.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001 \
+  -payload "GET /decoy HTTP/1.1"
+
+Verify
+Use Wireshark’s TCP checksum field or tcpdump verbose decode to identify a bad checksum.
+Verify the server does not advance its expected sequence number for the bad segment.
+Common failure points
+Checksum offload may make locally captured outgoing frames appear to have bad checksums before the NIC fills them in. Disable offload and compare the packet at the receiving side.
+A checksum-validating middlebox drops the decoy before its content is inspected.
+Evidence status: Historical mechanism; current operation unverified
+Method 4. Unsolicited TCP MD5 option
+Implementation class  Client-side insertion; endpoint implementation dependent
+
+What it changes: It adds TCP option Kind 19 (MD5 Signature) to a segment. A receiving TCP implementation may discard an unsolicited MD5 option when the connection did not negotiate/configure TCP MD5, while a separate parser may process the packet.
+Prerequisites: A Linux server namespace; TCP option parsing in Wireshark; an established TCP connection without MD5 authentication configured.
+Build it in the lab
+1. Capture the ordinary SYN/SYN-ACK and verify no TCP MD5 option was negotiated or configured.
+2. Create a fixture with the TCP MD5 option. The companion builder uses Kind=19, Length=18, and a placeholder 16-byte digest; this tests option parsing only.
+3. Inspect the TCP options in Wireshark and verify the header data offset includes the option plus alignment padding.
+4. In the isolated lab, send the packet through the router and compare it with a normal no-option packet at the server.
+5. If you need to reproduce RFC 2385 authentication rather than unsolicited-option handling, use a real BGP/TCP-MD5 test configuration and a valid digest; do not use the placeholder from this workbook.
+Generate the packet fixture
+./bin/forge -mode md5-option -out examples/md5-option.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001
+
+Verify
+Wireshark should decode a TCP MD5 Signature option (Kind 19).
+Confirm the server kernel’s actual behavior; do not assume every Linux version discards it the same way.
+Common failure points
+The fixture digest is deliberately invalid and is not suitable for an authenticated TCP-MD5 peer.
+Some middleboxes normalize, strip or drop uncommon TCP options.
+Evidence status: RFC 2385 specifies the option semantics; the historical GFW/server discrepancy was observed in the 2017 measurement study, not validated against 2026 networks.
+Method 5. TCP Timestamp / PAWS rejection
+Implementation class  Client-side insertion; requires negotiated timestamps
+
+What it changes: It tests whether an incoming segment’s TSval is older than the receiver’s remembered TS.Recent value under PAWS. Timestamp 0xFFFFFFFF is not automatically invalid.
+Prerequisites: A connection where TCP timestamps were negotiated; a capture showing the latest valid TSval; a segment whose sequence range is otherwise plausible.
+Build it in the lab
+1. Capture the SYN/SYN-ACK and verify the Timestamp option was negotiated.
+2. Read the most recent server TSval from a server-to-client packet or the most recent client TSval for the opposite direction. PAWS state is directional.
+3. Choose a stale candidate relative to TS.Recent. For a simple non-wrap example, if TS.Recent=100000, test TSval=90000.
+4. Create a timestamp-option fixture and preserve TSecr as the latest echoed timestamp if you are testing a realistic segment.
+5. Compare server ACK behavior and application delivery against a control packet carrying a fresh TSval.
+Generate the packet fixture
+./bin/forge -mode timestamp -out examples/stale-ts.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001 \
+  -tsval 90000 -tsecr 100000
+
+Verify
+The capture should decode TSval and TSecr.
+A stale timestamp test should be compared against the actual TS.Recent value on the receiving direction.
+Common failure points
+The timestamp comparison is serial arithmetic, not ordinary unsigned integer comparison.
+PAWS behavior depends on negotiated timestamps and TCP state; a random timestamp in a SYN is not the same experiment.
+Evidence status: Historical mechanism; current operation unverified
+Method 6. In-order TCP data overlap
+Implementation class  Client-side packet insertion / stream-reassembly test
+
+What it changes: It sends two payload segments whose sequence ranges overlap. The research question is whether DPI and endpoint reassemblers choose the same bytes for the overlapped positions.
+Prerequisites: A controlled TCP flow; same source/destination tuple; precise SEQ values; separate captures on both sides; a server application that logs received bytes.
+Build it in the lab
+1. Use a harmless marker string such as `GET /LAB-ORIGINAL`. Record its first byte sequence number S.
+2. Create the first segment with a payload beginning at S.
+3. Create a second segment whose SEQ begins inside the first segment’s byte range. The companion mode creates an illustrative overlap, not an automatically synchronized live stream.
+4. Send the two packets in a known order inside the lab. Repeat with their arrival order reversed.
+5. At the server, capture and log the actual request bytes. In the DPI emulator, implement both first-arrival-wins and last-arrival-wins policies and compare the reconstructed streams.
+6. Do not infer how a real censor handles overlap from Linux behavior alone; reassembly policy is implementation-specific.
+Generate the packet fixture
+./bin/forge -mode overlap -out examples/overlap.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001 \
+  -payload "GET /LAB-ORIGINAL"
+
+Verify
+The two segments must share the same four-tuple and have intersecting sequence ranges.
+The server-side application log is the authority for bytes actually delivered to the application.
+Your toy DPI should log its chosen overlap policy and reconstructed bytes.
+Common failure points
+Do not confuse overlap with ordinary out-of-order arrival. Overlap means two payload ranges cover at least one identical sequence position.
+Linux kernel behavior can vary with state, timestamps and checksum; old papers’ specific insertion packets are not universal.
+Evidence status: Historical mechanism; current operation unverified
+Method 7. Tiny TLS-record boundary experiment
+Implementation class  TLS parser experiment; reported 1–5 byte boundary claim unverified
+
+What it changes: It probes how a TLS parser buffers very short TLS record payloads. TCP segmentation and TLS record fragmentation are separate layers.
+Prerequisites: A TLS ClientHello capture from a controlled client; a TLS parser or test server; a way to preserve valid handshake lengths and contents.
+Build it in the lab
+1. First produce an ordinary TLS handshake to your own HTTPS server and save a PCAP.
+2. Reassemble the TCP byte stream and identify the complete ClientHello handshake message. Do not cut the raw TCP packet and call that TLS fragmentation.
+3. For a protocol-valid experiment, divide the handshake message across multiple TLS handshake records and update each 5-byte record header length. Preserve the handshake message’s own 24-bit length.
+4. Run a baseline test with normal records, then vary the first record payload length. Compare the DPI parser’s result with the endpoint TLS parser.
+5. Treat first-record lengths 1, 2, 4 or 5 bytes as test values only. The exact Iran 2026 field claim in the earlier pasted material has not been substantiated by the primary sources listed here.
+Generate the packet fixture
+./bin/forge -mode tls-record-small -out examples/tls-record-fixture.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8443 -seq 1001 -ack 5001 -payload A
+
+Verify
+The fixture should decode as a TLS record header with a 1-byte payload.
+It is intentionally not a full valid ClientHello; use the captured/reconstructed handshake for the real parser experiment.
+Common failure points
+`tls-record-small` is a framing specimen, not a working fragmented handshake.
+Go `crypto/tls` creates valid handshakes but does not expose arbitrary record-boundary controls as a normal client API; build the record-framing layer separately for controlled tests.
+Evidence status: Historical mechanism; current operation unverified
+Method 8. TCB creation with a false SYN
+Implementation class  Client-side TCB manipulation; requires staged packet scheduling
+
+What it changes: It attempts to make a stateful observer create an alternate connection state from an inserted SYN before the genuine handshake. The historical evolved GFW could also create TCBs from SYN/ACKs, so the old single-SYN assumption became incomplete.
+Prerequisites: A client-side packet scheduler; a controlled server; sequence numbers for both genuine and inserted SYNs; a DPI state-machine emulator.
+Build it in the lab
+1. Implement a `FlowKey` keyed by source IP, destination IP, source port and destination port. Store client and server sequence state separately.
+2. Before the genuine SYN, create a test SYN insertion with a deliberately different ISN. Keep the packet confined to the lab.
+3. Allow the real SYN/SYN-ACK/ACK handshake to proceed and record each endpoint’s next sequence value.
+4. Feed both the insertion and genuine handshake into a toy DPI state machine. Model two hypotheses: “first SYN wins” and “multiple SYNs create or refresh state”.
+5. Compare the toy DPI TCB with the server TCB. Then repeat with a model that also creates state upon SYN/ACK, reflecting the behavior reported by the 2017 study.
+6. Do not claim that a toy model reproduces the GFW; the point is to test the state-machine hypotheses and observe where the models diverge.
+Generate the packet fixture
+./bin/forge -mode normal -flags S -out examples/false-syn.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 700000 -ack 0 -payload ""
+
+Verify
+The inserted SYN and genuine SYN must use the same four-tuple but different ISNs.
+Log state transitions in the emulator; do not rely solely on whether curl returns a page.
+Common failure points
+A client-side NAT or SYN proxy may consume or rewrite the insertion.
+The 2017 paper found that later GFW behavior could create TCBs from SYN/ACK as well as SYN; a model that only watches the first SYN is incomplete.
+Evidence status: Historical mechanism; current operation unverified
+Method 9. Resynchronization followed by desynchronization
+Implementation class  Client-side TCB manipulation; stateful sequence
+
+What it changes: It first places the DPI in a modeled resynchronization state, then feeds it an insertion segment whose sequence position differs from the receiver’s valid window. The endpoint ignores the insertion while the DPI model updates to the wrong sequence point.
+Prerequisites: A live controlled TCP flow; a stateful DPI emulator; ability to stage packets after handshake; accurate `RCV.NXT` and receive window.
+Build it in the lab
+1. Complete a genuine three-way handshake and record the endpoint’s next expected sequence number.
+2. In the emulator, implement explicit states such as ESTABLISHED and RESYNC. Define precisely which test packet transitions the model into RESYNC; do not assume that any RST or SYN does so.
+3. Create an insertion segment outside the server receive window. Compute `TestSEQ = RCV.NXT + EffectiveWindow + 1` for the forward-edge test.
+4. Feed the insertion to both the emulator and the server. The server should reject or challenge-ACK it; the emulator experiment determines whether it updates its own expected sequence.
+5. Send an ordinary in-window application request in the same flow and compare whether the emulator and server still agree on sequence positions.
+6. Repeat with the insertion dropped, with a bad checksum, and with TTL-limiting to isolate which property changes the endpoint outcome.
+Generate the packet fixture
+./bin/forge -mode out-of-window -seq 1001 -seq-offset 2100000 -payload "A" \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -ack 5001 -out examples/desync-byte.pcap
+
+Verify
+The endpoint must not accept the out-of-window byte into its application stream.
+Your DPI model should log whether it changed `RCV.NXT` or entered a new state.
+The real request must still have its genuine expected sequence number.
+Common failure points
+The offset must be calculated from the current effective receive window and window scale.
+A real DPI can use different resynchronization triggers; the 2017/2020 papers document different observed models.
+Evidence status: Historical mechanism; current operation unverified
+Method 10. TCB teardown with an insertion RST
+Implementation class  Client-side insertion; endpoint must ignore or not receive the RST
+
+What it changes: It attempts to make the DPI delete its flow state with an RST while the actual server connection remains alive. The central engineering problem is ensuring the RST affects the observer but not the destination TCP stack.
+Prerequisites: A controlled TCP flow and a way to make an RST visible at the DPI but rejected or absent at the endpoint (for example, a lab TTL/checksum discrepancy).
+Build it in the lab
+1. Complete the handshake and record the endpoint’s expected sequence number.
+2. Build an RST packet with the correct four-tuple and sequence state for the observer model.
+3. Choose one endpoint-protection condition at a time: invalid TCP checksum, TTL expiration before the server, or an option behavior verified on the server kernel.
+4. Capture at DPI ingress and server ingress. If the server receives a valid acceptable RST, the connection should reset; that is a failed isolation design, not a successful test.
+5. After the insertion, send a normal harmless request. Compare whether your toy DPI deleted the TCB while the endpoint connection stayed established.
+Generate the packet fixture
+./bin/forge -mode bad-checksum -flags R -payload "" -out examples/rst-bad-checksum.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001
+
+Verify
+DPI capture contains the RST insertion.
+Server capture must show that the bad-checksum RST was not accepted; verify the application connection remains open.
+The emulator should log whether it deletes its own flow state.
+Common failure points
+A valid RST that reaches the endpoint is destructive. Never test this on a production connection.
+The 2017 study found FIN-based teardown far less reliable than RST-based teardown, with significant middlebox interference.
+Evidence status: Historical mechanism; current operation unverified
+Method 11. TCB teardown plus TCB reversal
+Implementation class  Client-side combined strategy; historical GFW-specific behavior
+
+What it changes: It combines a fake SYN/ACK that changes how the evolved censor interprets connection direction/state with a later RST insertion intended to remove the old-model TCB.
+Prerequisites: A controlled endpoint pair; staged client-side packet injection; a DPI state-machine model with separate “old” and “evolved” behaviors.
+Build it in the lab
+1. Implement two separate TCB models in your emulator: an older model and an evolved model. Do not collapse them into one generic TCP stack.
+2. Before the legitimate handshake, create a fake SYN/ACK insertion from the client side. The historical paper describes the evolved GFW as reversing its assumed flow direction when it sees this packet.
+3. Run the genuine SYN/SYN-ACK/ACK exchange and log how each modeled censor handles it.
+4. After the handshake, send the RST insertion packet. Use a lab-safe endpoint discrepancy, such as TTL expiry or deliberately bad checksum, so the server does not accept it.
+5. Send the real application request and compare the two censor models with the actual server state.
+Generate the packet fixture
+./bin/forge -mode normal -flags SA -payload "" -out examples/tcb-reversal-fake-sa.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 700000 -ack 1001
+
+Verify
+The fake SYN/ACK must be a separate staged event before the genuine handshake.
+The endpoint and each emulator state machine must be logged independently.
+The RST insertion must not terminate the actual endpoint connection.
+Common failure points
+This is not a one-packet trick and is not a generic TCP property. The reversal behavior is a historical GFW model inferred in a 2017 study.
+Sequence values and insertion validity depend on exact connection timing and middleboxes.
+Evidence status: Historical mechanism; current operation unverified
+Method 12. INTANG-style adaptive strategy selection
+Implementation class  Framework; not an individual packet method
+
+What it changes: It measures several candidate strategies per destination/path, caches which performed best, and selects a strategy for later connections. The original INTANG implementation was primarily C with Python analysis, not a Go one-liner.
+Prerequisites: A packet interception layer, raw packet sender, per-flow state store, test destinations under your control, and a safe fitness function that labels only lab outcomes.
+Build it in the lab
+1. Define a `Strategy` interface in Go: `Name() string`, `OnPacket(flow, packet) []PacketAction`, and `Reset(flow)`.
+2. Implement a `FlowKey` with client IP, server IP, client port and server port. Track handshake stage, next sequence numbers, retransmissions and the selected strategy.
+3. Implement packet capture/interception. On Linux, NFQUEUE can hold a packet while the user-space callback inspects it; raw/packet sockets can transmit constructed packets. The companion `forge` program is offline only.
+4. Create a `TrialResult` record: destination IP, protocol, strategy ID, path metadata, success/failure class and timestamp.
+5. Use a persistent cache keyed by destination and protocol. Expire entries so old successes do not become permanent assumptions.
+6. In the lab, test each strategy against multiple toy-DPI profiles and select the highest measured score. Keep the fitness function deterministic and record why a trial failed.
+7. Only after the framework works against your own emulator should you consider external measurement under an explicit test authorization.
+Generate the packet fixture
+Go design sketch:
+ 
+type Strategy interface {
+    Name() string
+    OnPacket(flow FlowKey, p Packet) []Action
+    Reset(flow FlowKey)
+}
+ 
+type TrialResult struct {
+    Destination string
+    Protocol    string
+    StrategyID  string
+    Outcome     string
+    MeasuredAt  time.Time
+}
+
+Verify
+A trial is successful only if the endpoint application receives the expected bytes and the test censor does not trigger its block condition.
+Record endpoint and middlebox captures for every trial.
+Cache by destination/path/protocol, not just by a global “best strategy”.
+Common failure points
+INTANG is a measurement-driven framework. Calling it one of the packet injections is a category error.
+The 2017 paper describes about 3.3K lines of C, Netfilter Queue, raw sockets, asynchronous threads and Redis caching. A Go reimplementation is a separate project.
+Evidence status: Historical mechanism; current operation unverified
+Method 13. Simultaneous open plus injected RST
+Implementation class  Server-side SYN/ACK transformation; requires control of the server response path
+
+What it changes: It replaces a server SYN/ACK with an RST followed by a SYN. The client may ignore the RST in SYN-SENT and treat the SYN as a simultaneous-open event; the sequence-space transition can expose a censor resynchronization bug.
+Prerequisites: A controlled server; a SYN/ACK interception point; packet scheduler; client and server captures. The client application itself is unmodified.
+Build it in the lab
+1. Run the HTTP server in the server namespace and start a client connection. Record the client SYN and the server’s expected SYN/ACK sequence/acknowledgement values.
+2. In the lab model, suppress the original SYN/ACK and emit an RST followed by a SYN with the server-side tuple and correct lab L2 addressing.
+3. Observe how the unmodified client responds. Compare its SYN+ACK/ACK progression to a normal three-way handshake.
+4. Implement the same event sequence in a toy DPI state machine. Track the one-byte SYN sequence-number consumption distinction in simultaneous open.
+5. Compare the censor model’s next expected sequence number with the actual client/server state. Do not generalize the historical GFW result to other censor implementations.
+Generate the packet fixture
+./bin/forge -mode simopen-rst -out examples/simopen-rst.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001 -payload ""
+
+Verify
+A server-side capture should show RST followed by SYN in place of the original SYN/ACK.
+Client capture should show whether the RST was ignored and whether a simultaneous-open SYN+ACK was generated.
+The endpoint application must complete a normal request for the lab test to count as connection-preserving.
+Common failure points
+This requires control of the server’s outbound handshake. A client-only socket cannot rewrite a remote server’s SYN/ACK.
+The paper reports protocol-dependent results and hypothesizes a GFW resynchronization bug, not a universal simultaneous-open weakness.
+Evidence status: Historical mechanism; current operation unverified
+Method 14. Simultaneous open with injected SYN load
+Implementation class  Server-side SYN/ACK transformation
+
+What it changes: It changes the server SYN/ACK into two SYN packets: one ordinary SYN and a second SYN carrying a small payload. The client’s simultaneous-open response and the censor’s handling of the second SYN are the observed variables.
+Prerequisites: A controlled server response hook; matching flow tuple; ability to emit two server-to-client packets in order.
+Build it in the lab
+1. Capture a baseline SYN/SYN-ACK/ACK exchange and record the sequence values.
+2. In the server-side test harness, replace the outgoing SYN/ACK with a plain SYN followed immediately by another SYN carrying a harmless one-byte test payload.
+3. Observe the client’s response to each packet and confirm whether the handshake reaches ESTABLISHED.
+4. Feed the same two packets into your DPI model and inspect its resynchronization transition.
+5. Repeat with the payload removed, then with packet order changed. Keep one variable different per run.
+Generate the packet fixture
+./bin/forge -mode simopen-load -out examples/simopen-load.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001 -payload "X"
+
+Verify
+The PCAP should contain two SYN packets, the second carrying payload.
+Compare the client’s actual handshake state with the DPI emulator state.
+Common failure points
+TCP allows data on SYN in defined contexts (including TFO-related behavior), but the receiving endpoint’s exact handling depends on TCP implementation and negotiated behavior.
+Do not confuse this with an ordinary application sending two SYNs from a client.
+Evidence status: Historical mechanism; current operation unverified
+Method 15. Corrupted ACK in a SYN/ACK
+Implementation class  Server-side SYN/ACK transformation
+
+What it changes: It modifies the acknowledgement number in a server SYN/ACK so the client may reject it and emit a RST. The research studies whether that induced client packet changes the censor’s resynchronization state.
+Prerequisites: A server response hook; exact client ISN; a test client kernel; packet captures in both directions.
+Build it in the lab
+1. Capture the client SYN and read its ISN X. A normal server SYN/ACK should acknowledge X+1.
+2. Create a SYN/ACK test fixture whose ACK is deliberately shifted from X+1. Keep source/destination tuple and server SEQ consistent.
+3. Observe the client. A nonmatching ACK may trigger a reset or other stack-specific response; record the exact behavior rather than assuming.
+4. Feed the SYN/ACK and induced client response into the DPI emulator and observe its state transition.
+5. Repeat with a correct ACK as the control and compare results.
+Generate the packet fixture
+./bin/forge -mode bad-ack -out examples/bad-ack.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001 -ack-offset 100000 -payload ""
+
+Verify
+The packet ACK should differ from the client ISN+1.
+The client capture establishes whether a RST or other packet is generated.
+A valid control SYN/ACK must complete the handshake.
+Common failure points
+The exact client response depends on TCP state and implementation.
+The 2020 paper found that China’s per-protocol censor stacks did not react identically.
+Evidence status: Historical mechanism; current operation unverified
+Method 16. Corrupted ACK followed by injected load
+Implementation class  Server-side two-packet SYN/ACK sequence
+
+What it changes: It sends a SYN/ACK with an incorrect ACK number, followed by another SYN/ACK containing a small payload. The paper found this ordering critical for one FTP-specific result in its 2020 China measurements.
+Prerequisites: A controlled server-side response hook; packet ordering; unmodified client; protocol-specific lab application and DPI emulator.
+Build it in the lab
+1. Capture a normal handshake and calculate the client ISN+1.
+2. Construct the first SYN/ACK with a deliberately incorrect ACK number.
+3. Construct the second SYN/ACK with the correct connection tuple and a harmless payload marker.
+4. Emit the corrupted-ACK packet first and the payload-bearing packet second. Preserve that order for the first test.
+5. Observe the client’s induced RST and the toy DPI’s resynchronization behavior. Then reverse the two packets as a negative control.
+6. Run the experiment separately for each application protocol; do not treat FTP, HTTP and HTTPS as equivalent.
+Generate the packet fixture
+./bin/forge -mode bad-ack-load -out examples/bad-ack-load.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001 -ack-offset 100000 -payload "X"
+
+Verify
+The PCAP order must be bad-ACK SYN/ACK first, payload-bearing SYN/ACK second.
+A client capture should show whether the bad acknowledgement induced a RST.
+A reversed-order control should be stored as a separate capture.
+Common failure points
+The 97% result cited in the paper applied to FTP in its specific China experiment; HTTP and HTTPS results for this strategy were much lower.
+The paper explicitly says the reason for the improvement was not fully understood.
+Evidence status: Historical mechanism; current operation unverified
+Method 17. TCP window reduction by SYN/ACK editing
+Implementation class  Server-side SYN/ACK transformation
+
+What it changes: It advertises a very small receive window and removes Window Scale from the SYN/ACK. The client may then limit outstanding unacknowledged data. This does not force every individual TCP segment to be exactly 10 bytes. The included fixture omits all TCP options for simplicity; a faithful response-path implementation should remove only Window Scale while preserving other negotiated options.
+Prerequisites: A controlled server; outbound SYN/ACK modification; a client; captures of the handshake and subsequent request.
+Build it in the lab
+1. Capture the normal SYN/SYN-ACK and verify the server offered Window Scale in its SYN/ACK.
+2. On the server response path, change the SYN/ACK Window field to 10 and remove the Window Scale option before the client receives it. Recompute the TCP checksum and IP length/checksum if the header changes. The server kernel still believes it negotiated scaling; the client now has a different view.
+3. Let the unmodified client complete the handshake and send a request larger than 10 bytes.
+4. Capture the subsequent client data segments. Record their sequence ranges, payload lengths and ACK timing.
+5. Feed the same segments into a DPI reassembler. Compare its reconstructed request with the server’s reconstructed request.
+6. Repeat with the normal advertised window and negotiated window scale as a control.
+Generate the packet fixture
+./bin/forge -mode window-reduction -out examples/window10-no-wscale.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001
+
+Verify
+The SYN/ACK must show Window=10 and no Window Scale option.
+Inspect how the actual client segments a request larger than the effective receive window.
+The endpoint must still reconstruct the full request.
+Common failure points
+A tiny advertised window controls bytes in flight; it does not universally guarantee one TCP segment per byte or a specific segmentation pattern.
+The 2020 paper’s mechanism relied on censors that failed to reassemble segments; the paper also notes the GFW had added reassembly for some protocols years earlier.
+Evidence status: Historical mechanism; current operation unverified
+Method 18. Triple Load
+Implementation class  Server-side SYN/ACK duplication; documented for Kazakhstan HTTP in 2020
+
+What it changes: It places a harmless payload on a SYN/ACK and sends three copies. The paper reports that the tested client ignored the payload-bearing SYN/ACKs while the specific Kazakhstan DPI processed them.
+Prerequisites: A controlled server SYN/ACK path; packet duplication; an unmodified client; a lab emulator that can count pre-handshake packets.
+Build it in the lab
+1. Capture the normal SYN/ACK from the server.
+2. Create a SYN/ACK packet with a harmless short payload marker and correct lengths/checksums.
+3. Create three identical copies and send them consecutively from the server side in the lab.
+4. Observe whether the client ignores the payload on SYN/ACK and completes the handshake.
+5. Repeat with one and two copies as controls. The study specifically observed that three were required in its Kazakhstan experiment.
+6. In your emulator, count the packets and model the observed parser behavior; do not assert that every client OS ignores all SYN payloads.
+Generate the packet fixture
+./bin/forge -mode triple-load -out examples/triple-load.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001 -payload "LAB"
+
+Verify
+The PCAP has exactly three SYN/ACK packets with payload.
+Compare client handshake state with the middlebox emulator’s packet count.
+Run the 1-copy and 2-copy controls separately.
+Common failure points
+Historical 100% was a specific Kazakhstan HTTP result, not an Iranian or Chinese 2026 guarantee.
+The original paper found OS compatibility differences for SYN+ACK payload strategies.
+Evidence status: Historical mechanism; current operation unverified
+Method 19. Null Flags
+Implementation class  Server-side SYN/ACK duplication; documented for Kazakhstan HTTP in 2020
+
+What it changes: It duplicates the server SYN/ACK, clearing the TCP flags in one copy while preserving a normal copy. It probes whether the censor interprets an unusual packet differently from the client TCP stack.
+Prerequisites: A controlled server response path; a client OS whose behavior you can capture; packet duplication and checksum recalculation.
+Build it in the lab
+1. Capture the normal SYN/ACK.
+2. Create a copy with the TCP flags byte set to zero while keeping the packet tuple and lengths structurally valid.
+3. Send the no-flags copy and the unmodified SYN/ACK copy in the order used by the experiment.
+4. Capture the client response and inspect whether it ignores the no-flags packet and proceeds with the normal handshake.
+5. Compare the server and toy DPI states. Repeat with FIN-only, RST-only and ACK-only as separate controls; do not combine flags in one test.
+Generate the packet fixture
+./bin/forge -mode null-flags -out examples/null-flags.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -ack 1001 -payload ""
+
+Verify
+The packet decoder should show Flags: none on the fixture.
+A separate normal SYN/ACK control should be present in the staged lab sequence.
+Check client OS response; do not assume behavior is identical across Linux, Windows and macOS.
+Common failure points
+This was a specific Kazakhstan DPI result in the 2020 paper.
+A null-flag TCP segment is not a generic “DPI fast path” trigger.
+Evidence status: Historical mechanism; current operation unverified
+
+7. Iran protocol-whitelister experiments
+Critical boundary  The 2020 Iran study examined a protocol whitelist operating alongside standard DPI censorship. The paper explicitly states that its whitelist-evasion strategies defeated the protocol filter only; they did not, by themselves, defeat the ordinary censorship system.
+
+Method 20. Innocuous Fingerprint injection
+Implementation class  Client-side; protocol-whitelister fingerprint test
+
+What it changes: It sends a packet whose payload looks like an allowed benign HTTP request to the protocol fingerprint parser, while the endpoint should reject the packet because its TCP checksum is deliberately corrupted.
+Prerequisites: A controlled client-to-server flow; a protocol-fingerprint emulator; packet capture at router ingress and server ingress.
+Build it in the lab
+1. Identify the fingerprint parser rules in your own toy whitelist. For HTTP, the 2020 paper’s parser looked for a permitted HTTP verb and a space after the verb, with a minimum payload length.
+2. Create a well-formed harmless HTTP-looking payload such as `GET testing123` for parser testing. Do not put real credentials or sensitive data in the fixture.
+3. Attach it to a PSH/ACK packet and corrupt the TCP checksum after the packet builder computes it.
+4. Feed the packet to the toy filter. The parser should classify the payload as HTTP even though the endpoint TCP stack rejects the corrupted segment.
+5. Run a valid-checksum control and compare the filter and endpoint results.
+Generate the packet fixture
+./bin/forge -mode innocuous-fingerprint -out examples/innocuous-http.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001
+
+Verify
+The payload looks like an allowed HTTP fingerprint to your test parser.
+The endpoint should not accept the segment with the invalid TCP checksum.
+The result must be recorded as a whitelist-parser test, not a general DPI bypass.
+Common failure points
+The 2020 result was specific to Iran’s protocol whitelist and its fingerprint rules.
+The paper explains that the whitelist and standard censorship were distinct systems operating together.
+Evidence status: Historical mechanism; current operation unverified
+Method 21. Double FIN packets
+Implementation class  Client-side; protocol-whitelister packet-count/state test
+
+What it changes: It inserts two empty FIN-only packets before the real handshake. The paper’s hypothesis was that the protocol filter treated the flow as if relevant early packets had already passed and ignored the remainder.
+Prerequisites: A toy protocol-filter state machine; a controlled TCP server; ability to send pre-handshake packet fixtures.
+Build it in the lab
+1. Create a filter model that recognizes an initial TCP flow and records whether it has already passed its protocol-classification stage.
+2. Before the genuine SYN, send two FIN-only packets with the same tuple.
+3. Proceed with a normal three-way handshake and a harmless test request.
+4. Compare the filter model’s state with the server’s TCP state. The server should ignore FIN packets that do not belong to an established flow.
+5. Repeat with one FIN, two FINs and three FINs as separate trials.
+Generate the packet fixture
+./bin/forge -mode double-fin -out examples/double-fin.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1000 -ack 0 -payload ""
+
+Verify
+PCAP contains two empty FIN packets.
+A subsequent normal handshake should still work at the server.
+Your filter emulator should expose the state change, not just return allow/deny.
+Common failure points
+The paper explicitly says it did not fully understand why the filter ignored later traffic.
+The result was only for the specific 2020 Iranian protocol whitelist.
+Evidence status: Historical mechanism; current operation unverified
+Method 22. Nine ACKs
+Implementation class  Client-side; protocol-whitelister packet-count test
+
+What it changes: It sends nine copies of an ACK packet during the handshake. The paper hypothesized that the filter had a per-flow packet-processing limit and stopped examining later traffic.
+Prerequisites: A controlled client-side test; toy filter with observable packet counters; packet capture to confirm the nine frames.
+Build it in the lab
+1. Capture a normal handshake and identify the ACK packet that completes it.
+2. Create nine ACK-only copies with the same lab four-tuple. The historical strategy did not require the injected ACKs to have correct sequence numbers, but your first lab test should use consistent values.
+3. Place the nine ACK fixture at the handshake stage in your test trace, then send a harmless application request.
+4. Instrument the toy filter with a counter and a configurable per-flow maximum. Determine whether the behavior can be explained by a packet cap.
+5. Repeat with eight and ten packets. This validates the packet-count hypothesis in your emulator; it does not validate the internal implementation of a real filter.
+Generate the packet fixture
+./bin/forge -mode nine-ack -out examples/nine-ack.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001 -payload ""
+
+Verify
+The fixture contains nine ACK-only packets.
+Use the emulator’s packet counter to test the eight/nine/ten boundary.
+Keep the endpoint TCP handshake and filter logic as separate state machines.
+Common failure points
+The paper calls the per-flow processing cap a hypothesis, not a confirmed internal implementation detail.
+It defeats the 2020 protocol filter only; the paper expressly distinguishes this from standard DPI censorship.
+Evidence status: Historical mechanism; current operation unverified
+Method 23. Nine induced RSTs (server-side variant)
+Implementation class  Server-side; protocol-whitelister packet-count test
+
+What it changes: It sends multiple SYN/ACKs with incorrect acknowledgement numbers so the client emits multiple RSTs, followed by a valid SYN/ACK. The filter sees many non-data packets before the real request.
+Prerequisites: A controlled server response path; a client whose induced RST behavior is observable; toy whitelist model.
+Build it in the lab
+1. Capture the client SYN and compute its ISN+1.
+2. Construct multiple server SYN/ACK packets with ACK values that do not acknowledge the client SYN.
+3. Follow those with one normal SYN/ACK so the client can complete the handshake.
+4. Capture the client-generated RSTs and count them. Check whether the handshake then recovers.
+5. Compare the filter model’s packet count and state with the endpoint. Keep this as a laboratory reproduction of the 2020 protocol-filter mechanism.
+Generate the packet fixture
+./bin/forge -mode bad-ack -ack 1001 -ack-offset 100000 -out examples/induced-rst-template.pcap \
+  -src-ip 10.10.2.2 -dst-ip 10.10.1.2 \
+  -src-mac "$S_MAC" -dst-mac "$DPI_RIGHT_MAC" \
+  -sport 8080 -dport 40000 -seq 5000 -payload ""
+
+Verify
+The client capture confirms whether each invalid SYN/ACK produces an RST on your OS.
+The final valid SYN/ACK must be included in the staged sequence for a complete handshake.
+Compare the number of induced packets with the whitelist model’s cutoff.
+Common failure points
+The companion fixture is one invalid SYN/ACK template, not a complete nine-packet server harness.
+This result targeted the protocol whitelist, not the ordinary DPI system.
+Evidence status: Historical mechanism; current operation unverified
+
+8. Claims that should not be implemented as bypasses
+The following claims appeared in the earlier material. The cited primary studies and protocol standards do not support them as turnkey DPI bypasses. Each has a useful protocol-conformance experiment, but no validated “create this packet and evade Iran/China” recipe.
+8.1 ECE/CWR as a special DPI bypass
+ECE and CWR are ECN-related TCP flags. They communicate congestion feedback; they do not inherently change TCP payload visibility or force a DPDK parser to skip data.
+1. Generate a normal packet with your `forge -mode normal` fixture.
+2. Generate an ECN-marked parser fixture using `-mode ecn-flags`.
+3. Compare the flags and checksums in Wireshark and feed both to the same toy DPI parser.
+4. If behavior differs, inspect the specific parser branch. Do not report a censorship bypass unless a controlled censor implementation demonstrates one.
+./bin/forge -mode ecn-flags -out examples/ecn-test.pcap \
+  -src-ip 10.10.1.2 -dst-ip 10.10.2.2 \
+  -src-mac "$C_MAC" -dst-mac "$DPI_LEFT_MAC" \
+  -sport 40000 -dport 8080 -seq 1001 -ack 5001
+
+8.2 Fake TLS Session ID
+The Session ID is a defined ClientHello field, not a generic hiding field. TLS record fragmentation does not change the semantics of the Session ID. A test should vary Session ID while keeping all other ClientHello fields and record framing constant, then observe whether the server accepts or resumes a session.
+1. Capture a real ClientHello to your own TLS server.
+2. Parse the ClientHello structure and locate the Session ID length and bytes.
+3. Change only the Session ID bytes in a laboratory TLS client that you control, while preserving the length fields.
+4. Compare the server’s TLS alert or handshake behavior. Do not infer DPI evasion from the fact that two ClientHellos differ.
+8.3 TCP Fast Open cookie manipulation
+TFO cookies are server-issued validation data for early data. Changing a cookie does not automatically make the censor and server interpret the same packet differently.
+1. Enable TCP Fast Open on your own Linux client/server namespaces only.
+2. Capture a valid cookie exchange and a valid TFO SYN with data.
+3. Create a malformed-cookie control and observe whether the server falls back, ignores early data or rejects it.
+4. Compare the client, middlebox and server captures. A rejected TFO cookie is a TCP behavior result, not proof of censorship bypass.
+8.4 QUIC Initial and different DCIDs
+The SNI is in the TLS ClientHello carried in the QUIC Initial payload, not in the DCID. QUIC Initial keys are derivable by an observer from the version salt and the Initial DCID, so a changed DCID is not a universal “inspection off” switch.
+1. Capture a QUIC handshake to a server you control.
+2. Use a QUIC dissector to decode the Initial header and ClientHello.
+3. Change only the DCID in a protocol-conformant client test and derive the corresponding Initial keys correctly.
+4. Observe whether the connection remains valid. Do not alter a DCID in isolation and assume the rest of the packet remains valid.
+8.5 The “0xFFFFFFFF always fails PAWS” claim
+This is false. Use the PAWS calculation in Section 3.5. Whether a value is old depends on TS.Recent and 32-bit serial arithmetic.
+TS.Recent = 0xFFFFFFFE
+Incoming  = 0xFFFFFFFF  -> newer by 1
+ 
+TS.Recent = 100000
+Incoming  = 90000       -> older by 10000
+
+
+9. Go architecture for a full packet-processing lab
+The `forge` command is the packet-construction starter. A real packet-processing engine needs more components. The important point is to separate capture/interception, packet parsing, strategy state, packet transmission and measurement.
+9.1 Choose the right Go layer
+Approach
+Use it for
+Limitation
+`net` / `net.Conn`
+Normal TCP client/server applications and baseline traffic.
+The kernel controls TCP sequence numbers, flags and retransmissions.
+Manual `encoding/binary` builder
+Exact header fields and checksum calculations.
+You must implement parsing, lengths, options and checksums correctly.
+`github.com/google/gopacket`
+Packet decoding, layers, serialization and PCAP workflows.
+Adds a dependency; raw transmission still requires an interface/socket.
+AF_PACKET / packet socket
+Sending and receiving Ethernet frames on Linux.
+Requires privileges and correct L2 addressing.
+Raw IP socket
+Constructing IP packets below TCP.
+Platform-specific; Ethernet headers and routing behavior differ.
+Netfilter NFQUEUE
+Holding selected packets in the kernel while Go inspects/modifies/accepts/drops them.
+Requires CAP_NET_ADMIN/root and careful fail-open/fail-closed policy.
+
+9.2 The packet interception loop
+For server-side SYN/ACK methods, interception must happen on the server’s OUTPUT path or an equivalent controlled server-side hook. For client-side methods, intercept the client’s outbound packets. A normal Go HTTP client cannot rewrite a remote SYN/ACK.
+sudo ip netns exec server nft add table inet lab
+sudo ip netns exec server nft 'add chain inet lab output { type filter hook output priority mangle; policy accept; }'
+sudo ip netns exec server nft 'add rule inet lab output tcp sport 8080 tcp flags & (syn | ack) == (syn | ack) queue num 42 bypass'
+ 
+# Remove the lab table after testing:
+sudo ip netns exec server nft delete table inet lab
+
+Run these commands only after the server namespace exists. The first creates a temporary nftables table. The second adds an OUTPUT hook at mangle priority. The third queues server-originated SYN/ACK packets from port 8080 into NFQUEUE 42. `bypass` means packets continue normally if no queue listener is attached; without it, a missing listener can stall or drop matched packets. The queue consumer must be running before you start a connection.
+Command-by-command: `ip netns exec server` confines the firewall rule to the lab server; `nft add table` creates an isolated ruleset table; `add chain ... hook output` inspects locally generated server packets; `tcp sport 8080` matches replies from the test HTTP service; the TCP flag expression selects SYN+ACK; `queue num 42` passes matching packets to queue 42; `bypass` avoids breaking the connection when no program is listening. Delete the table after the experiment. In Go, `github.com/florianl/go-nfqueue/v2` provides the Linux NFQUEUE API. The event loop reads packet ID and payload, parses IPv4/TCP, matches the intended flow, updates strategy state, then returns ACCEPT, DROP or a modified-packet verdict. Always handle queue errors and define fail-open/fail-closed behavior.
+The companion project includes a small, complete observer in `nfqueue-observer/`. It receives packets from queue 42, prints a packet ID and the first bytes, and accepts each original packet unchanged. This gives you a working interception checkpoint before you write any strategy-specific transformation.
+cd nfqueue-observer
+go mod tidy
+go build -o ../bin/queuewatch .
+cd ..
+
+`cd` enters the observer module, which has its own `go.mod`; `go mod tidy` downloads the pinned NFQUEUE dependency and writes its checksums to `go.sum`; `go build` compiles the observer into `bin/queuewatch`; the final `cd ..` returns to the project root. The offline `forge` generator remains dependency-free.
+sudo ip netns exec server ./bin/queuewatch -queue 42
+
+Start this in one terminal after adding the nftables queue rule. It must remain running while the test client connects. Press Ctrl+C to stop it. The callback accepts packets unchanged, so this is a safe observation checkpoint, not a packet-modification implementation.
+Use a modified-packet verdict after you implement a transformer
+modifiedIPv4 := transformIPv4TCP(originalIPv4) // your parser + serializer
+err := q.SetVerdictWithOption(
+    packetID,
+    nfqueue.NfAccept,
+    nfqueue.WithAlteredPacket(modifiedIPv4),
+)
+
+`originalIPv4` is the network-layer packet bytes delivered by the IPv4 NFQUEUE hook, not an Ethernet frame. The `forge` PCAP includes a 14-byte Ethernet header, so do not pass the full Ethernet frame to this IPv4 queue verdict. `transformIPv4TCP` must validate lengths, update changed fields, and recompute the IPv4 and TCP checksums before the modified verdict is used. The callback must still issue exactly one verdict for each queued packet.
+Do not skip the observer stage  First prove that the right SYN/ACKs arrive in queue 42 and are accepted unchanged. Only then add one transformation at a time. A queue program that forgets a verdict can stall the connection.
+
+9.3 Recommended project structure
+dpi-lab/
+  cmd/forge/          # offline packet/PCAP generation
+  cmd/inspect/        # packet and stream inspection
+  cmd/queue-agent/    # NFQUEUE interception for the lab
+  internal/packet/    # IPv4/TCP decode, encode, checksum
+  internal/flow/      # 4-tuple and TCP sequence/window state
+  internal/strategy/  # one strategy per file, no shared hidden state
+  internal/dpi/       # toy censor/reassembly models
+  internal/measure/   # trial outcome and pcap metadata
+  internal/cache/     # strategy result cache with expiry
+  lab/                # namespace setup and cleanup scripts
+  captures/           # baseline and experiment pcaps
+
+9.4 Strategy interface and flow key
+type FlowKey struct {
+    SrcIP, DstIP   [4]byte
+    SrcPort, DstPort uint16
+}
+ 
+type Strategy interface {
+    Name() string
+    OnPacket(flow FlowKey, p Packet, state *FlowState) ([]Action, error)
+}
+ 
+type FlowState struct {
+    ClientNext uint32
+    ServerNext uint32
+    ClientWnd  uint32
+    ServerWnd  uint32
+    WindowScale uint8
+    State      string
+    StartedAt  time.Time
+}
+
+The `FlowKey` is the four-tuple. It is not enough to key a connection by destination IP alone: two concurrent clients or two ports would collide. The per-flow state holds only what you need for the strategy. Keep timestamp state and retransmission tracking in separate fields if a method needs them.
+9.5 Test each strategy as a reproducible experiment
+1. Run one baseline connection and save client, middlebox and server captures.
+2. Change exactly one packet property: sequence, TTL, checksum, option, flag, record boundary or window.
+3. Repeat the same test at least 20 times in the lab to identify nondeterminism caused by scheduling or state.
+4. Classify failures separately: packet never reached DPI, DPI did not parse it, endpoint accepted decoy, connection reset, or application data differed.
+5. Save the code version, kernel version, interface offload state, packet captures and result in one experiment record.
+6. Never combine several changes in the first test. A single-variable experiment tells you which field caused the observed effect.
+
+10. Troubleshooting and validation
+Symptom
+Likely cause
+How to verify
+No packet appears on `m0`
+Wrong interface, MAC or namespace; tcpreplay not bound to `c0`.
+Check `ip -n client link`, PCAP Ethernet addresses and `tcpreplay` interface.
+Packet appears on `m0` but not `m1`
+TTL expiry, IP routing disabled, firewall drop or malformed IP packet.
+Capture both sides; check `ip netns exec dpi sysctl net.ipv4.ip_forward`; inspect TTL and IP checksum.
+Bad checksum appears only on sender capture
+NIC checksum offload or checksum not yet finalized by the NIC.
+Disable offload and capture on receiver/next-hop side.
+Server ACK advances for a supposed bad packet
+Packet checksum was not actually bad, packet was retransmitted validly, or capture is not the intended flow.
+Inspect TCP checksum and retransmissions; filter by exact four-tuple.
+Out-of-window packet is accepted
+The supplied SEQ is still inside effective window, scale factor was omitted, or state has changed.
+Recalculate RCV.NXT and effective window from the latest handshake/ACK state.
+TLS parser says malformed
+Record or handshake lengths do not match; TCP stream was not reassembled.
+Reassemble the byte stream first, then validate the 5-byte record header and handshake length.
+SYN/ACK method never reaches the client
+Fixture used wrong direction, MAC, port or sequence; original kernel SYN/ACK was not controlled.
+Capture server egress and client ingress; server-side methods require response-path control.
+Connection resets unexpectedly
+Forged RST reached endpoint with acceptable sequence; duplicate SYN conflicts; wrong ACK.
+Inspect RST direction, sequence and ACK fields; start a new test flow.
+Wireshark displays a bad TCP checksum on all packets
+Capture offload artifacts.
+Disable TSO/GSO/GRO and compare a capture from the receiving namespace.
+
+Minimum evidence for a valid lab conclusion
+A baseline run and an experiment run with the exact same application request.
+Packet captures at the sender, middlebox ingress/egress and destination endpoint.
+The full four-tuple, SEQ/ACK values, TCP flags, window/scale, options, TTL, checksum and payload lengths.
+The endpoint application’s received bytes, not merely the packet capture.
+The Linux kernel version, Go version and offload status.
+A statement that separates what was observed from what is only hypothesized about the DPI model.
+Command reference: quick explanations
+Command
+Explanation
+`ip netns exec NAME CMD`
+Runs a command inside the named network namespace.
+`ip -n NAME addr`
+Shows IP addresses assigned inside a namespace.
+`ip -n NAME route`
+Shows that namespace’s routing table.
+`ip link`
+Shows interfaces and link state.
+`tcpdump -ni IFACE`
+Captures without name resolution on one interface.
+`tcpdump -r FILE`
+Reads an existing PCAP.
+`tcpreplay --intf1=IFACE FILE`
+Transmits stored Ethernet frames through the chosen interface; it does not repair stale TCP sequence numbers.
+`ethtool -K IFACE tso off gso off gro off`
+Disables TCP segmentation offload and receive aggregation features where supported.
+`go build -o bin/forge ./cmd/forge`
+Compiles the Go source into an executable at `bin/forge`.
+`sysctl -w net.ipv4.ip_forward=1`
+Enables IPv4 forwarding in the current network namespace.
+
+
+11. Research references and standards
+Use the papers for the historical packet sequence and experimental conditions; use RFCs for protocol semantics. The workbook deliberately avoids converting historical percentages into current guarantees.
+Wang et al., IMC 2017, “Your State Is Not Mine: A Closer Look at Evading Stateful Internet Censorship.”
+https://www.cs.ucr.edu/~zhiyunq/pub/imc17_censorship_tcp.pdf
+TCB creation, resynchronization, desynchronization, TCB reversal, insertion packet discrepancies, INTANG architecture and historical measurements.
+Bock et al., SIGCOMM 2020, “Come as You Are: Helping Unmodified Clients Bypass Censorship with Server-side Evasion.”
+https://www.cs.umd.edu/users/dml/papers/geneva_sigcomm20.pdf
+Server-side simultaneous-open, corrupted ACK, injected load, TCP window reduction, Triple Load, Double GET and Null Flags; per-protocol results.
+Bock et al., USENIX FOCI 2020, “Detecting and Evading Censorship-in-Depth: A Case Study of Iran’s Protocol Whitelister.”
+https://files.usenix.org/s3fs-public/cdn/foci20-paper-bock.pdf
+Iran protocol whitelist fingerprints, Innocuous Fingerprint, Double FINs, Nine ACKs and induced RST strategy; distinction from normal DPI censorship.
+Geneva documentation, “How it Works.”
+https://geneva.readthedocs.io/en/latest/howitworks/howitworks.html
+Packet-level strategy triggers, duplicate/drop/tamper/fragment building blocks and strategy syntax.
+RFC 9293 — Transmission Control Protocol (TCP).
+https://www.rfc-editor.org/rfc/rfc9293.html
+TCP sequence space, handshake, state, receive window and segment processing.
+RFC 7323 — TCP Extensions for High Performance.
+https://www.rfc-editor.org/rfc/rfc7323.html
+Window scaling, TCP timestamps and PAWS.
+RFC 2385 — Protection of BGP Sessions via the TCP MD5 Signature Option.
+https://www.rfc-editor.org/rfc/rfc2385.html
+TCP MD5 option semantics.
+RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3.
+https://www.rfc-editor.org/rfc/rfc8446.html
+TLS 1.3 record and handshake framing.
+RFC 9001 — Using TLS to Secure QUIC.
+https://www.rfc-editor.org/rfc/rfc9001.html
+QUIC Initial keys and TLS handshake carriage.
+RFC 7413 — TCP Fast Open.
+https://www.rfc-editor.org/rfc/rfc7413.html
+TFO cookies and early data.
+go-nfqueue v2.1.0 documentation.
+https://pkg.go.dev/github.com/florianl/go-nfqueue/v2
+Go interface to Linux Netfilter Queue; privileges and verdict APIs.
+Go gopacket documentation.
+https://pkg.go.dev/github.com/google/gopacket
+
+
+12. Expanded research catalogue: Methods 24–46
+This version 2.0 edition preserves the original 40-page workbook and its Methods 1–23. The following section adds 23 further research entries, producing a curated catalogue numbered 1–46. The new entries extend the workbook into HTTP parser behavior, DNS message interpretation, QUIC frame handling, TLS record structure, TCP response observation and transport migration.
+Catalogue scope: the 46 MedoDPI entries are a curated engineering inventory, not a one-to-one reproduction of CircumVolve’s 47 reported strategies. Some paper variants are grouped into separate test cases under one MedoDPI method; others are outside this project catalogue. The five negative protocol-conformance tests remain separate.
+These entries are not all independent packet-injection techniques. Some are parser-conformance experiments, some are transport experiments, and some are research frameworks. Each entry identifies its proper implementation location. Do not force every method into the raw TCP packet generator.
+All active packet experiments described here are for the existing isolated client–middlebox–server laboratory or another explicitly authorized test environment. Do not replay malformed or ambiguous test traffic on public networks or third-party servers.
+Catalogue group
+Method IDs
+Shared subsystem
+Original workbook experiments
+1–23
+Existing packet, TCP, TLS, whitelist and adaptive framework
+HTTP research
+24–28
+HTTP/1.x and HTTP/2 parser engine
+DNS research
+29–30, 43–44
+DNS parser, resolver test harness and comparison engine
+QUIC research
+31–34, 42, 45–46
+QUIC parser, CRYPTO stream, TLS ClientHello and transport adapter
+TCP response/handshake research
+35–36
+Shared TCP flow tracker and DPI state model
+TLS research
+37–40
+Shared TLS record and handshake parser
+Protocol recognition
+41
+Protocol-recognition and controlled transport test harness
+
+12.1 HTTP application-layer research
+The HTTP methods extend the original TCP-oriented workbook. They must use a reconstructed TCP byte stream as input. TCP segmentation, HTTP message framing and HTTP/2 binary framing are different layers and must be represented separately.
+Method 24. HTTP Request Smuggling — Content-Length / Transfer-Encoding Parser Differential
+Classification: Application-layer parser-differential experiment; controlled backend only.
+Protocol: HTTP/1.1 over TCP.
+Implementation ownership: HTTP parser engine, controlled frontend/proxy parser, controlled backend server, TCP stream reconstructor and result comparator.
+Research objective: Compare how two HTTP implementations determine request boundaries when message-framing metadata is inconsistent or interpreted differently. The research objective is to identify parser disagreement and determine whether the controlled backend processes the intended request.
+Required components: 
+Raw HTTP stream preservation and TCP reassembly.
+Independent parser profiles for the proxy/front end and backend.
+Message-boundary and header-field reporting.
+Local test server with request logging.
+A control request using ordinary unambiguous framing.
+Controlled-laboratory validation: 
+Run an ordinary baseline request through the local test path.
+Feed a bounded, synthetic request-framing test corpus to the independent parsers.
+Record each parser’s message boundaries and errors.
+Where a safe test server is configured, verify the exact request bytes and request count recorded by the backend.
+Keep each parser variation as an individual test case and preserve its raw input.
+Evidence: Müller et al., FOCI 2024, evaluated HTTP request-smuggling test vectors against censors in China, Russia and Iran and reported implementation-dependent circumvention results and an implementation bug in Iran [R2].
+Limitations and interpretation: This is a high-risk web-protocol ambiguity and must be tested only against locally controlled frontends and backends. A parser mismatch is not a successful application request. Results depend on exact proxy and server versions; do not claim compatibility with all Apache or Nginx releases.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 25. Absolute-URI / Host Header Disagreement
+Classification: HTTP request-target and authority interpretation comparison.
+Protocol: HTTP/1.1.
+Implementation ownership: HTTP parser, URI parser, Host-header parser, controlled virtual-host server and comparison engine.
+Research objective: Determine whether a parser uses the absolute-form request target, the Host field, or another authority representation when routing a request. Preserve each field as received and show how the controlled server selects the destination.
+Required components: 
+HTTP/1.1 request parser.
+Authority and Host-field extraction.
+Controlled virtual-host test server.
+Versioned parser profiles.
+Backend request log.
+Controlled-laboratory validation: 
+Capture an ordinary baseline request to a local virtual host.
+Create isolated test cases representing the URI/Host combinations documented in the source research.
+Compare each parser’s selected authority and routing interpretation.
+Verify the actual backend virtual host and response.
+Record server version and exact parser profile.
+Evidence: CircumVolve Table 4 reports several Absolute URI + Host Mismatch variants; specific variants succeeded against the Iranian censor, while another percent-encoded variant did not [R1].
+Limitations and interpretation: Do not merge all URI/Host variants into one result. Server compatibility is version-specific. The evidence is for selected vectors, not every possible mismatch.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 26. HTTP/1.0 Downgrade with Conflicting Host Interpretation
+Classification: HTTP version and request authority parser comparison.
+Protocol: HTTP/1.0.
+Implementation ownership: HTTP/1.0 parser profiles, controlled backend server and HTTP comparison engine.
+Research objective: Evaluate whether HTTP/1.0 request interpretation differs when the request uses absolute-form targets, absent Host fields or multiple Host fields. Compare parser acceptance with actual backend routing.
+Required components: 
+HTTP/1.0 parser support.
+Request-target and Host-field parser.
+Duplicate-header visibility.
+Controlled Apache/Nginx or other local server versions.
+Controlled-laboratory validation: 
+Establish an ordinary HTTP/1.0 baseline where supported.
+Run separate parser-conformance cases for each documented request form.
+Record whether the front-end parser accepts, rejects or normalizes the request.
+Record the backend-selected authority and response.
+Do not combine multiple request variations in a single test.
+Evidence: CircumVolve Table 4 reports HTTP/1.0 Downgrade variants, with selected variants successful against the Iranian censor and server-version-dependent compatibility [R1].
+Limitations and interpretation: HTTP/1.0 behavior differs between servers and configurations. Keep duplicate-header handling and malformed-input behavior separate. Do not infer that every HTTP/1.0 downgrade works.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 27. HTTP/2 Cleartext (h2c) Framing
+Classification: Application protocol framing and HTTP/2 recognition experiment.
+Protocol: HTTP/2 cleartext over TCP.
+Implementation ownership: HTTP/2 connection-preface parser, frame decoder, stream tracker and controlled h2c-capable server.
+Research objective: Compare how the HTTP/2 cleartext connection preface and binary frame sequence are recognized by the analysis parser, simulated middlebox and controlled server.
+Required components: 
+HTTP/2 connection preface recognition.
+Frame-header parser.
+Stream ID and frame-type tracking.
+Controlled server that explicitly supports the selected cleartext HTTP/2 mode.
+Baseline HTTP/1.1 comparison.
+Controlled-laboratory validation: 
+Verify the controlled server’s supported h2c mode and configuration.
+Capture a normal connection and preserve the complete byte stream.
+Decode the connection preface and frame boundaries.
+Compare the parser result with the server’s logged protocol and response.
+Record whether the test used prior knowledge or an upgrade path.
+Evidence: CircumVolve Table 4 reports h2c as successful in China, Pakistan and Iran for the tested environment, with Apache 2.4.58 and Nginx 1.24.0 listed as compatible [R1].
+Limitations and interpretation: Do not call every HTTP/2 connection h2c. HTTP/2 over TLS and HTTP/2 cleartext are different modes. Support depends on server configuration and version.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 28. HTTP Delimiter, Line-Ending and Linear-Whitespace Ambiguity
+Classification: HTTP parser-differential family with independently identified subtests.
+Protocol: HTTP/1.x.
+Implementation ownership: HTTP parser engine, stream reconstructor, local test server and parser comparison engine.
+Research objective: Measure how parsers handle line endings, whitespace, header continuation, request-line spacing and non-standard request representations. Every variation must produce its own result.
+Required components: 
+CRLF and LF parsing.
+Header whitespace and horizontal-tab parsing.
+Request-line parsing.
+Duplicate and decoy header reporting.
+Version-aware server compatibility tests.
+Controlled-laboratory validation: 
+Run an ordinary HTTP baseline.
+Create separate synthetic test inputs for each variation.
+Record the exact byte-level request and each parser interpretation.
+Verify backend response and server logs.
+Retain the parser error for malformed requests instead of silently normalizing it.
+Evidence: CircumVolve Table 4 reports mixed outcomes: a leading CRLF, some whitespace variants, a non-standard HTTP version, a decoy header and an OPTIONS/whitespace variant had Iran-specific results; other delimiter variants did not [R1].
+Limitations and interpretation: Do not treat the whole family as one bypass. Some test vectors failed Apache or Nginx compatibility. This module is a parser-conformance suite first; only locally validated server behavior counts as endpoint validation.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+12.2 DNS parser and resolver research
+Methods 29, 30, 43 and 44 share one DNS decoder and resolver-test harness. Preserve the original DNS message bytes, the parsed representation, the resolver response and the censor-model result as four separate pieces of evidence.
+Method 29. Deep DNS Compression-Pointer Chain
+Classification: DNS compression-pointer parser-depth experiment.
+Protocol: DNS over UDP; TCP where separately tested.
+Implementation ownership: DNS decoder, compression-pointer graph/visited-offset tracker, bounded parser and controlled resolver compatibility test.
+Research objective: Evaluate how a DNS parser handles a valid or malformed compression-pointer chain and whether parser depth limits cause different interpretations.
+Required components: 
+DNS name decoder with pointer-loop detection.
+Maximum pointer-depth and bounds checks.
+Resolver test adapter.
+Per-resolver result storage.
+Raw query and response capture.
+Controlled-laboratory validation: 
+Parse a conventional DNS baseline.
+Run a synthetic pointer-chain corpus through the local parser and independent reference parser.
+Record pointer count, offsets, termination point and parser status.
+Where resolver testing is authorized, record actual response and whether the intended name was resolved.
+Preserve resolver identity and version.
+Evidence: CircumVolve Table 2 reports a deep pointer chain with more than 18 pointer jumps as successful against its Iranian DNS censor. In the paper’s resolver table, the variant was accepted by Google DNS but rejected by Cloudflare and Quad9 [R1].
+Limitations and interpretation: A parser accepting a message does not prove that a public resolver will resolve it. Enforce pointer-depth limits and loop protection. Do not turn the paper’s resolver result into a universal DNS compatibility claim.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 30. DNS Header Flag and Record-Count Inconsistency
+Classification: DNS header/parser conformance experiment.
+Protocol: DNS.
+Implementation ownership: DNS header decoder, record-section parser, resolver test harness and comparison engine.
+Research objective: Compare header flags and advertised section counts with the actual message structure. Determine how parsers handle reserved flags, truncation and inconsistent record counts.
+Required components: 
+Header fields: QR, OPCODE, TC, reserved bits and section counts.
+Question, answer, authority and additional-section parser.
+Strict and permissive conformance profiles.
+Controlled resolver or local DNS server.
+Controlled-laboratory validation: 
+Run valid DNS query and response controls.
+Test TC and reserved-bit handling as separate cases.
+Test ANCOUNT, NSCOUNT and ARCOUNT consistency as separate cases.
+Include a non-standard OPCODE case as a negative conformance test.
+Record parser result and resolver result independently.
+Evidence: CircumVolve Table 2 reports TC/Z-bit and ANCOUNT/ARCOUNT/NSCOUNT variants with Iranian results. Its non-standard OPCODE variant was not reported as successful against Iran [R1].
+Limitations and interpretation: Do not label every DNS header inconsistency successful. Some resolver combinations reject the query. Keep the non-standard OPCODE case as protocol-conformance testing, not as an established evasion result.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+12.3 QUIC frame and ClientHello research
+QUIC is not TCP over UDP. Use a QUIC-aware parser and maintain the distinction between UDP datagrams, QUIC packets, QUIC frames, CRYPTO stream offsets and TLS handshake messages. For any endpoint validation, a test packet must satisfy the relevant QUIC cryptographic and integrity requirements.
+Method 31. QUIC ACK Frame Prefixing
+Classification: QUIC frame-ordering and Initial-packet parser experiment.
+Protocol: QUIC Initial.
+Implementation ownership: QUIC version-aware decoder, Initial decryption where supported, frame parser, CRYPTO stream reconstructor and controlled QUIC endpoint.
+Research objective: Study how a QUIC parser and endpoint handle the ordering of ACK and CRYPTO frames within an Initial packet, while preserving packet validity.
+Required components: 
+QUIC version and long-header parser.
+Header-protection handling.
+Supported Initial decryption.
+ACK and CRYPTO frame decoding.
+Endpoint handshake observation.
+Controlled-laboratory validation: 
+Capture a valid QUIC baseline.
+Decode the packet and record the original frame sequence.
+Run offline parser-conformance comparisons using synthetic frame-order fixtures.
+For endpoint validation, use a supported QUIC test implementation and record handshake acceptance.
+Store the version and server implementation.
+Evidence: CircumVolve Table 3 reports ACK frame prefixing against China, Pakistan and Kazakhstan, and OpenGFW; it does not report an Iranian test for this variant [R1].
+Limitations and interpretation: Do not equate successful parser decoding with a successful handshake. A modified protected packet requires correct cryptographic processing. Iranian effectiveness is unverified in the cited table.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 32. QUIC High-Offset Decoy CRYPTO Frame
+Classification: QUIC CRYPTO stream range and parser-state experiment.
+Protocol: QUIC Initial.
+Implementation ownership: QUIC frame decoder, CRYPTO stream range manager, bounded reassembly and controlled QUIC endpoint.
+Research objective: Evaluate how parser models represent CRYPTO frames whose offsets create sparse or unusual stream ranges, and whether the resulting reconstructed handshake is complete.
+Required components: 
+CRYPTO frame parser.
+Offset/range tracker.
+Missing-range and overlap detection.
+QUIC Initial cryptographic validation where supported.
+Endpoint handshake log.
+Controlled-laboratory validation: 
+Capture a valid baseline Initial packet.
+Decode every CRYPTO frame and its offset/length.
+Run offline range-reconstruction tests with valid and invalid synthetic fixtures.
+Record completeness, gaps, overlaps and parser errors.
+Use a controlled QUIC endpoint for any protocol-valid endpoint test.
+Evidence: CircumVolve Table 3 lists a high-offset decoy CRYPTO frame under “Bogus Frames”; results were reported for OpenGFW, China, Pakistan and Kazakhstan, not Iran [R1].
+Limitations and interpretation: A sparse CRYPTO range may make the handshake incomplete or unacceptable. Never claim a bypass from parser confusion alone. Iranian effectiveness is unverified.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 33. Multiple QUIC ClientHello Messages (Dual ClientHellos)
+Classification: QUIC CRYPTO stream and TLS handshake reconstruction experiment.
+Protocol: QUIC Initial carrying TLS ClientHello data.
+Implementation ownership: QUIC CRYPTO stream reconstructor, TLS ClientHello parser, endpoint validation and independent DPI parser model.
+Research objective: Compare how parser models handle more than one ClientHello message represented within the CRYPTO stream and determine which message the endpoint actually processes.
+Required components: 
+QUIC CRYPTO stream reconstruction.
+TLS handshake message boundary parser.
+SNI and extension parser.
+Endpoint handshake observations.
+Independent parser profiles.
+Controlled-laboratory validation: 
+Capture a normal QUIC handshake and reconstruct the ClientHello.
+Build offline test inputs representing multiple handshake-message boundaries.
+Record each parsed ClientHello and its extensions.
+Use controlled endpoint testing to determine whether the endpoint accepts the handshake.
+Keep emulator interpretation separate from endpoint interpretation.
+Evidence: CircumVolve Table 3 reports the Dual ClientHellos variation against China and Kazakhstan but not Pakistan; Iran was not included in the QUIC evaluation table [R1].
+Limitations and interpretation: Do not assume that the endpoint selects the same ClientHello as a DPI model. Iranian effectiveness is unverified. Preserve each handshake message and parsing decision.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 34. QUIC SNI Punycode-Style Confusion
+Classification: QUIC ClientHello hostname interpretation experiment.
+Protocol: QUIC Initial / TLS ClientHello.
+Implementation ownership: QUIC Initial parser, TLS SNI parser, IDNA hostname validator and controlled QUIC server.
+Research objective: Compare raw SNI bytes, normalized hostname interpretation and standards-conformant IDNA/Punycode validation. Distinguish a valid internationalized hostname from a string that merely resembles Punycode.
+Required components: 
+Raw SNI byte preservation.
+TLS ClientHello parser.
+IDNA validation library.
+Hostname normalization and comparison.
+Controlled server acceptance test.
+Controlled-laboratory validation: 
+Capture a conventional QUIC ClientHello.
+Store raw and normalized hostname representations.
+Run valid IDN, valid Punycode and invalid Punycode-like test cases separately.
+Record parser and endpoint behavior.
+Do not infer successful virtual-host routing from SNI parsing alone.
+Evidence: CircumVolve describes a hexadecimal ASCII representation prefixed with `xn--` and reports QUIC SNI manipulation results against China, Pakistan and Kazakhstan; Iran was not included in the QUIC table [R1].
+Limitations and interpretation: The paper explicitly describes the representation as syntactically invalid Punycode. Do not label it a valid IDN. Server compatibility and host routing must be measured independently.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+12.4 TCP response and handshake research
+Method 35. Selective Filtering of Suspected Injected RST/FIN Responses
+Classification: TCP response classification; compound strategy component.
+Protocol: TCP.
+Implementation ownership: Shared TCP state tracker, multi-point capture correlation, endpoint timing observations and DPI event classifier.
+Research objective: Distinguish endpoint-originated connection teardown from suspected intermediary-generated RST/FIN events. The research contribution is selective classification rather than indiscriminately treating every reset as forged.
+Required components: 
+Bidirectional TCP state history.
+Sequence/ACK validation.
+Observation-point correlation.
+Timing and TTL metadata where available.
+Endpoint-side application logs.
+Controlled-laboratory validation: 
+Begin with passive observation only.
+Record normal endpoint FIN and RST behavior in the controlled lab.
+Record controlled intermediary events as labelled test cases.
+Compare source, timing, state consistency and multi-point captures.
+Report uncertainty and false-positive rate.
+Evidence: CircumVolve Figure 6 describes selective RST/FIN filtering as one component in a compound TCP/IP strategy combining other known primitives. The combined strategy was evaluated against China, Iran and Pakistan; the paper does not establish this component as an independent standalone bypass [R1].
+Limitations and interpretation: Do not classify a packet as forged based on TTL or arrival time alone. Active suppression can break legitimate connections and must remain disabled outside a controlled lab. Separate the classification result from any filtering action.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 36. Triple-SYN Sequence Manipulation
+Classification: TCP handshake-state and duplicate-SYN conformance experiment.
+Protocol: TCP.
+Implementation ownership: Shared TCP flow tracker, handshake event log, endpoint TCP stack and independent DPI state-machine simulator.
+Research objective: Represent and compare a handshake sequence containing multiple SYN events, including sequence-value differences, without collapsing it into the original false-SYN or simultaneous-open experiments.
+Required components: 
+TCP handshake event model.
+Separate endpoint and emulator state.
+Duplicate-SYN and retransmission classification.
+Connection-generation tracking.
+Controlled client/server captures.
+Controlled-laboratory validation: 
+Capture a normal baseline handshake.
+Create offline event traces for the documented triple-SYN hypothesis.
+Feed the traces into independent state models.
+Where a controlled endpoint test exists, record the actual stack response and connection state.
+Keep the sequence variation separate from retransmission controls.
+Evidence: This is a distinct Geneva-style strategy variant in the expanded research catalogue. Do not claim Iranian effectiveness without a primary source or a fresh controlled measurement.
+Limitations and interpretation: A repeated SYN may be a legitimate retransmission or an implementation-dependent event. Distinguish intentional test events from natural retransmissions. Do not merge this method with Method 8.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+12.5 Additional TLS record and ClientHello research
+Methods 37–40 reuse the original TLS inspector and TCP stream reconstructor. The test engine must preserve the distinction between TCP segments, TLS records and TLS handshake messages.
+Method 37. TLS Sub-Header Fragmentation
+Classification: TLS record-boundary and handshake-header parser experiment.
+Protocol: TLS 1.3 ClientHello over TCP.
+Implementation ownership: TCP reassembly, TLS record parser, handshake parser and controlled TLS test server.
+Research objective: Examine whether TLS parser implementations correctly reconstruct the handshake when a record boundary intersects the TLS handshake-message header.
+Required components: 
+TLS record header parser.
+Handshake type and length parser.
+Record-to-handshake reconstruction.
+Endpoint compatibility tests.
+Raw capture preservation.
+Controlled-laboratory validation: 
+Capture a valid baseline ClientHello.
+Reconstruct the complete TCP byte stream.
+Generate offline framing fixtures that exercise record and handshake-header boundaries.
+Verify all length fields and parser results.
+Use a controlled TLS endpoint to record handshake acceptance.
+Evidence: CircumVolve Table 5 reports sub-header fragmentation as a TLS variation tested against OpenGFW, China, Pakistan and Kazakhstan, with Cloudflare and Google server compatibility shown [R1]. Iran was not included in this TLS evaluation.
+Limitations and interpretation: A tiny TLS record fixture is not a complete valid ClientHello. Keep parser-fixture validation separate from endpoint handshake validation.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 38. Mixed TLS Record Versions
+Classification: TLS record-version interpretation experiment.
+Protocol: TLS 1.3 ClientHello carried in multiple TLS records.
+Implementation ownership: TLS record parser, handshake reconstruction and controlled TLS server.
+Research objective: Compare parser interpretation when consecutive records use different record-layer legacy version fields, while keeping the handshake message and record structure independently validated.
+Required components: 
+Record-layer version parser.
+Handshake reconstruction.
+Record-length validation.
+Endpoint handshake log.
+Version-aware test profile.
+Controlled-laboratory validation: 
+Capture a normal TLS 1.3 handshake.
+Record each TLS record header and version field.
+Create isolated conformance fixtures for mixed record-version handling.
+Verify the reconstructed handshake bytes.
+Record server acceptance or alert.
+Evidence: CircumVolve Table 5 reports a different-version-fragments variant in OpenGFW, China, Pakistan and Kazakhstan with Cloudflare/Google compatibility; Iran was not included [R1].
+Limitations and interpretation: Do not confuse the TLS record-layer legacy version with the negotiated TLS protocol version. Preserve these as separate fields.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 39. SNI-Adaptive TLS Fragmentation and Hostname Interpretation
+Classification: TLS ClientHello structure and SNI parser experiment.
+Protocol: TLS 1.3 over TCP.
+Implementation ownership: TCP stream reconstructor, TLS record parser, ClientHello extension parser and controlled TLS server.
+Research objective: Measure how parser results change when record boundaries are considered relative to the ClientHello SNI extension. Also provide separately labelled hostname-interpretation controls.
+Required components: 
+ClientHello structure parser.
+SNI extension offset tracking.
+TLS record boundary mapping.
+Hostname normalization.
+Endpoint TLS server.
+Controlled-laboratory validation: 
+Capture a normal ClientHello.
+Display TCP, TLS record, handshake and extension boundaries separately.
+Use offline test fixtures to compare parser interpretations around the SNI field.
+Add separate subtests for trailing-dot hostname representation and an absent SNI extension; do not merge those with fragmentation results.
+Record ServerHello or alert from the controlled endpoint.
+Evidence: CircumVolve Table 5 reports hostname-adaptive split as successful against OpenGFW, China, Pakistan and Kazakhstan, not Iran. The same table separately reports trailing-dot FQDN and SNI-hiding variants with different country outcomes [R1].
+Limitations and interpretation: Trailing-dot SNI and omitted-SNI cases are related ClientHello interpretation subtests, not the same operation as adaptive record splitting. Keep their IDs separate in the test data.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 40. ClientHello Size Inflation
+Classification: TLS ClientHello size and TCP reassembly-limit analysis.
+Protocol: TLS 1.3 over TCP.
+Implementation ownership: TLS ClientHello generator/parser, TCP segmentation observer, capture-quality engine and controlled TLS server.
+Research objective: Study how ClientHello size and extension composition interact with TCP segmentation, parser buffering and endpoint acceptance.
+Required components: 
+ClientHello size accounting.
+Padding extension parser.
+Cipher-suite and extension parser.
+TCP segment and stream correlation.
+Server handshake result.
+Controlled-laboratory validation: 
+Capture a normal ClientHello baseline.
+Record total handshake length, record lengths and TCP segment sizes.
+Use bounded local test cases varying padding or extension content independently.
+Verify that the endpoint reconstructs and accepts the ClientHello.
+Record parser limits and capture truncation separately.
+Evidence: CircumVolve Table 5 lists padding-extension inflation and cipher/extension inflation. Its measured outcomes varied by country; the table does not report Iran results for these TLS tests [R1].
+Limitations and interpretation: Large ClientHello messages may fail for reasons unrelated to censorship, including server limits, middlebox limits, MTU or capture truncation. Do not treat a large packet as proof of a DPI reassembly limit.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+12.6 Related protocol-recognition and transport methods
+Method 41. Protocol-Preface Priming
+Classification: Protocol-recognition and allowlist measurement; not a raw packet-injection method.
+Protocol: TCP application-protocol recognition.
+Implementation ownership: Controlled client/relay/server agents, protocol recognizer model, packet capture and time-based measurement engine.
+Research objective: Study whether an early application-protocol signature changes a controlled protocol-allowlist decision. Record the recognition stage, connection stage and resulting application behavior.
+Required components: 
+Protocol-recognition state model.
+Client and server test agents.
+Packet timeline.
+ISP/ASN and measurement-date metadata where a legitimate field study exists.
+Collateral-control measurement.
+Controlled-laboratory validation: 
+First reproduce the recognizer as a local model.
+Test each protocol classification input as a distinct conformance case.
+In a controlled field study, use authorized test infrastructure and record the network/ASN, measurement window and baseline.
+Compare protocol acceptance with actual endpoint application behavior.
+Do not infer general compatibility from a single network or date.
+Evidence: Alaraj and Wustrow’s 2025 Iran study reports two Iranian ASes with protocol-allowlist behavior and a time-bounded Conjure experiment in which an HTTP GET prefix was observed to remain usable for four weeks. Other measurements from different vantage points and periods reported different allowlist behavior [R4].
+Interpretation note: this is a time-bounded result from two specific Iranian ASes, not a permanent property of Iranian networks. Treat differences across studies as potentially attributable to distinct vantage points, ASes, protocol paths and measurement dates; preserve each measurement separately.
+Limitations and interpretation: This is highly network-, port-, destination- and time-dependent. It is not a universal recipe and must not be silently prepended to arbitrary VPN or proxy traffic. Record contradictory measurements rather than flattening them.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 42. QUICstep Connection Migration
+Classification: QUIC transport path-migration experiment; not raw packet injection.
+Protocol: QUIC transport.
+Implementation ownership: Migration-capable QUIC client/server, connection-ID tracking, path validation observer and optional controlled handshake-channel adapter.
+Research objective: Measure whether a QUIC connection can migrate between validated network paths while preserving the connection and application stream. Study the separate effect of the handshake path and subsequent data path.
+Required components: 
+QUIC transport implementation with migration support.
+Connection-ID tracking.
+Path validation event log.
+Server migration compatibility test.
+RTT and application-continuity measurements.
+Controlled-laboratory validation: 
+Begin with a native QUIC baseline.
+Verify that the controlled server supports connection migration.
+Record path validation and connection continuity events.
+Compare native and migrated test sessions in an authorized lab.
+Measure performance and failure conditions separately from censorship outcomes.
+Evidence: Lee et al., PoPETs 2026, report QUICstep and demonstrate it against a real-world QUIC SNI censor in China and an anonymized institutional TLS-SNI firewall. The work does not establish an Iran-specific result [R3].
+Limitations and interpretation: QUIC migration requires server support and valid path validation. A change to a packet source address alone is not a migration implementation. Do not label a laboratory migration as an Iranian bypass.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+12.7 Additional DNS and QUIC variants: Methods 43–46
+Methods 43–46 add protocol variations that were separately identified in CircumVolve. They must be implemented as separate catalogue entries, even though they reuse the DNS and QUIC engines from earlier methods.
+Method 43. DNS Forward-Pointer and Extended-Section Compression Variants
+Classification: DNS compression-pointer parser-differential family.
+Protocol: DNS.
+Implementation ownership: Shared DNS parser, compression-pointer graph, EDNS0 parser, independent reference parser and controlled resolvers.
+Research objective: Extend Method 29 beyond deep pointer chains to test distinct compression-pointer layouts and references that point to later or different DNS message sections.
+Required components: 
+Forward-pointer recognition.
+Padding and pointer parsing.
+EDNS0 additional-section parsing.
+Split-label reconstruction.
+Cross-question pointer handling.
+Resolver compatibility recording.
+Controlled-laboratory validation: 
+Create independent offline parser fixtures for each variant: padding plus forward pointer, forward pointer to a later position, name data in an EDNS0/additional section, split labels via pointer, and a second question referring to the first question.
+Preserve raw offsets and parser traversal.
+Check pointer loops, out-of-bounds references and malformed lengths.
+Run controlled resolver tests separately for each variant and record exact resolver/version.
+Evidence: CircumVolve Table 2 reports these as separate compression-pointer variations. The listed forward-pointer, padding/forward-pointer, EDNS0 and split-label variants were not reported as Iranian successes; resolver compatibility differed by resolver [R1].
+Limitations and interpretation: Do not combine these with Method 29’s deep-pointer-chain result. Do not assume a resolver that accepts one compression variant accepts another. Iranian effectiveness for these variants is not established in the cited table.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 44. DNS Multi-Question and QDCOUNT Interpretation Variants
+Classification: DNS question-section parser-differential family.
+Protocol: DNS.
+Implementation ownership: DNS question parser, header count validator, resolver test adapter and parser-comparison engine.
+Research objective: Evaluate how DNS parsers interpret the question count and multiple question entries, including variations in QTYPE and question-to-question references.
+Required components: 
+QDCOUNT validation.
+Multiple-question parser.
+QNAME/QTYPE/QCLASS extraction.
+Question-section boundary validation.
+Resolver response association.
+Controlled-laboratory validation: 
+Test a valid single-question baseline.
+Use separate parser fixtures for declared-versus-present question counts, Q2 QTYPE variations, benign second-question domains and Q2-to-Q1 pointer references.
+Record which questions each parser recognizes.
+Verify whether a controlled resolver accepts the message and which response it returns.
+Keep invalid count cases distinct from valid multi-question messages.
+Evidence: CircumVolve Table 2 reports that its multi-question variations were detected by the Iranian censor, although some bypassed the three China DNS injectors. These are not Iranian bypass claims [R1].
+Limitations and interpretation: Do not merge this with Method 30, which concerns flags and answer/authority/additional counts. A malformed QDCOUNT test must not be reported as successful DNS resolution.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 45. QUIC Reserved-Bit Interpretation
+Classification: QUIC header protocol-conformance and parser-comparison experiment.
+Protocol: QUIC.
+Implementation ownership: Version-aware QUIC header parser, protocol conformance validator and controlled QUIC server.
+Research objective: Test whether QUIC parsers correctly recognize and handle reserved-bit values for the relevant QUIC packet format. Compare parser validation with endpoint behavior.
+Required components: 
+QUIC version identification.
+Long/short header parser as applicable.
+Reserved-bit extraction.
+Protocol conformance validation.
+Endpoint acceptance log.
+Controlled-laboratory validation: 
+Capture a valid QUIC baseline.
+Create offline conformance fixtures for the reserved-bit field.
+Record parser outcome and the exact version-specific rule.
+Where appropriate, use a controlled endpoint to observe rejection or handshake behavior.
+Do not equate a parser accepting an invalid fixture with a successful QUIC connection.
+Evidence: CircumVolve Table 3 lists a reserved-bits variation with a result against China but not Pakistan or Kazakhstan; Iran was not part of this QUIC evaluation [R1].
+Limitations and interpretation: Iranian effectiveness is unverified. QUIC reserved-bit semantics are version-specific; do not reuse a v1 assumption for v2 without checking its specification.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+Method 46. QUIC CRYPTO Frame Fragmentation
+Classification: QUIC CRYPTO stream reconstruction and TLS handshake-framing experiment.
+Protocol: QUIC Initial / TLS handshake.
+Implementation ownership: QUIC Initial parser, CRYPTO frame decoder, bounded range reassembler, TLS handshake parser and controlled QUIC server.
+Research objective: Test how QUIC implementations reconstruct a TLS ClientHello represented across multiple CRYPTO frames and compare parser completeness with endpoint behavior.
+Required components: 
+QUIC Initial decoding where supported.
+CRYPTO frame offset/length parser.
+Stream-range tracking.
+Missing and overlapping range detection.
+TLS handshake completeness validator.
+Endpoint handshake result.
+Controlled-laboratory validation: 
+Capture a normal QUIC Initial baseline.
+Record UDP datagram boundaries, QUIC packet boundaries, frame boundaries and CRYPTO stream offsets separately.
+Run offline fixtures for complete, incomplete, duplicated and overlapping CRYPTO ranges.
+Validate the reconstructed ClientHello.
+Use a controlled endpoint to record whether a valid handshake completes.
+Evidence: CircumVolve Table 3 reports splitting the ClientHello across multiple CRYPTO frames against China, but not Pakistan or Kazakhstan; Iran was not included in this QUIC evaluation [R1].
+Limitations and interpretation: Do not confuse CRYPTO frame boundaries with UDP datagram boundaries. A fragmented CRYPTO stream can remain incomplete. Iranian effectiveness is unverified.
+Completion rule: A generated fixture or parser disagreement alone is not a successful application transaction. Record protocol acceptance, endpoint response and application-level outcome separately.
+
+13. Evidence and compatibility matrix for Methods 24–46
+The following evidence summary is taken from the cited papers’ tables and descriptions. “Not tested” is not the same as “failed”. “Not reported” must not be converted into a success claim. Results apply to the tested network vantage points, dates, resolvers and server versions.
+Methods
+Evidence summary
+Iran status in cited source
+24
+FOCI 2024 evaluated HTTP request-smuggling vectors in China, Russia and Iran and reported an implementation bug in Iran. Server compatibility is implementation-dependent.
+Iran results reported; not a universal server-independent result.
+25–28
+CircumVolve Table 4 contains individual HTTP variants with mixed country and server outcomes. h2c is reported across China, Pakistan and Iran with Apache 2.4.58 and Nginx 1.24.0.
+Selected variants reported successful; individual subvariants differ.
+29
+Deep DNS compression-pointer chain (>18 pointer jumps); Google accepted the reported request, Cloudflare and Quad9 did not.
+Reported successful against Iranian DNS censor in CircumVolve.
+30
+TC/Z and ANCOUNT/ARCOUNT/NSCOUNT variants have Iran checkmarks in Table 2; non-standard OPCODE does not.
+Selected header variants reported; do not generalize to all DNS malformed inputs.
+31–34
+ACK prefixing, high-offset CRYPTO frame, dual ClientHellos and SNI manipulation are reported against combinations of China, Pakistan and Kazakhstan.
+Iran not included in the QUIC table.
+35
+Selective RST/FIN filtering appears as one component of a compound TCP/IP strategy.
+Combined strategy reported against China, Iran and Pakistan; component is not an independent result.
+36
+Triple-SYN is a separate handshake-state research entry.
+Iran-specific success not established here.
+37–40
+CircumVolve Table 5 includes TLS fragmentation, version, hostname-boundary and ClientHello-size variants. Results vary by censor and server.
+Iran not included in the TLS table.
+41
+2025 Iran refraction-proxy research reports protocol-allowlist behavior in two ASes and a time-bounded HTTP-preface experiment. Other vantage points and dates found different allowlist behavior.
+Historical and ISP-specific; not a universal current result.
+42
+QUICstep reports real-world QUIC-SNI censorship evaluation in China and an anonymized institutional firewall.
+No Iran-specific result established in the cited paper.
+43
+Forward-pointer/EDNS0/split-label variants have resolver-dependent results; the cited table does not report Iranian success.
+Not reported as Iranian successes.
+44
+Multi-question/QDCOUNT variants are reported as detected by the Iranian censor.
+Not an Iranian success in CircumVolve.
+45
+QUIC reserved-bit variation reports China only among listed countries.
+Iran not tested/reported.
+46
+QUIC CRYPTO fragmentation reports China only among listed countries.
+Iran not tested/reported.
+
+Important time boundary: CircumVolve states that its experiments involving Iranian censorship infrastructure were conducted before the nationwide Internet shutdown in Iran on February 28, 2026 [R1]. These measurements are historical and do not establish post-shutdown effectiveness.
+Important network heterogeneity boundary: the 2025 Iran measurement paper reports materially different behavior across Iranian ASes and measurement periods [R4]. Do not represent “Iran” as one identical network configuration.
+14. Shared Go implementation architecture for Methods 1–46
+The new methods should extend the existing Go experiment package. Use one authoritative registry and one shared engine per protocol. Independent method identities do not require duplicate parser implementations.
+Shared subsystem
+Methods that depend on it
+Responsibilities
+Packet decoder / capture metadata
+1–46 as applicable
+Preserve raw bytes, interface, timestamp, link type and capture quality.
+TCP flow and state engine
+1–11, 13–23, 35–36
+Bidirectional state, serial arithmetic, retransmissions, window scaling and flow generations.
+TCP reassembly engine
+6–11, 17, 24–28, 35–36
+Byte provenance, gaps, overlaps and stream completeness.
+HTTP parser
+24–28
+HTTP version, request boundaries, Host/URI interpretation, framing and HTTP/2 frames.
+DNS parser
+29–30, 43–44
+Header, flags, questions, records, compression pointers and resolver comparison.
+TLS parser
+7, 37–40
+Records, handshake messages, ClientHello, extensions, SNI and record boundaries.
+QUIC engine
+31–34, 42, 45–46
+Version-aware headers, Initial processing, frame parsing, CRYPTO ranges and migration events.
+DPI emulator
+8–12, 20–23, 31–36, 41 as applicable
+Independent parser/state profiles; never overwrite endpoint observations.
+Experiment manager / evidence store
+1–46
+Prerequisite checks, baseline, run history, artifacts, result classification and evidence.
+
+Do not create 46 unrelated packet generators. A method should invoke the shared component appropriate to its protocol and experiment type. Method 12 remains an adaptive framework; Methods 13–19 and 23 retain their server-response-path requirements from the original workbook; Methods 41–42 remain protocol-recognition/transport experiments.
+15. Validation rules for every added method
+For each method, the experiment manager must record the following separately:
+Input artifact or captured flow, including a reference to the original bytes.
+Parser result and the parser profile/version used.
+DPI-emulator prediction, stored separately from endpoint observations.
+Observation-point captures and capture-quality limitations.
+Destination endpoint acceptance or rejection.
+Application-level response and whether it matches the intended test.
+Country, ISP/ASN, test date, server/resolver version and VPN path when a field measurement is explicitly authorized.
+Collateral-control result and any legitimate traffic broken by the test.
+Evidence class: peer-reviewed research, controlled lab, field measurement, community observation, hypothesis or unsupported claim.
+Status
+Meaning
+REGISTERED_ONLY
+Method metadata exists; no functional implementation established.
+FIXTURE_ONLY
+Offline input artifact can be generated or loaded.
+OFFLINE_IMPLEMENTED
+Offline parser or comparison behavior is implemented and tested.
+SIMULATED
+A configurable emulator has been exercised; no real endpoint conclusion.
+LAB_IMPLEMENTED
+Controlled-lab execution path exists.
+LAB_VALIDATED
+Controlled endpoint and observation-point evidence has been recorded.
+FIELD_MEASURED
+A dated, documented authorized field measurement exists.
+BLOCKED / INCONCLUSIVE
+Required dependency missing or result cannot be established.
+
+A method must not be marked successful merely because a packet was generated, a parser returned no error, a DPI simulator allowed a request, or a VPN connected. The strongest result requires the intended application response and a valid baseline/control comparison.
+16. Additional diagnostic modules — separate from the numbered methods
+The following modules were specified separately for the MedoDPI application. They are important shared capabilities, but they are not additional numbered research methods and must not be renumbered as Methods 47–57.
+Module ID
+Diagnostic capability
+Why it supports the research engine
+MDA-01
+IPv6 and IP fragmentation
+Prevents IPv4-only visibility and incomplete fragment interpretation.
+MDA-02
+Capture quality and packet integrity
+Identifies capture drops, offload artifacts, truncation and timestamp limitations.
+MDA-03
+TCP reassembly validation
+Protects HTTP/TLS and TCP method conclusions from incorrect stream reconstruction.
+MDA-04
+ECH and modern TLS
+Reports visible outer ClientHello and encrypted inner ClientHello boundaries.
+MDA-05
+QUIC v2 and HTTP/3
+Adds modern QUIC version and application protocol coverage.
+MDA-06
+Encrypted DNS
+Recognizes DoT, DoH and DoQ while respecting encryption visibility.
+MDA-07
+Middlebox behavior analysis
+Correlates differences across client, middlebox and server observations.
+MDA-08
+Network measurement and repeatability
+Provides controls, repeated trials, latency and failure classification.
+MDA-09
+Automated fuzzing and regression
+Prevents malformed inputs from crashing parsers or corrupting state.
+MDA-10
+ICMP and Path MTU diagnostics
+Distinguishes PMTU/routing failures from possible filtering.
+MDA-11
+TCP fingerprinting
+Compares endpoint characteristics across observation points with uncertainty.
+
+17. Additional research references and protocol standards
+[R1] Ali Zohaib et al., “CircumVolve: Automated Discovery of Censorship Evasion Strategies Using Large Language Models,” ACM CCS 2026. Released 16 November 2026. Tables 2–5 and Sections 4.2–4.6. https://gfw.report/publications/ccs26/en/
+[R2] Philipp Müller, Niklas Niere, Felix Lange and Juraj Somorovsky, “Turning Attacks into Advantages: Evading HTTP Censorship with HTTP Request Smuggling,” FOCI 2024. https://petsymposium.org/foci/2024/foci-2024-0012.php
+[R3] Seungju Lee et al., “QUICstep: Evaluating Connection Migration Based QUIC Censorship Circumvention,” Proceedings on Privacy Enhancing Technologies 2026, Issue 1, pp. 257–272. https://petsymposium.org/popets/2026/popets-2026-0014.php
+[R4] Abdulrahman Alaraj and Eric Wustrow, “Measuring Censorship in Iran Using Refraction-based Proxies,” ACM AsiaCCS 2025. https://ericw.us/trow/iran-proxy.pdf
+[R5] Geneva documentation, “How it Works” — packet strategy model and strategy concepts. https://geneva.readthedocs.io/en/latest/howitworks/howitworks.html
+[R6] RFC 9112 — HTTP/1.1. https://www.rfc-editor.org/rfc/rfc9112.html
+[R7] RFC 9113 — HTTP/2. https://www.rfc-editor.org/rfc/rfc9113.html
+[R8] RFC 1035 — Domain Names: Implementation and Specification. https://www.rfc-editor.org/rfc/rfc1035.html
+[R9] RFC 9000 — QUIC: A UDP-Based Multiplexed and Secure Transport. https://www.rfc-editor.org/rfc/rfc9000.html
+[R10] RFC 9001 — Using TLS to Secure QUIC. https://www.rfc-editor.org/rfc/rfc9001.html
+[R11] RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3. https://www.rfc-editor.org/rfc/rfc8446.html
+
+END OF EXPANDED METHODS 1–46 EDITION

@@ -1,0 +1,35 @@
+Your project already includes a Linux x86-64 executable, so you can run it directly. The project README documents this setup.
+
+1. Start the app from a terminal:
+
+   cd /home/xxx/Desktop/antidpi
+chmod +x ./bin/medodpi
+./bin/medodpi --open=false --data=./data
+
+   Adjust the folder path if needed. Open http://127.0.0.1:8787 in your browser. Keep the terminal open; press Ctrl+C to stop.
+2. For live packet capture, install the tools. Ubuntu and Kali use Wireshark’s capture tools. (wiki.wireshark.org (https://wiki.wireshark.org/CaptureSetup/CapturePrivileges))
+
+   sudo apt update
+sudo apt install wireshark-common tshark libcap2-bin iproute2 nftables ethtool tcpdump curl
+3. Allow your normal user to capture packets:
+
+   sudo dpkg-reconfigure wireshark-common
+
+   Select Yes when asked whether non-superusers should capture packets. Then run:
+
+   sudo usermod -aG wireshark "$USER"
+
+   Log out and back in, then check that capture interfaces appear:
+
+   dumpcap -D
+
+   This follows Wireshark’s documented Debian/Ubuntu permissions setup. (gitlab.com (https://gitlab.com/wireshark/wireshark/-/raw/master/packaging/debian/README.Debian))
+4. For the app’s packet-manipulation methods, apply the capabilities specified in its README, then restart the app:
+
+   cd /home/xxx/Desktop/antidpi
+sudo setcap cap_net_admin,cap_net_raw+ep ./bin/medodpi
+./bin/medodpi --open=false --data=./data
+
+Run the app as your normal user, without sudo. Go and Node.js are only required for rebuilding; this project specifies Go 1.26+ and Node.js 22+, followed by:
+
+bash scripts/build.sh

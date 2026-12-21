@@ -1,0 +1,1250 @@
+--- before/README.md
++++ after/README.md
+@@ -5,6 +5,9 @@
+ **Release state:** working analyzer and offline research workbench, not the complete research/VPN product described in the two mandatory specifications. Active NFQUEUE/client-insertion/server-response method execution is not implemented. Linux runtime and actual VPN connection lifecycle validation are outstanding. See [feature-status.md](docs/feature-status.md) before treating a capability as supported.
+ 
+ ## Run the Windows build
++
++See [HOW TO RUN THIS APP](HOW%20TO%20RUN%20THIS%20APP.md) for startup commands,
++GUI instructions, experiment workflows, and individual recipes for all 57 methods.
+ 
+ Double-click **`start.cmd`** in this folder, or run:
+ 
+@@ -24,12 +27,15 @@
+ 
+ ## Working functionality
+ 
+-The research catalogue now contains **54 active methods**, each with its own
+-`methodNN.go` implementation. Method 55 is reserved and cannot execute.
++The research catalogue contains **57 active methods**, each with its own
++`methodNN.go` implementation. Methods 55–57 cover TCP urgent/OOB interpretation,
++client SYN-data, and directional MSS/segmentation analysis. They support offline
++fixtures and imported PCAPs; their OS endpoint adapters remain unavailable.
+ Methods 47–54 cover TCP segmentation, IP fragments, IPv6 extension headers, UDP
+ boundaries, TLS record injection/framing/SNI structure, and HTTP Host segmentation.
+-See [the expansion report](docs/method_engine/METHODS_47_55_IMPLEMENTATION_REPORT.md)
+-for validation and endpoint limitations.
++See [the current QA report](docs/qa/FINAL_DEBUGGING_REPORT.md) for validation and
++endpoint limitations. The earlier expansion report records the historical
++54-method state.
+ 
+ - Real passive capture through installed dumpcap/libpcap or dumpcap/Npcap; interface discovery and BPF capture filters. Promiscuous mode is off unless explicitly selected.
+ - Streaming PCAP/PCAPNG import. Bounded decoded-packet and flow retention; full source captures stay on disk. No fabricated traffic populates the interface.
+--- before/docs/method_engine/METHODS_47_55_IMPLEMENTATION_REPORT.md
++++ after/docs/method_engine/METHODS_47_55_IMPLEMENTATION_REPORT.md
+@@ -1,4 +1,10 @@
+ # Methods 47–55 implementation report
++
++> Historical report for the 54-method expansion checkpoint. Its statements about
++> a reserved Method 55 are superseded by `ADD METHOD 55 56 57.txt`, the current
++> 57-entry registry and [the current QA report](../qa/FINAL_DEBUGGING_REPORT.md).
++> Methods 55–57 are active and have numbered implementations. The original
++> checkpoint evidence below is retained as history.
+ 
+ Local verification date: 2026-12-05. Platform: Windows/amd64, Go 1.27.4.
+ 
+--- before/frontend/e2e/browser.spec.ts
++++ after/frontend/e2e/browser.spec.ts
+@@ -75,7 +75,7 @@
+     .locator(".nav-item")
+     .filter({ hasText: "Method registry" })
+     .click();
+-  await expect(page.locator(".method-table tbody tr")).toHaveCount(54);
++  await expect(page.locator(".method-table tbody tr")).toHaveCount(57);
+   await page
+     .locator(".method-table tbody tr")
+     .filter({ hasText: "Corrupted TCP checksum insertion" })
+--- before/frontend/e2e/methods57.spec.ts
++++ after/frontend/e2e/methods57.spec.ts
+@@ -0,0 +1,31 @@
++import { test, expect } from "@playwright/test";
++
++test("all 57 methods are listed and TCP research profiles execute independently", async ({ page }) => {
++  const errors: string[] = [];
++  page.on("pageerror", error => errors.push(error.message));
++  await page.goto("/methods");
++  await expect(page.locator(".method-table tbody tr")).toHaveCount(57);
++  await expect(page.locator(".notice").first()).toContainText("55–57");
++  await expect(page.locator(".notice").first()).not.toContainText("reserved");
++
++  for (const id of [55, 56, 57]) {
++    await page.goto(`/methods/${id}`);
++    await expect(page.locator(".method-hero")).toContainText(`METHOD ${id}`);
++    await expect(page.locator(".research-compatibility")).toContainText("Dependencies available");
++    const modes = page.getByLabel("Experiment execution mode");
++    await expect(modes.locator("option")).toHaveCount(1);
++    await expect(modes).toHaveValue("offline");
++    await page.getByText("Parser profiles (default: method's registered profiles)", { exact: true }).click();
++    const profiles = page.locator(".research-method input[type=checkbox]");
++    await expect(profiles).toHaveCount(2);
++    await profiles.first().check();
++    await page.getByLabel("Deterministic repetitions").fill("1");
++    await page.getByRole("button", { name: "Run offline protocol analysis", exact: true }).click();
++    await expect(page.locator(".research-result")).toContainText("Original artifacts and reproducibility hashes");
++    await expect(page.locator(".research-result")).toContainText("Endpoint acceptance and application success were not measured");
++    await expect(page.locator(".research-comparison").first().locator(".research-parser-grid > .card")).toHaveCount(1);
++  }
++  await page.goto("/methods/41");
++  await expect(page.getByText("Parser profiles (default: method's registered profiles)", { exact: true })).toBeVisible();
++  expect(errors).toEqual([]);
++});
+--- before/frontend/e2e/research.spec.ts
++++ after/frontend/e2e/research.spec.ts
+@@ -7,7 +7,7 @@
+   page.on("pageerror", (error) => errors.push(error.message));
+   page.on("dialog", (dialog) => dialog.accept());
+   await page.goto("/methods");
+-  await expect(page.locator(".method-table tbody tr")).toHaveCount(54);
++  await expect(page.locator(".method-table tbody tr")).toHaveCount(57);
+   await page
+     .getByLabel("Filter methods by protocol", { exact: true })
+     .selectOption("DNS");
+--- before/frontend/src/features/research/Research.tsx
++++ after/frontend/src/features/research/Research.tsx
+@@ -46,8 +46,8 @@
+     <div className="stack">
+       <Notice>
+         The original 23 workbook entries retain their IDs and source
+-        definitions. Entries 24–54 add protocol-specific research. Method 55 is
+-        reserved: no method assigned and no implementation available. Offline
++        definitions. Entries 24–54 add protocol-specific research. Methods
++        55–57 add TCP urgent data, SYN-data and MSS research. Offline
+         models, measured local endpoint behavior and field evidence remain
+         separate.
+       </Notice>
+--- before/frontend/src/features/research/ResearchTools.test.tsx
++++ after/frontend/src/features/research/ResearchTools.test.tsx
+@@ -7,6 +7,7 @@
+   supportsProtocol,
+ } from "./ResearchTools";
+ import type { Experiment, ParserProfile, ParserReport } from "../../types";
++import { MethodRegistry } from "./Research";
+ 
+ const report: ParserReport = {
+   ArtifactSHA256: "a".repeat(64),
+@@ -40,6 +41,11 @@
+   ],
+ };
+ describe("protocol evidence presentation", () => {
++  it("describes Methods 55 through 57 as active research entries", () => {
++    const html = renderToStaticMarkup(<MethodRegistry onSelect={() => {}} />);
++    expect(html).toContain("55–57");
++    expect(html).not.toContain("reserved");
++  });
+   it("retains the exact disagreement, both interpretations and byte boundaries", () => {
+     const html = renderToStaticMarkup(<ComparisonView report={report} />);
+     expect(html).toContain("$.Fields.Host");
+@@ -84,5 +90,10 @@
+     expect(supportsProtocol(profile, "DNS")).toBe(false);
+     expect(supportsProtocol({ Protocols: ["HTTP-STREAM"] } as ParserProfile, "HTTP-STREAM")).toBe(true);
+     expect(supportsProtocol({ Protocols: ["HTTP/1.1"] } as ParserProfile, "HTTP-STREAM")).toBe(false);
++    expect(supportsProtocol({ Protocols: ["HTTP-STREAM"] } as ParserProfile, "HTTP")).toBe(false);
++    expect(supportsProtocol({ Protocols: ["IPV6"] } as ParserProfile, "IP")).toBe(false);
++    expect(supportsProtocol({ Protocols: ["TCP-URG"] } as ParserProfile, "TCP")).toBe(false);
++    expect(supportsProtocol({ Protocols: ["TCP-URG"] } as ParserProfile, "TCP-URG")).toBe(true);
++    expect(supportsProtocol({ Protocols: ["h2c"] } as ParserProfile, "HTTP")).toBe(true);
+   });
+ });
+--- before/frontend/src/features/research/ResearchTools.tsx
++++ after/frontend/src/features/research/ResearchTools.tsx
+@@ -206,10 +206,12 @@
+   );
+ }
+ export function supportsProtocol(profile: ParserProfile, protocol: string) {
++  const family = protocol.toUpperCase();
+   return (profile.Protocols || []).some(
+     (p) =>
+-      p.toUpperCase().startsWith(protocol.toUpperCase()) ||
+-      (protocol === "HTTP" && p.toLowerCase() === "h2c"),
++      p.toUpperCase() === family ||
++      p.toUpperCase().startsWith(family + "/") ||
++      (family === "HTTP" && p.toLowerCase() === "h2c"),
+   );
+ }
+ function decodeInput(input: string, encoding: string): Uint8Array {
+@@ -819,9 +821,9 @@
+     );
+   const m = r.value,
+     primary =
+-      ["HTTP-STREAM", "HTTP", "DNS", "TLS", "QUIC"].find((p) =>
++      (id === 41 ? "RECOGNITION" : ["HTTP-STREAM", "HTTP", "DNS", "TLS", "QUIC"].find((p) =>
+         m.Protocol.toUpperCase().startsWith(p),
+-      ) || m.Protocol.toUpperCase(),
++      )) || m.Protocol.toUpperCase(),
+     availableProfiles = profiles.value.filter((p) =>
+       supportsProtocol(p, primary),
+     );
+--- before/internal/experiment/advanced.go
++++ after/internal/experiment/advanced.go
+@@ -153,7 +153,16 @@
+ 			} else {
+ 				result.Fields = map[string]any{"Analysis": v}
+ 				result.Normalized = result.Fields
++				checkTCPPackets(&result, v)
+ 				result.Finish(len(input), len(input))
++				for _, f := range v.Flows {
++					for _, stream := range f.Stream("first") {
++						if stream.Gaps > 0 || stream.Truncated {
++							result.Complete = false
++							result.Warnings = append(result.Warnings, "TCP stream has capture gaps or retention limits")
++						}
++					}
++				}
+ 			}
+ 		default:
+ 			return differential.Report{}, fmt.Errorf("unsupported protocol %s", protocol)
+@@ -342,8 +351,8 @@
+ 	}
+ 	r.Ended = time.Now().UTC()
+ 	r.Assessment = assessAdvanced(baseline, comparison, r.BaselineEndpoint, r.Endpoint, ctx.Err() != nil)
+-	stage("storage", "SAVED", "Input, baseline, analysis, hashes and per-trial observations")
+-	if e = m.Store.PutBatch([]storage.Record{{Kind: "experiment", ID: r.ID, Body: r}, {Kind: "parser_comparison", ID: r.ID, Body: ComparisonRecord{ID: r.ID, Created: r.Ended, Report: comparison, ExperimentID: r.ID, Artifact: Artifact{ID: r.ID, Name: "input.bin", SHA256: comparison.ArtifactSHA256, MediaType: "application/octet-stream", Coverage: "Original experiment candidate input", Bytes: int64(len(a.Input))}}}}); e != nil {
++	stage("storage", "WRITING", "Writing input, baseline, analysis, hashes and per-trial observations")
++	if e = m.persistResult(ctx, r, storage.Record{Kind: "parser_comparison", ID: r.ID, Body: ComparisonRecord{ID: r.ID, Created: r.Ended, Report: comparison, ExperimentID: r.ID, Artifact: Artifact{ID: r.ID, Name: "input.bin", SHA256: comparison.ArtifactSHA256, MediaType: "application/octet-stream", Coverage: "Original experiment candidate input", Bytes: int64(len(a.Input))}}}); e != nil {
+ 		return nil, e
+ 	}
+ 	stored = true
+--- before/internal/experiment/cancellation_regression_test.go
++++ after/internal/experiment/cancellation_regression_test.go
+@@ -0,0 +1,85 @@
++package experiment
++
++import (
++	"context"
++	"encoding/json"
++	"fmt"
++	"strings"
++	"testing"
++	"time"
++
++	"medodpi/internal/storage"
++)
++
++func TestCancellationWhileWaitingForStorageCannotPersistSuccess(t *testing.T) {
++	for _, id := range []int{3, 24, 42} {
++		t.Run(fmt.Sprintf("method%02d", id), func(t *testing.T) {
++			testCancellationWhileWaitingForStorage(t, id)
++		})
++	}
++}
++
++func testCancellationWhileWaitingForStorage(t *testing.T, method int) {
++	root := t.TempDir()
++	db, err := storage.Open(root)
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer db.DB.Close()
++	m := NewManager(root, db)
++	defer m.Close()
++	// Hold the sole DB connection. The real experiment can parse, finish its
++	// trial and write artifacts, but cannot commit a terminal result yet.
++	connection, err := db.DB.Conn(context.Background())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer connection.Close()
++	ctx, cancel := context.WithCancel(context.Background())
++	defer cancel()
++	type response struct {
++		result *Result
++		err    error
++	}
++	finished := make(chan response, 1)
++	go func() {
++		c := Config{Method: method, Trials: 1}
++		if method == 42 {
++			c.Execution, c.Confirmed = "local-endpoint", true
++		}
++		r, err := m.RunContext(ctx, c)
++		finished <- response{r, err}
++	}()
++	deadline := time.After(5 * time.Second)
++	for !strings.HasPrefix(m.Status()["Stage"].(string), "storage/") {
++		select {
++		case early := <-finished:
++			t.Fatalf("run ended before storage checkpoint: %v", early.err)
++		case <-deadline:
++			t.Fatal("experiment never reached storage checkpoint")
++		case <-time.After(time.Millisecond):
++		}
++	}
++	cancel()
++	connection.Close()
++	select {
++	case got := <-finished:
++		if got.err != nil {
++			t.Fatal(got.err)
++		}
++		r := got.result
++		if r.Outcome != "CANCELLED" || r.Classification != "CANCELLED" || r.Assessment.Outcome != "CANCELLED" || len(r.Trials) != 1 {
++			t.Fatalf("late cancellation persisted as success: outcome=%s classification=%s assessment=%s trials=%d", r.Outcome, r.Classification, r.Assessment.Outcome, len(r.Trials))
++		}
++		raw, err := db.Get("experiment", r.ID)
++		if err != nil {
++			t.Fatal(err)
++		}
++		var restored Result
++		if err = json.Unmarshal(raw, &restored); err != nil || restored.Outcome != "CANCELLED" || restored.Assessment.Outcome != "CANCELLED" {
++			t.Fatalf("cancelled result disagrees with stored history: %s: %v", raw, err)
++		}
++	case <-time.After(5 * time.Second):
++		t.Fatal("cancelled run did not finalize")
++	}
++}
+--- before/internal/experiment/expansion_shared.go
++++ after/internal/experiment/expansion_shared.go
+@@ -30,7 +30,7 @@
+ 	}
+ 	for _, f := range v.Flows {
+ 		for _, s := range f.Stream("first") {
+-			if s.Bytes == 0 {
++			if s.Bytes == 0 && s.Gaps == 0 && !s.Truncated {
+ 				continue
+ 			}
+ 			if s.Gaps > 0 || s.Overlaps > 0 || s.Truncated {
+@@ -65,6 +65,20 @@
+ 	}
+ }
+ 
++func checkTCPPackets(r *differential.Result, v tcpanalysis.Report) {
++	if len(v.Packets) == 0 {
++		r.Error(0, "no TCP packet observations")
++	}
++	for _, p := range v.Packets {
++		if p.Truncated || p.DecodeError {
++			r.Error(int(p.Number), "truncated or malformed captured TCP packet")
++		}
++		for _, message := range p.OptionErrors {
++			r.Error(int(p.Number), message)
++		}
++	}
++}
++
+ func tcpStreamInterpret(input []byte, profile string, http bool) differential.Result {
+ 	protocol := "TCP"
+ 	if http {
+@@ -76,6 +90,7 @@
+ 		r.Error(0, err.Error())
+ 		return r
+ 	}
++	checkTCPPackets(&r, v)
+ 	if profile != "first-arrival" && profile != "last-arrival" && profile != "packet-local-hypothesis" {
+ 		r.Error(0, "unknown stream profile")
+ 		return r
+@@ -89,7 +104,7 @@
+ 	incomplete := false
+ 	for _, f := range v.Flows {
+ 		for _, s := range f.Stream(policy) {
+-			if s.Bytes == 0 {
++			if s.Bytes == 0 && s.Gaps == 0 && !s.Truncated {
+ 				continue
+ 			}
+ 			entry := map[string]any{"Flow": f.ID, "Stream": s}
+--- before/internal/experiment/manager.go
++++ after/internal/experiment/manager.go
+@@ -222,7 +222,7 @@
+ 	}
+ 	r.Classification = r.Outcome
+ 	r.Ended = time.Now().UTC()
+-	if e = m.Store.Put("experiment", r.ID, r); e != nil {
++	if e = m.persistResult(ctx, r); e != nil {
+ 		return nil, e
+ 	}
+ 	artifactsStored = true
+@@ -230,6 +230,28 @@
+ 	m.Latest = r
+ 	m.Mu.Unlock()
+ 	return r, nil
++}
++
++// A successful transaction is the completion boundary. If cancellation aborts
++// acquisition or the transaction, retain the partial evidence with a cancelled
++// terminal state instead of committing the earlier successful classification.
++func (m *Manager) persistResult(ctx context.Context, r *Result, extra ...storage.Record) error {
++	m.Mu.Lock()
++	m.Stage = "storage/WRITING"
++	m.Mu.Unlock()
++	records := append([]storage.Record{{Kind: "experiment", ID: r.ID, Body: r}}, extra...)
++	err := m.Store.PutBatchContext(ctx, records)
++	if err == nil || ctx.Err() == nil {
++		return err
++	}
++	r.Outcome, r.Classification, r.Assessment.Outcome = "CANCELLED", "CANCELLED", "CANCELLED"
++	r.Assessment.ApplicationSucceeded = false
++	r.Assessment.Detail = "Experiment cancelled before its result committed; retained trials and endpoint observations are partial evidence."
++	// Saving a cancelled record must not inherit the cancelled run context or
++	// wait indefinitely for unavailable storage during application shutdown.
++	saveCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
++	defer cancel()
++	return m.Store.PutBatchContext(saveCtx, records)
+ }
+ func (m *Manager) Cancel() {
+ 	m.Mu.Lock()
+--- before/internal/experiment/method42.go
++++ after/internal/experiment/method42.go
+@@ -109,7 +109,7 @@
+ 	if err := save("configuration.json", "Exact non-secret experiment configuration", c); err != nil {
+ 		return nil, err
+ 	}
+-	if err := m.Store.Put("experiment", r.ID, r); err != nil {
++	if err := m.persistResult(ctx, r); err != nil {
+ 		return nil, err
+ 	}
+ 	stored = true
+--- before/internal/experiment/stream_gap_regression_test.go
++++ after/internal/experiment/stream_gap_regression_test.go
+@@ -0,0 +1,44 @@
++package experiment
++
++import (
++	"context"
++	"testing"
++)
++
++func TestProtocolConsumersRejectMissingStreamTailBeforeFIN(t *testing.T) {
++	c := defaults(Config{Method: 47})
++	for _, payload := range []string{"", "GET / HTTP/1.1\r\nHost: example.test\r\n\r\n"} {
++		frames, err := tcpFrames(c, []byte(payload), 1460)
++		if err != nil {
++			t.Fatal(err)
++		}
++		fin := common(c)
++		fin.Flags, fin.Seq, fin.Payload = "FA", c.Seq+uint32(len(payload))+4, nil
++		ending, err := Encode([]Spec{fin})
++		if err != nil {
++			t.Fatal(err)
++		}
++		input, err := fixturesPCAP(append(frames, ending...))
++		if err != nil {
++			t.Fatal(err)
++		}
++		for _, protocol := range []string{"TCP", "HTTP-STREAM", "TCP-URG", "TCP-SYN-DATA", "TCP-MSS"} {
++			profiles := []string{"first-arrival", "last-arrival"}
++			if protocol == "TCP" {
++				profiles = append(profiles, "shared-observer")
++			}
++			if protocol != "TCP" && protocol != "HTTP-STREAM" {
++				profiles = []string{"rfc9293"}
++			}
++			r, err := AnalyzeProtocol(context.Background(), protocol, input, profiles, "tcp")
++			if err != nil {
++				t.Fatal(err)
++			}
++			for _, p := range r.Results {
++				if p.Complete {
++					t.Fatalf("%s/%s accepted missing tail with %d observed payload bytes", protocol, p.Profile, len(payload))
++				}
++			}
++		}
++	}
++}
+--- before/internal/experiment/tcp55_57_test.go
++++ after/internal/experiment/tcp55_57_test.go
+@@ -107,7 +107,10 @@
+  var baseline []struct{ID int;Name string;SHA256 string};if err:=json.Unmarshal(raw,&baseline);err!=nil {t.Fatal(err)}
+  for _,entry:=range baseline {
+   m,err:=MethodByID(entry.ID);if err!=nil||m.Name!=entry.Name {t.Fatal("existing identity changed",entry.ID)}
+-  if entry.ID==5||entry.ID==15||entry.ID==54 {continue}
++  // Method42 now uses cancellable shared persistence (MEDO-BUG-0008).
++  // Its identity is still checked above; late-cancellation behavior is tested
++  // through the actual migration runner in cancellation_regression_test.go.
++  if entry.ID==5||entry.ID==15||entry.ID==42||entry.ID==54 {continue}
+   b,err:=os.ReadFile(fmt.Sprintf("method%02d.go",entry.ID));if err!=nil||hashBytes(b)!=entry.SHA256 {t.Fatal("unrelated method implementation changed",entry.ID)}
+  }
+ }
+--- before/internal/experiment/tcp_parse_regression_test.go
++++ after/internal/experiment/tcp_parse_regression_test.go
+@@ -0,0 +1,37 @@
++package experiment
++
++import (
++	"context"
++	"testing"
++)
++
++func TestTCPParsersRejectEmptyAndMalformedCaptureEvidence(t *testing.T) {
++	empty, err := fixturesPCAP(nil)
++	if err != nil {
++		t.Fatal(err)
++	}
++	frames, err := tcpFrames(defaults(Config{}), []byte("COMPLETE_OBSERVED_PREFIX"), 1460)
++	if err != nil {
++		t.Fatal(err)
++	}
++	bad := frames[3]
++	bad.Bytes = append([]byte(nil), bad.Bytes[:44]...)
++	bad.Info.CaptureLength = len(bad.Bytes)
++	malformed, err := fixturesPCAP(append(frames, bad))
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, profile := range []string{"shared-observer", "first-arrival", "last-arrival"} {
++		for label, input := range map[string][]byte{"empty": empty, "malformed-after-valid-prefix": malformed} {
++			t.Run(profile+"/"+label, func(t *testing.T) {
++				r, err := AnalyzeProtocol(context.Background(), "TCP", input, []string{profile}, "tcp")
++				if err != nil {
++					t.Fatal(err)
++				}
++				if len(r.Results) != 1 || r.Results[0].Complete {
++					t.Fatalf("missing/malformed TCP evidence reported complete: %+v", r.Results)
++				}
++			})
++		}
++	}
++}
+--- before/internal/experiment/tcp_research.go
++++ after/internal/experiment/tcp_research.go
+@@ -144,7 +144,7 @@
+ 	complete := true
+ 	for _, f := range v.Flows {
+ 		for _, s := range f.Stream("first") {
+-			if s.Bytes == 0 {
++			if s.Bytes == 0 && s.Gaps == 0 && !s.Truncated {
+ 				continue
+ 			}
+ 			raw, _ := hex.DecodeString(strings.ReplaceAll(s.Hex, " ", ""))
+--- before/internal/flow/fin_gap_regression_test.go
++++ after/internal/flow/fin_gap_regression_test.go
+@@ -0,0 +1,51 @@
++package flow_test
++
++import (
++	"strings"
++	"testing"
++	"time"
++
++	"github.com/google/gopacket/layers"
++	"medodpi/internal/experiment"
++	"medodpi/internal/flow"
++	"medodpi/internal/packet"
++)
++
++func TestStreamPreservesMissingBytesBeforeObservedFIN(t *testing.T) {
++	for _, seq := range []uint32{1001, 0xfffffffc} {
++		for _, payload := range []string{"", "ABCD"} {
++			tr := flow.New()
++			frames, err := experiment.Baseline(experiment.Config{Seq: seq})
++			if err != nil {
++				t.Fatal(err)
++			}
++			for i, frame := range frames[:3] {
++				tr.Add(packet.Decode(frame.Bytes, frame.Info, layers.LinkTypeEthernet, uint64(i+1)))
++			}
++			add := func(flags string, start uint32, body string) {
++				tr.Add(&packet.Packet{Number: 4, Timestamp: time.Unix(1700000000, 4000000),
++					Source: "10.10.1.2", Destination: "10.10.2.2", SrcPort: 40000, DstPort: 8080,
++					HeaderLength: 20, Flags: flags, Seq: start, Ack: 5001,
++					Payload: []byte(body), PayloadLength: len(body)})
++			}
++			if payload != "" {
++				add("PA", seq, payload)
++			}
++			add("FA", seq+uint32(len(payload))+4, "")
++			snapshot := tr.List()[0].Snapshot()
++			for _, policy := range []string{"first", "last"} {
++				s := snapshot.Stream(policy)[0]
++				if s.Gaps != 1 || s.Bytes != len(payload) || !strings.Contains(s.Text, "CAPTURE GAP") {
++					t.Fatalf("seq=%d payload=%q policy=%s: missing tail concealed: %+v", seq, payload, policy, s)
++				}
++			}
++			// A later observation of the missing range closes the gap without
++			// inventing bytes or retaining a permanent incomplete state.
++			add("PA", seq+uint32(len(payload)), "TAIL")
++			s := tr.List()[0].Stream("first")[0]
++			if s.Gaps != 0 || s.Text != payload+"TAIL" {
++				t.Fatalf("filled tail not reconstructed: %+v", s)
++			}
++		}
++	}
++}
+--- before/internal/flow/tracker.go
++++ after/internal/flow/tracker.go
+@@ -28,6 +28,7 @@
+ 	lastAck                                                              uint32
+ 	lastWindow                                                           uint16
+ 	ackSeen, fin                                                         bool
++	finSeq                                                               *uint32
+ }
+ type Segment struct {
+ 	Seq    uint32
+@@ -242,6 +243,10 @@
+ 	}
+ 	if strings.Contains(p.Flags, "F") {
+ 		d.fin = true
++		if d.finSeq == nil {
++			x := start + uint32(p.PayloadLength)
++			d.finSeq = &x
++		}
+ 		if di == 0 {
+ 			f.State = "FIN-WAIT-1 (inferred)"
+ 		} else {
+@@ -285,6 +290,7 @@
+ 		d.Scale = cloneValue(f.Directions[i].Scale)
+ 		d.EffectiveWindow = cloneValue(f.Directions[i].EffectiveWindow)
+ 		d.TSRecent = cloneValue(f.Directions[i].TSRecent)
++		d.finSeq = cloneValue(f.Directions[i].finSeq)
+ 		d.Segments = make([]Segment, len(f.Directions[i].Segments))
+ 		copy(d.Segments, f.Directions[i].Segments)
+ 	}
+@@ -327,11 +333,14 @@
+ 	out := []Stream{}
+ 	for dir, d := range f.Directions {
+ 		s := Stream{Direction: dir, Endpoint: d.Endpoint, Truncated: d.Truncated, Confidence: "Observed bytes, policy-dependent; encrypted traffic remains encrypted"}
+-		if len(d.Segments) == 0 {
++		if len(d.Segments) == 0 && (d.Initial == nil || d.finSeq == nil) {
+ 			out = append(out, s)
+ 			continue
+ 		}
+-		base := d.Segments[0].Seq
++		var base uint32
++		if len(d.Segments) > 0 {
++			base = d.Segments[0].Seq
++		}
+ 		for _, p := range d.Segments {
+ 			if tcp.Before(p.Seq, base) {
+ 				base = p.Seq
+@@ -343,6 +352,17 @@
+ 		s.SequenceBase = base
+ 		values := map[int64]byte{}
+ 		var maximum int64
++		// An observed FIN identifies a sequence-space end even when the last
++		// data segment was not captured. Preserve that missing range rather
++		// than presenting the observed prefix as an entire stream.
++		if d.finSeq != nil {
++			end := int64(int32(*d.finSeq - base))
++			if end < 0 || end > 1024*1024 {
++				s.Truncated = true
++			} else {
++				maximum = end
++			}
++		}
+ 		for _, p := range d.Segments {
+ 			pos := int64(int32(p.Seq - base))
+ 			if pos < 0 || pos > 1024*1024 {
+--- before/internal/packet/tls_analysis.go
++++ after/internal/packet/tls_analysis.go
+@@ -123,7 +123,7 @@
+ 		case 0:
+ 			name = "server_name"
+ 			out.Extensions = append(out.Extensions, TLSExtension{kind, base + pos, 4 + size, name})
+-			if len(e) < 2 || int(binary.BigEndian.Uint16(e)) != len(e)-2 {
++			if len(e) < 3 || int(binary.BigEndian.Uint16(e)) != len(e)-2 {
+ 				return fail("invalid server-name list length")
+ 			}
+ 			for j := 2; j < len(e); {
+@@ -148,7 +148,7 @@
+ 			}
+ 		case 16:
+ 			name = "application_layer_protocol_negotiation"
+-			if len(e) < 2 || int(binary.BigEndian.Uint16(e)) != len(e)-2 {
++			if len(e) < 4 || int(binary.BigEndian.Uint16(e)) != len(e)-2 {
+ 				return fail("invalid ALPN list length")
+ 			}
+ 			for j := 2; j < len(e); {
+@@ -196,6 +196,11 @@
+ // reconstructed-stream and experiment views. It never asserts session completion.
+ func AnalyzeTLS(b []byte, base int) TLSReport {
+ 	out := TLSReport{Records: []TLSRecord{}, Handshakes: []TLSHandshake{}, Errors: []string{}, Warnings: []string{}, Complete: true}
++	if len(b) == 0 {
++		out.Complete = false
++		out.Warnings = append(out.Warnings, "No TLS record bytes available")
++		return out
++	}
+ 	var pending []byte
+ 	var locations, recordIDs []int
+ 	logical := 0
+--- before/internal/packet/tls_regression_test.go
++++ after/internal/packet/tls_regression_test.go
+@@ -0,0 +1,64 @@
++package packet
++
++import (
++	"encoding/binary"
++	"testing"
++)
++
++func TestEmptyTLSInputIsNotComplete(t *testing.T) {
++	r := AnalyzeTLS(nil, 0)
++	if r.Complete || len(r.Errors)+len(r.Warnings) == 0 {
++		t.Fatalf("missing TLS bytes reported as complete: %+v", r)
++	}
++}
++
++func TestClientHelloRejectsEmptyExtensionLists(t *testing.T) {
++	hello, err := BuildClientHello("example.test", 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	body := hello[4:]
++	parsed, err := ParseClientHello(body, 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	start := parsed.Extensions[0].Offset
++	for _, kind := range []uint16{0, 16} {
++		t.Run(map[uint16]string{0: "SNI", 16: "ALPN"}[kind], func(t *testing.T) {
++			// Preserve the valid ClientHello prefix and replace only the extension
++			// vector. The extension body advertises an empty two-byte list.
++			b := append([]byte(nil), body[:start]...)
++			binary.BigEndian.PutUint16(b[start-2:], 6)
++			b = append(b, byte(kind>>8), byte(kind), 0, 2, 0, 0)
++			if _, err := ParseClientHello(b, 0); err == nil {
++				t.Fatal("empty extension list was accepted")
++			}
++		})
++	}
++	// Omitting extensions remains a valid legacy ClientHello structure.
++	if _, err := ParseClientHello(body[:start-2], 0); err != nil {
++		t.Fatalf("legacy ClientHello without extensions rejected: %v", err)
++	}
++}
++
++func FuzzTLSFraming(f *testing.F) {
++	hello, _ := BuildClientHello("example.test", 0)
++	f.Add(append([]byte{22, 3, 3, byte(len(hello) >> 8), byte(len(hello))}, hello...))
++	f.Add([]byte{})
++	f.Add([]byte{22, 3, 3, 0, 0})
++	f.Fuzz(func(t *testing.T, b []byte) {
++		if len(b) > 65536 {
++			return
++		}
++		r := AnalyzeTLS(b, 0)
++		if r.Complete && (len(r.Errors) > 0 || len(r.Records) == 0) {
++			t.Fatalf("invalid complete TLS classification: %+v", r)
++		}
++		for _, record := range r.Records {
++			if r.Complete && !record.Complete {
++				t.Fatal("incomplete record marked complete")
++			}
++		}
++		_, _ = ParseClientHello(b, 0)
++	})
++}
+--- before/internal/protocol/httpengine/h2.go
++++ after/internal/protocol/httpengine/h2.go
+@@ -28,11 +28,13 @@
+ 	pendingStream := uint32(0)
+ 	pending := []byte{}
+ 	pendingKind := ""
++	pendingEndStream := false
+ 	headerStart := 0
+ 	decoder := hpack.NewDecoder(4096, func(hpack.HeaderField) {})
+ 	decoder.SetMaxStringLength(8192)
+ 	headerBlocks := []map[string]any{}
+ 	streamHeaders := map[uint32]bool{}
++	closedDirection := map[uint32]bool{}
+ 	names := map[byte]string{0: "DATA", 1: "HEADERS", 2: "PRIORITY", 3: "RST_STREAM", 4: "SETTINGS", 5: "PUSH_PROMISE", 6: "PING", 7: "GOAWAY", 8: "WINDOW_UPDATE", 9: "CONTINUATION"}
+ 	for pos < len(input) && len(frames) < 512 {
+ 		if len(input)-pos < 9 {
+@@ -55,12 +57,16 @@
+ 		if frame.Type == "" {
+ 			frame.Type = fmt.Sprintf("UNKNOWN_%d", kind)
+ 		}
+-		if len(frames) == 0 && kind != 4 {
+-			r.Error(pos, "client HTTP/2 preface must be followed by SETTINGS")
++		if len(frames) == 0 && (kind != 4 || flags&1 != 0) {
++			r.Error(pos, "client HTTP/2 preface must be followed by non-ACK SETTINGS")
+ 			break
+ 		}
+ 		if pendingStream != 0 && (kind != 9 || stream != pendingStream) {
+ 			r.Error(pos, "header block interrupted before matching CONTINUATION")
++			break
++		}
++		if (kind == 0 || kind == 1) && closedDirection[stream] {
++			r.Error(pos, "DATA or HEADERS after directional END_STREAM or RST_STREAM")
+ 			break
+ 		}
+ 		var problem string
+@@ -70,6 +76,10 @@
+ 				problem = "DATA requires a nonzero stream"
+ 				break
+ 			}
++			if !streamHeaders[stream] {
++				problem = "DATA before opening HEADERS"
++				break
++			}
+ 			body := payload
+ 			if flags&8 != 0 {
+ 				if len(body) < 1 || int(body[0]) >= len(body) {
+@@ -80,6 +90,9 @@
+ 			}
+ 			frame.Fields["DataBytes"] = len(body)
+ 			frame.Fields["EndStream"] = flags&1 != 0
++			if flags&1 != 0 {
++				closedDirection[stream] = true
++			}
+ 		case 1, 5, 9:
+ 			if stream == 0 {
+ 				problem = "header frame requires a nonzero stream"
+@@ -93,6 +106,7 @@
+ 				}
+ 			} else {
+ 				pendingKind = frame.Type
++				pendingEndStream = kind == 1 && flags&1 != 0
+ 				headerStart = pos
+ 				pendingStream = stream
+ 				pending = pending[:0]
+@@ -167,6 +181,9 @@
+ 				streamHeaders[stream] = true
+ 				headerBlocks = append(headerBlocks, map[string]any{"StreamID": stream, "Kind": pendingKind, "Start": headerStart, "End": end, "Headers": fields})
+ 				frame.Fields["Headers"] = fields
++				if pendingEndStream {
++					closedDirection[stream] = true
++				}
+ 				pendingStream = 0
+ 				pending = nil
+ 			}
+@@ -188,6 +205,7 @@
+ 				break
+ 			}
+ 			frame.Fields["ErrorCode"] = binary.BigEndian.Uint32(payload)
++			closedDirection[stream] = true
+ 		case 4:
+ 			if stream != 0 || n%6 != 0 || flags&1 != 0 && n != 0 {
+ 				problem = "invalid SETTINGS frame"
+--- before/internal/protocol/httpengine/h2_state_regression_test.go
++++ after/internal/protocol/httpengine/h2_state_regression_test.go
+@@ -0,0 +1,41 @@
++package httpengine
++
++import "testing"
++
++func TestH2RejectsDATAOutsideOpenDirectionalStream(t *testing.T) {
++	request, err := Case(27, 0)
++	if err != nil {
++		t.Fatal(err)
++	}
++	data := []byte{0, 0, 1, 0, 1, 0, 0, 0, 1, 'x'}
++	settingsEnd := len(h2Preface) + 9
++	open := append([]byte(nil), request...)
++	open[settingsEnd+4] &^= 1 // HEADERS without END_STREAM
++	reset := []byte{0, 0, 4, 3, 0, 0, 0, 0, 1, 0, 0, 0, 8}
++	for label, input := range map[string][]byte{
++		"before-headers":       append(append([]byte(nil), request[:settingsEnd]...), data...),
++		"after-end-stream":     append(append([]byte(nil), request...), data...),
++		"after-reset":          append(append(append([]byte(nil), open...), reset...), data...),
++		"initial-settings-ack": append([]byte(h2Preface), 0, 0, 0, 4, 1, 0, 0, 0, 0),
++	} {
++		t.Run(label, func(t *testing.T) {
++			r := Analyze(input, "strict")
++			if r.Complete || len(r.Errors) == 0 {
++				t.Fatalf("invalid HTTP/2 stream accepted: %+v", r)
++			}
++		})
++	}
++	if r := Analyze(append(open, data...), "strict"); !r.Complete {
++		t.Fatalf("valid HEADERS then DATA rejected: %v", r.Errors)
++	}
++	// END_STREAM may be on HEADERS whose HPACK block finishes in CONTINUATION.
++	// The continuation itself must remain valid even though that stream closes.
++	continued := append([]byte(nil), request[:settingsEnd]...)
++	block := request[settingsEnd+9:]
++	continued = append(continued, 0, 0, 1, 1, 1, 0, 0, 0, 1, block[0])
++	continued = append(continued, 0, 0, byte(len(block)-1), 9, 4, 0, 0, 0, 1)
++	continued = append(continued, block[1:]...)
++	if r := Analyze(continued, "strict"); !r.Complete {
++		t.Fatalf("END_STREAM interrupted legal CONTINUATION: %v", r.Errors)
++	}
++}
+--- before/internal/server/parser_catalogue_regression_test.go
++++ after/internal/server/parser_catalogue_regression_test.go
+@@ -0,0 +1,32 @@
++package server
++
++import (
++	"context"
++	"strings"
++	"testing"
++
++	"medodpi/internal/experiment"
++)
++
++func TestTCPResearchProfilesAreDiscoverableAndExecutable(t *testing.T) {
++	for _, protocol := range []string{"TCP-URG", "TCP-SYN-DATA", "TCP-MSS"} {
++		found := 0
++		for _, p := range parserProfiles() {
++			if !strings.HasPrefix(p.ID, protocol+".") {
++				continue
++			}
++			found++
++			profile := strings.TrimPrefix(p.ID, protocol+".")
++			if err := experiment.ValidateProfiles(protocol, []string{profile}); err != nil {
++				t.Fatalf("advertised profile is unusable: %s: %v", p.ID, err)
++			}
++			r, err := experiment.AnalyzeProtocol(context.Background(), protocol, nil, []string{profile}, "tcp")
++			if err != nil || len(r.Results) != 1 || r.Results[0].Profile != profile {
++				t.Fatalf("profile does not reach its engine: %s: %v", p.ID, err)
++			}
++		}
++		if found != 2 {
++			t.Fatalf("%s: expected two discoverable profiles, got %d", protocol, found)
++		}
++	}
++}
+--- before/internal/server/research.go
++++ after/internal/server/research.go
+@@ -37,7 +37,7 @@
+ 	for _, p := range []struct{ protocol, id, name, limits string }{{"TLS", "stream", "Shared TLS record and handshake reconstruction", "Plaintext handshake metadata; no encrypted application decryption"}, {"TLS", "record-local-hypothesis", "Record-local observer hypothesis", "Deliberately omits cross-record handshakes; not a standards-compliant endpoint"}, {"QUIC", "strict", "QUICv1 authenticated Initial / strict CRYPTO", "Only public Initial keys; no endpoint identity or TLS completion proof"}, {"QUIC", "last-arrival", "QUIC CRYPTO last-arrival hypothesis", "Conflicting overlap policy is a synthetic observer model"}, {"RECOGNITION", "prefix", "Prefix-only protocol recognizer", "Model-only allowlist; no cooperating relay"}, {"RECOGNITION", "staged", "Staged protocol recognizer", "Protocol transitions are observations of supplied bytes, not active adaptation"}, {"TCP", "shared-observer", "Shared passive TCP observer", "Inference from captured sequences/windows; origin remains unproven"}} {
+ 		out = append(out, differential.Profile{ID: p.protocol + "." + p.id, Name: p.name, Implementation: "MedoDPI shared protocol engine", Version: "1", Protocols: []string{p.protocol}, Limitations: p.limits, Experimental: strings.Contains(p.id, "hypothesis") || p.id == "prefix" || p.id == "last-arrival"})
+ 	}
+-	for protocol, profiles := range map[string][]string{"TCP": {"first-arrival", "last-arrival"}, "HTTP-STREAM": {"first-arrival", "last-arrival", "packet-local-hypothesis"}, "IP": {"strict", "last-arrival-hypothesis"}, "IPV6": {"strict", "last-arrival-hypothesis"}, "UDP": {"strict", "capture-boundary-hypothesis"}} {
++	for protocol, profiles := range map[string][]string{"TCP": {"first-arrival", "last-arrival"}, "HTTP-STREAM": {"first-arrival", "last-arrival", "packet-local-hypothesis"}, "IP": {"strict", "last-arrival-hypothesis"}, "IPV6": {"strict", "last-arrival-hypothesis"}, "UDP": {"strict", "capture-boundary-hypothesis"}, "TCP-URG": {"rfc9293", "legacy-last-octet-hypothesis"}, "TCP-SYN-DATA": {"rfc9293", "syn-header-only-hypothesis"}, "TCP-MSS": {"rfc9293", "fixed-header-hypothesis"}} {
+ 		for _, id := range profiles {
+ 			out = append(out, differential.Profile{ID: protocol + "." + id, Name: protocol + " / " + id, Implementation: "MedoDPI shared offline engines", Version: "1", Protocols: []string{protocol}, Limitations: "Offline policy comparison; no endpoint acceptance implied", Experimental: strings.Contains(id, "hypothesis") || id == "last-arrival"})
+ 		}
+--- before/internal/storage/context_regression_test.go
++++ after/internal/storage/context_regression_test.go
+@@ -0,0 +1,27 @@
++package storage
++
++import (
++	"context"
++	"errors"
++	"testing"
++)
++
++func TestCancelledBatchDoesNotPersistPartialRecords(t *testing.T) {
++	s, err := Open(t.TempDir())
++	if err != nil {
++		t.Fatal(err)
++	}
++	defer s.DB.Close()
++	ctx, cancel := context.WithCancel(context.Background())
++	cancel()
++	if err = s.PutBatchContext(ctx, []Record{{Kind: "experiment", ID: "cancelled", Body: "uncommitted"}}); !errors.Is(err, context.Canceled) {
++		t.Fatalf("cancelled transaction returned %v", err)
++	}
++	rows, err := s.List("experiment")
++	if err != nil || len(rows) != 0 {
++		t.Fatalf("cancelled transaction left data: %v %v", rows, err)
++	}
++	if err = s.Put("experiment", "next", "normal write"); err != nil {
++		t.Fatalf("cancellation broke subsequent storage: %v", err)
++	}
++}
+--- before/internal/storage/sqlite.go
++++ after/internal/storage/sqlite.go
+@@ -1,6 +1,7 @@
+ package storage
+ 
+ import (
++	"context"
+ 	"database/sql"
+ 	"encoding/json"
+ 	_ "modernc.org/sqlite"
+@@ -48,7 +49,13 @@
+ 
+ func (s *Store) Put(kind, id string, body any) error { return s.PutBatch([]Record{{kind, id, body}}) }
+ func (s *Store) PutBatch(records []Record) error {
+-	tx, e := s.DB.Begin()
++	return s.PutBatchContext(context.Background(), records)
++}
++
++// PutBatchContext makes connection acquisition and the transaction cancellable.
++// Existing callers retain PutBatch's original background-context behavior.
++func (s *Store) PutBatchContext(ctx context.Context, records []Record) error {
++	tx, e := s.DB.BeginTx(ctx, nil)
+ 	if e != nil {
+ 		return e
+ 	}
+@@ -59,11 +66,11 @@
+ 			return e
+ 		}
+ 		now := time.Now().UTC().Format(time.RFC3339Nano)
+-		if _, e = tx.Exec("INSERT OR REPLACE INTO records(kind,id,created,body) VALUES(?,?,?,?)", record.Kind, record.ID, now, string(b)); e != nil {
++		if _, e = tx.ExecContext(ctx, "INSERT OR REPLACE INTO records(kind,id,created,body) VALUES(?,?,?,?)", record.Kind, record.ID, now, string(b)); e != nil {
+ 			return e
+ 		}
+ 		if table := mirrors[record.Kind]; table != "" {
+-			if _, e = tx.Exec("INSERT OR REPLACE INTO "+table+"(id,updated,metadata) VALUES(?,?,?)", record.ID, now, string(b)); e != nil {
++			if _, e = tx.ExecContext(ctx, "INSERT OR REPLACE INTO "+table+"(id,updated,metadata) VALUES(?,?,?)", record.ID, now, string(b)); e != nil {
+ 				return e
+ 			}
+ 		}
+--- before/scripts/qa-report.py
++++ after/scripts/qa-report.py
+@@ -0,0 +1,178 @@
++"""Build the repair inventory and method matrices from executed QA evidence.
++
++Run after the Go JSON logs and browser report exist. This does not run tests,
++modify application data, or infer endpoint verification from passing fixtures.
++"""
++
++import difflib
++import hashlib
++import json
++from pathlib import Path
++import re
++import struct
++import zipfile
++
++ROOT = Path(__file__).resolve().parent.parent
++QA = ROOT / "docs" / "qa"
++
++
++def load(path):
++    raw = path.read_bytes()
++    encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
++    return raw.decode(encoding)
++
++
++def events(name):
++    return [json.loads(line) for line in load(QA / name).splitlines() if line.strip()]
++
++
++def summarize(rows):
++    return {
++        "Tests": {action: sum(r.get("Test") is not None and r["Action"] == action for r in rows)
++                  for action in ("pass", "fail", "skip")},
++        "Packages": {r["Package"]: r["Action"] for r in rows
++                     if r["Action"] in ("pass", "fail", "skip") and not r.get("Test")},
++    }
++
++
++def write(name, content):
++    (QA / name).write_text(content.rstrip() + "\n", encoding="utf-8")
++
++
++def inventory():
++    snapshot = ROOT / "milestones" / "pre-qa-repair-20261205-013833.zip"
++    old = {}
++    with zipfile.ZipFile(snapshot) as archive:
++        for name in archive.namelist():
++            if name.endswith("/"):
++                continue
++            path = name
++            if path.startswith(("src/", "e2e/")) or path in ("package.json", "package-lock.json"):
++                path = "frontend/" + path
++            old[path] = archive.read(name)
++    paths = {p.relative_to(ROOT).as_posix() for folder in ("internal", "cmd", "frontend/src", "frontend/e2e", "scripts")
++             for p in (ROOT / folder).rglob("*")
++             if p.is_file() and p.suffix in (".go", ".tsx", ".ts", ".py", ".mjs", ".cmd", ".sh")}
++    paths.update(("README.md", "go.mod", "go.sum", "frontend/package.json", "frontend/package-lock.json",
++                  "docs/method_engine/METHODS_47_55_IMPLEMENTATION_REPORT.md"))
++    changes = []
++    patch = []
++    for name in sorted(paths):
++        path = ROOT / name
++        current = path.read_bytes() if path.exists() else b""
++        if old.get(name) == current:
++            continue
++        status = "MODIFIED" if name in old else "ADDED"
++        changes.append({"Path": name, "Status": status, "SHA256": hashlib.sha256(current).hexdigest()})
++        before = old.get(name, b"").decode("utf-8-sig").splitlines(keepends=True)
++        after = current.decode("utf-8-sig").splitlines(keepends=True)
++        patch.extend(difflib.unified_diff(before, after, "before/" + name, "after/" + name))
++    for name in ("go.mod", "go.sum", "frontend/package.json", "frontend/package-lock.json"):
++        assert old[name] == (ROOT / name).read_bytes(), "unexpected dependency change: " + name
++    write("SOURCE_CHANGES.patch", "".join(patch))
++    write("SOURCE_CHANGE_REVIEW.md", "# Source change review\n\n"
++          "Compared against the pre-repair ZIP because Git metadata is absent. "
++          "Dependency manifests and lockfiles match the snapshot byte for byte. "
++          "No numbered method identity or registry JSON changed. Only numbered method42.go "
++          "changed, to use shared cancellable persistence. Generated frontend assets and "
++          "Windows/Linux binaries were rebuilt; previous runtime files are in "
++          "milestones/pre-qa-runtime-20261205-014928.zip. SOURCE_CHANGES.patch contains "
++          "the text diff; generated reports, caches, screenshots and test data are excluded.\n\n"
++          "| Change | File |\n| --- | --- |\n" +
++          "\n".join(f"| {c['Status']} | `{c['Path']}` |" for c in changes))
++    return changes
++
++
++def main():
++    baseline = summarize(events("baseline-go-test-20261205.jsonl"))
++    final_rows = events("final-go-test-20261205.jsonl")
++    final = summarize(final_rows)
++    browser = json.loads(load(ROOT / "docs" / "browser-test-results.json"))["stats"]
++    assert final["Tests"]["fail"] == 0 and not any(v == "fail" for v in final["Packages"].values())
++    assert browser["unexpected"] == 0 and browser["expected"] == 6
++    passed = {r.get("Test") for r in final_rows if r["Action"] == "pass"}
++    methods = []
++    for name in ("registry.json", "advanced_registry.json"):
++        methods.extend(json.loads(load(ROOT / "internal" / "experiment" / name)))
++    methods.sort(key=lambda m: m["ID"])
++    assert [m["ID"] for m in methods] == list(range(1, 58))
++    numbered = {p.name for p in (ROOT / "internal" / "experiment").glob("method*.go")
++                if re.fullmatch(r"method\d+\.go", p.name)}
++    assert numbered == {f"method{i:02}.go" for i in range(1, 58)}
++    for m in methods:
++        assert f"TestEveryRegisteredMethodExecutesThroughOneManager/method{m['ID']:02}" in passed
++
++    changes = inventory()
++    browser_context = json.loads(load(ROOT / "docs" / "browser-test-context.json"))
++    captures = []
++    for path in (Path(browser_context["DataDirectory"]) / "captures" / "live").glob("*.pcap"):
++        raw = path.read_bytes()
++        assert len(raw) >= 24
++        order = "<" if raw[:4] in (b"\xd4\xc3\xb2\xa1", b"\x4d\x3c\xb2\xa1") else ">"
++        at, count, truncated = 24, 0, 0
++        while at < len(raw):
++            assert len(raw) - at >= 16, "incomplete archived packet header"
++            _, _, captured, original = struct.unpack_from(order + "IIII", raw, at)
++            at += 16
++            assert captured <= original and captured <= len(raw)-at
++            truncated += captured < original
++            count += 1
++            at += captured
++        captures.append({"File": path.name, "Packets": count, "Truncated": truncated,
++                         "Bytes": len(raw), "SHA256": hashlib.sha256(raw).hexdigest()})
++    write("capture-roundtrip-20261205.json", json.dumps(captures, indent=2))
++    write("run-summary-20261205.json", json.dumps({
++        "Date": "2026-12-05", "Baseline": baseline, "Final": final, "Browser": browser,
++        "Frontend": {"TypeCheck": "PASS", "UnitTests": 11, "ProductionBuild": "PASS"},
++        "Build": {"Windows": "PASS", "LinuxCrossCompilation": "PASS", "UbuntuRuntime": "BLOCKED"},
++        "Race": "BLOCKED: CGO_ENABLED=0; C compiler unavailable", "SourceChanges": changes,
++    }, indent=2))
++
++    mapping = ["| ID | Actual registry name | File / handler | Mode |",
++               "| --- | --- | --- | --- |"]
++    matrix = ["| ID | Actual path executed | Additional coverage | Result | Remaining limit |",
++              "| --- | --- | --- | --- | --- |"]
++    completion = ["| ID | Actual method name | Source file | Genuine implementation | Tests executed | Actual result | Remaining defect / limit |",
++                  "| --- | --- | --- | --- | --- | --- | --- |"]
++    local = set(range(24, 31)) | set(range(37, 41)) | {42, 43, 44, 51, 52, 53, 54}
++    for m in methods:
++        i = m["ID"]
++        source = f"internal/experiment/method{i:02}.go"
++        mode = "simulation" if i <= 23 else "local-endpoint" if i == 42 else "offline"
++        implementation = "Simulation/selection" if i <= 23 else "Local QUIC migration" if i == 42 else "Offline method-specific setup/interpretation"
++        limit = "Live method reproduction unvalidated" if i <= 23 else "Current field effectiveness unmeasured"
++        if i >= 55:
++            limit = "OS endpoint adapter unsupported; offline coverage only"
++        test = f"TestEveryRegisteredMethodExecutesThroughOneManager/method{i:02}"
++        additional = "original behavior + invalid scale/trials" if i <= 23 and i != 12 else "adaptive-history/expiry/profile tests" if i == 12 else "all registered variants + invalid config" if i >= 47 else "protocol behavior + artifact/hash/persistence tests"
++        if i in local:
++            additional += "; disposable endpoint coverage"
++        mapping.append(f"| {i:02} | {m['Name']} | `{source}` / method{i:02} | {mode} |")
++        matrix.append(f"| {i:02} | `{test}` | {additional} | PASS (tested scope) | {limit} |")
++        completion.append(f"| {i:02} | {m['Name']} | `{source}` | {implementation} | manager/{i:02}; {additional} | PARTIALLY_VERIFIED | {limit} |")
++    write("METHOD_FILE_MAPPING.md", "# Method file mapping\n\n"
++          "Names are copied from the actual registries, without renaming historical identities. "
++          "LoadCatalogue validates the two registry layers as one logical catalogue. "
++          "The AST/mapping regression test and the inventory both verify exactly 57 numbered files.\n\n" + "\n".join(mapping))
++    write("METHOD_TEST_MATRIX.md", "# Method test matrix\n\n"
++          "All 57 real manager subtests passed in final-go-test-20261205.jsonl. "
++          "PASS refers to the described offline/simulator/local endpoint scope. "
++          "An intentionally malformed specimen can execute correctly and produce INVALID_INPUT. "
++          "Not every original-method variant or privileged failure path is independently verified.\n\n" + "\n".join(matrix))
++    write("METHOD_COMPLETION_STATUS.md", "# Method completion status\n\n"
++          "No whole-method FULLY VERIFIED claim is made. Existing independent handlers were retained. "
++          "All 57 have executed paths and structured results; network/kernel/field criteria remain limited.\n\n" + "\n".join(completion))
++    write("method-completion-table.md", "\n".join(completion))
++    final_report = QA / "FINAL_DEBUGGING_REPORT.md"
++    if final_report.exists():
++        text = re.sub(r"<!-- BEGIN METHOD TABLE -->.*?<!-- END METHOD TABLE -->",
++                      "<!-- BEGIN METHOD TABLE -->\n" + "\n".join(completion) + "\n<!-- END METHOD TABLE -->",
++                      load(final_report), flags=re.S)
++        write(final_report.name, text)
++    print(json.dumps({"Baseline": baseline["Tests"], "Final": final["Tests"],
++                      "BrowserPassed": browser["expected"], "Methods": len(methods),
++                      "SourceChanges": len(changes)}, indent=2))
++
++
++if __name__ == "__main__":
++    main()
+--- before/scripts/verify-history-copy.py
++++ after/scripts/verify-history-copy.py
+@@ -0,0 +1,102 @@
++"""Verify startup/migrations against an isolated online backup of a historical DB.
++
++The source is opened read-only. No VPN/capture lifecycle endpoint is called.
++Only counts and digests are reported; record bodies and credentials stay local.
++"""
++
++import argparse
++import hashlib
++import json
++import os
++from pathlib import Path
++import socket
++import sqlite3
++import subprocess
++import time
++import urllib.request
++
++
++def metadata(db):
++    result = {}
++    for kind in ("experiment", "capture", "vpn_profile", "vpn_session"):
++        rows = db.execute(
++            "SELECT id,created,body FROM records WHERE kind=? ORDER BY id", (kind,)
++        ).fetchall()
++        result[kind] = {
++            "Count": len(rows),
++            "SHA256": hashlib.sha256(json.dumps(rows).encode()).hexdigest(),
++        }
++    rows = db.execute("SELECT key,value FROM settings ORDER BY key").fetchall()
++    result["settings"] = {
++        "Count": len(rows),
++        "SHA256": hashlib.sha256(json.dumps(rows).encode()).hexdigest(),
++    }
++    return result
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("source", type=Path)
++    args = parser.parse_args()
++    root = Path(__file__).resolve().parent.parent
++    source = args.source.resolve(strict=True)
++    destination = root / ".cache" / ("qa-history-copy-" + str(time.time_ns()))
++    destination.mkdir(parents=True)
++    with sqlite3.connect(source.as_uri() + "?mode=ro", uri=True) as original:
++        with sqlite3.connect(destination / "medodpi.db") as copy:
++            original.backup(copy)
++            before = metadata(copy)
++    with socket.socket() as listener:
++        listener.bind(("127.0.0.1", 0))
++        port = listener.getsockname()[1]
++    base = "http://127.0.0.1:" + str(port)
++    binary = root / "bin" / ("medodpi.exe" if os.name == "nt" else "medodpi")
++    with (destination / "server.log").open("wb") as log:
++        app = subprocess.Popen(
++            [str(binary), "--open=false", "--listen=127.0.0.1:" + str(port),
++             "--data=" + str(destination)],
++            cwd=root, stdout=log, stderr=log,
++            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
++        )
++        try:
++            for _ in range(100):
++                if app.poll() is not None:
++                    raise RuntimeError("isolated backend exited before readiness")
++                try:
++                    with urllib.request.urlopen(base + "/api/v1/health", timeout=1) as response:
++                        assert json.load(response)["Status"] == "ok"
++                    break
++                except (OSError, ValueError):
++                    time.sleep(0.05)
++            else:
++                raise RuntimeError("isolated backend did not become ready")
++            with urllib.request.urlopen(base + "/api/v1/session", timeout=5) as response:
++                token = json.load(response)["Token"]
++            request = urllib.request.Request(base + "/api/v1/methods", headers={"X-Medo-Token": token})
++            with urllib.request.urlopen(request, timeout=5) as response:
++                assert len(json.load(response)) == 57
++            with sqlite3.connect(destination / "medodpi.db") as copy:
++                after = metadata(copy)
++                integrity = copy.execute("PRAGMA integrity_check").fetchone()[0]
++            assert before == after, "historical metadata changed during startup/migration"
++            assert integrity == "ok", integrity
++        finally:
++            app.terminate()
++            try:
++                app.wait(timeout=5)
++            except subprocess.TimeoutExpired:
++                app.kill()
++                app.wait(timeout=5)
++    report = {
++        "Status": "PASS", "Source": str(source.relative_to(root)),
++        "Copy": str(destination.relative_to(root)), "PreservedMetadata": after,
++        "IntegrityCheck": integrity, "ActiveMethods": 57,
++        "Limitations": "DB-only copy; historical packet files were not relocated. No VPN connection changes.",
++    }
++    output = root / "docs" / "qa" / "history-copy-20261205.json"
++    output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
++    print(json.dumps(report, indent=2))
++
++
++if __name__ == "__main__":
++    main()

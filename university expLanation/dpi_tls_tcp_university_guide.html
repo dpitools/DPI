@@ -1,0 +1,868 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="University teaching guide to TLS, SNI, TCP stream reassembly, DPI desynchronization, censorship measurement, and a Go-based research laboratory.">
+<title>Reading the Wire — University Teaching Guide</title>
+<style>
+:root{--ink:#14243a;--muted:#586a80;--paper:#f4f7fb;--white:#fff;--navy:#0b1730;--navy2:#132847;--line:#dce5ef;--blue:#2865d8;--cyan:#19a7b8;--teal:#087d83;--amber:#d78925;--red:#bd4a50;--shadow:0 18px 48px rgba(17,42,75,.09);--radius:18px;--mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;--sans:Inter,"Segoe UI",Roboto,Arial,sans-serif;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:32px}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.68;font-size:15px}a{color:#1556bc;text-decoration:none}a:hover{text-decoration:underline}.topbar{height:5px;background:linear-gradient(90deg,#1c5fd6,#18a9b8,#e6a34b)}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);min-height:100vh}.sidebar{position:sticky;top:0;height:100vh;overflow:auto;background:var(--navy);color:#d5e2f3;padding:28px 20px 36px}.brand{display:flex;align-items:center;gap:12px;margin-bottom:27px}.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#2f6fe0,#19a7b8);display:grid;place-items:center;color:#fff;font-weight:900;box-shadow:0 8px 20px rgba(20,117,204,.35)}.brand strong{display:block;letter-spacing:.08em;font-size:12px}.brand small{display:block;color:#8ea4bf;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-top:2px}.side-label{margin:24px 10px 8px;color:#7f97b5;font-size:10px;letter-spacing:.16em;text-transform:uppercase;font-weight:800}.sidebar nav a{display:flex;gap:10px;align-items:center;padding:8px 10px;border-radius:9px;color:#bed0e6;font-size:12px;margin:2px 0}.sidebar nav a:hover,.sidebar nav a.active{background:#1a3154;color:white;text-decoration:none}.side-num{font-family:var(--mono);font-size:10px;color:#63c5ce;min-width:22px}.side-note{border-top:1px solid #233b5d;margin-top:24px;padding:16px 10px;color:#8fa5bf;font-size:11px}.side-note strong{color:#dce9f8;display:block;margin-bottom:4px}
+main{min-width:0}.content{max-width:1180px;margin:0 auto;padding:32px clamp(22px,4vw,64px) 80px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:18px}.crumb{font-size:11px;color:#657994;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.toolbar-actions{display:flex;gap:8px}.tool-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:11px;color:#34506f;cursor:pointer;font-weight:700}.tool-btn:hover{border-color:#9eb8d8;background:#f9fbff}
+.hero{position:relative;overflow:hidden;background:linear-gradient(125deg,#0b1730 0%,#142e52 60%,#145a70 100%);border-radius:28px;color:white;padding:56px clamp(26px,5vw,64px);box-shadow:var(--shadow);min-height:430px}.hero:before{content:"";position:absolute;width:510px;height:510px;border-radius:50%;right:-140px;top:-205px;border:1px solid rgba(136,220,235,.22);box-shadow:0 0 0 42px rgba(136,220,235,.035),0 0 0 84px rgba(136,220,235,.03),0 0 0 126px rgba(136,220,235,.025)}.hero:after{content:"";position:absolute;right:5%;bottom:-70px;width:330px;height:180px;background:radial-gradient(ellipse,rgba(31,179,197,.26),transparent 68%)}.hero-inner{position:relative;z-index:1;max-width:770px}.eyebrow{display:inline-flex;gap:9px;align-items:center;border:1px solid rgba(154,213,235,.35);background:rgba(255,255,255,.06);border-radius:999px;padding:7px 12px;color:#a8e8ec;font-size:10px;text-transform:uppercase;letter-spacing:.15em;font-weight:800}.hero h1{font:700 clamp(42px,6vw,70px)/1.03 var(--serif);letter-spacing:-.04em;margin:26px 0 20px;max-width:760px}.hero h1 span{color:#6bd3d6}.hero-lede{font-size:17px;line-height:1.6;color:#c2d1e2;max-width:670px}.hero-meta{display:flex;flex-wrap:wrap;gap:22px;margin-top:30px;color:#9eb4cd;font-size:11px}.hero-meta b{color:#fff}.hero-stats{position:relative;z-index:2;display:flex;flex-wrap:wrap;gap:10px;margin-top:34px}.hero-stat{min-width:130px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:13px;padding:13px 16px}.hero-stat strong{font:700 24px var(--serif);display:block;color:#fff}.hero-stat span{display:block;color:#a9bfd6;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.lead-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0 42px}.lead-card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px 18px;box-shadow:0 4px 15px rgba(17,42,75,.035)}.lead-card .label{font-size:10px;color:#64809e;letter-spacing:.12em;text-transform:uppercase;font-weight:800}.lead-card p{margin:7px 0 0;font-size:13px;color:#394f69}.section{margin:56px 0 0;scroll-margin-top:18px}.section.chapter{padding-top:6px}.section.chapter h2{font:700 34px/1.17 var(--serif);letter-spacing:-.025em;margin:8px 0 14px;color:#122641}.section h3{font:700 23px/1.25 var(--serif);margin:24px 0 10px;color:#1a3656}.section h4{font-size:14px;line-height:1.35;margin:0 0 6px;color:#173250}.section p{margin:9px 0 14px}.section .intro{font-size:17px;line-height:1.65;color:#445b75;max-width:860px}.chapter-no{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#197d8b;font-weight:900}.rule{height:1px;background:linear-gradient(90deg,#c5d9e8,transparent);margin:23px 0 25px}.callout{border:1px solid #cfe0ef;border-left:4px solid var(--blue);background:#f0f6fd;border-radius:12px;padding:16px 18px;margin:18px 0;color:#28435f}.callout strong{color:#11345d}.callout.warn{border-color:#f1d9af;border-left-color:var(--amber);background:#fff8ec;color:#604a2c}.callout.good{border-color:#c4e4df;border-left-color:var(--teal);background:#eff9f7;color:#27594f}.callout.dark{background:#102441;color:#cfdeef;border-color:#254a6e;border-left-color:#5bc3ce}.callout.dark strong{color:#fff}.tag{display:inline-block;vertical-align:middle;border:1px solid #d7e2ee;background:#fff;color:#57718c;border-radius:999px;padding:3px 8px;font-size:9px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin-right:5px}.tag.fact{color:#11656c;border-color:#b7e1e0;background:#effafa}.tag.inference{color:#86591c;border-color:#f3dbb6;background:#fff9ed}.tag.caution{color:#9b4247;border-color:#f0c7ca;background:#fff5f5}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:18px 0}.info-card{border:1px solid var(--line);border-radius:15px;background:#fff;padding:17px 18px;box-shadow:0 4px 16px rgba(15,40,70,.035)}.info-card .mini{font-size:10px;color:#16818b;letter-spacing:.14em;text-transform:uppercase;font-weight:900}.info-card h4{font-size:15px;margin:5px 0 7px}.info-card p{font-size:13px;color:#4a6078;margin:0}.number-card{display:flex;gap:13px;align-items:flex-start}.number-card .n{font:700 22px var(--serif);color:#1b78a4;min-width:28px}.diagram{background:#102441;border-radius:17px;padding:22px;margin:20px 0;color:#d9e9f7;overflow:hidden}.diagram-title{font-size:10px;color:#7cced4;letter-spacing:.15em;text-transform:uppercase;font-weight:900;margin-bottom:15px}.diagram svg{width:100%;height:auto;display:block;max-height:360px}.diagram-caption{font-size:11px;color:#9fb4ca;margin:10px 0 0}.flow-stack{display:grid;gap:7px;max-width:710px;margin:10px auto}.flow-box{border:1px solid #315678;border-radius:10px;background:#163153;text-align:center;padding:10px 12px;color:#e5f0fb;font-size:12px}.flow-box small{display:block;color:#a8c2d8;font-size:10px}.flow-arrow{text-align:center;color:#6fd2d6;font-size:17px;line-height:1}.table-wrap{overflow-x:auto;margin:16px 0 22px;border:1px solid var(--line);border-radius:13px;background:#fff}.table-wrap table{width:100%;border-collapse:collapse;font-size:12px;line-height:1.5}.table-wrap th{background:#edf3f9;color:#294665;text-align:left;text-transform:uppercase;font-size:9px;letter-spacing:.1em;padding:11px 13px;position:sticky;top:0}.table-wrap td{padding:11px 13px;border-top:1px solid #e9eef4;vertical-align:top;color:#42566d}.table-wrap tr:nth-child(even) td{background:#fbfcfe}.table-wrap td strong{color:#1a3553}.codebox{margin:15px 0 18px;border-radius:13px;background:#101d31;overflow:hidden;border:1px solid #213c5d}.code-label{padding:9px 14px;background:#172b46;color:#93b5d1;font-size:9px;letter-spacing:.13em;text-transform:uppercase;font-weight:900;display:flex;justify-content:space-between}.codebox pre{padding:15px 17px;margin:0;color:#d6e6f6;font:12px/1.7 var(--mono);overflow:auto;white-space:pre-wrap;word-break:break-word}.inline-code{font-family:var(--mono);background:#edf2f8;border:1px solid #dce6ef;border-radius:5px;padding:1px 5px;font-size:.9em;color:#244c75}.mathline{background:#fff;border:1px solid var(--line);border-radius:10px;padding:13px 16px;font:14px var(--mono);color:#174e77;margin:12px 0}
+.steps{counter-reset:step;display:grid;gap:11px;margin:17px 0}.step{counter-increment:step;position:relative;padding:14px 16px 14px 54px;background:#fff;border:1px solid var(--line);border-radius:13px}.step:before{content:counter(step,decimal-leading-zero);position:absolute;left:15px;top:15px;color:#198a96;font:800 12px var(--mono)}.step strong{display:block;color:#173657;margin-bottom:4px}.step p{font-size:13px;color:#4a6078;margin:0}.family-block{margin:28px 0 34px}.family-head{border-left:4px solid #23889a;padding:4px 0 5px 15px;margin-bottom:13px}.family-head .kicker{font-size:9px;color:#16808b;font-weight:900;letter-spacing:.14em}.family-head h3{margin:3px 0 6px;font-size:21px}.family-head p{font-size:12px;color:#60758d;margin:0;max-width:850px}.method-list{display:grid;gap:8px}.method-card{background:#fff;border:1px solid #dfe7ef;border-radius:11px;padding:12px 14px;display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;break-inside:avoid}.method-no{font:700 11px var(--mono);color:#19808c;background:#eff8f8;border-radius:8px;padding:7px 5px;text-align:center;height:max-content}.method-content h4{font-size:13px;margin:0 0 4px}.method-content p{font-size:11.5px;line-height:1.55;color:#52667d;margin:0}.catalog-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:15px 0}.catalog-search{flex:1;min-width:230px;border:1px solid #cbd9e8;border-radius:10px;background:#fff;padding:11px 13px;font:13px var(--sans);color:#203954}.catalog-count{color:#5c728c;font-size:11px}.empty-msg{display:none;padding:18px;text-align:center;color:#6c8198;background:#fff;border:1px dashed #c6d5e3;border-radius:10px}.pill-row{display:flex;flex-wrap:wrap;gap:7px;margin:13px 0}.pill{border-radius:999px;background:#eef4fa;color:#33536e;padding:6px 10px;font-size:10px;font-weight:700}.timeline{border-left:2px solid #c6dce8;margin:18px 0 18px 8px;padding-left:22px}.timeline-item{position:relative;margin:0 0 18px}.timeline-item:before{content:"";position:absolute;left:-29px;top:6px;width:11px;height:11px;border-radius:50%;background:#238e9c;border:3px solid #e7f3f5}.timeline-item strong{display:block;color:#173657}.timeline-item p{margin:3px 0 0;font-size:13px;color:#536a82}.project-card{background:#fff;border:1px solid var(--line);border-radius:15px;padding:19px;margin:15px 0;break-inside:avoid}.project-top{display:flex;justify-content:space-between;gap:12px;align-items:start}.project-top h3{margin:0;font-size:21px}.project-type{font-size:9px;color:#137984;letter-spacing:.13em;text-transform:uppercase;font-weight:900}.project-card p{font-size:13px;color:#4a6078}.project-card ul{margin:7px 0;padding-left:19px;color:#4a6078;font-size:12px}.project-card li{margin:4px 0}.project-links{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;margin-top:12px}.project-links a{font-weight:800}.checklist{display:grid;gap:8px;margin:12px 0}.check-item{display:flex;gap:10px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;font-size:12px;color:#4a6078}.check-item span:first-child{color:#198c8b;font-weight:900}.glossary-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.glossary-item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 13px;break-inside:avoid}.glossary-item dt{font-size:12px;font-weight:900;color:#1b3b5d}.glossary-item dd{margin:4px 0 0;color:#566c83;font-size:11.5px;line-height:1.5}.question{background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0;overflow:hidden}.question summary{padding:13px 15px;font-size:13px;font-weight:800;color:#1e3b5b;cursor:pointer}.question .answer{padding:0 15px 14px;font-size:12px;color:#536980}.refs{counter-reset:ref;display:grid;gap:12px}.ref{counter-increment:ref;background:#fff;border:1px solid var(--line);border-radius:11px;padding:13px 15px;break-inside:avoid}.ref-title{font-weight:900;color:#1c3d5f;font-size:12px}.ref-meta{font-size:10px;color:#6d8197;margin:3px 0}.ref-url{font:10px/1.5 var(--mono);color:#2560a7;overflow-wrap:anywhere}.footnote{font-size:10px;color:#6e8298;border-top:1px solid var(--line);padding-top:12px;margin-top:24px}.footer{display:flex;justify-content:space-between;gap:15px;border-top:1px solid var(--line);padding-top:16px;color:#74879b;font-size:10px;margin-top:42px}.backtop{position:fixed;right:22px;bottom:20px;border:0;border-radius:50%;width:42px;height:42px;background:#173657;color:white;font-size:18px;box-shadow:var(--shadow);cursor:pointer;z-index:10}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.sidebar{position:relative;height:auto;padding:14px 16px}.sidebar nav{display:flex;flex-wrap:wrap;gap:4px}.sidebar nav a{font-size:11px}.side-label,.side-note{display:none}.brand{margin-bottom:8px}.content{padding:18px 18px 60px}.hero{min-height:auto}.lead-grid{grid-template-columns:1fr}.grid-3{grid-template-columns:1fr}.grid-2{grid-template-columns:1fr}}
+@media(max-width:580px){.hero{padding:34px 23px;border-radius:20px}.hero h1{font-size:43px}.hero-lede{font-size:15px}.hero-meta{gap:10px}.hero-stat{flex:1;min-width:100px}.section.chapter h2{font-size:28px}.glossary-grid{grid-template-columns:1fr}.toolbar{align-items:flex-start;flex-direction:column}}
+@media print{
+ @page{size:A4;margin:15mm 15mm 17mm;@bottom-left{content:"READING THE WIRE  •  UNIVERSITY TEACHING GUIDE";font:7pt Arial;color:#8090a1}@bottom-right{content:"PAGE " counter(page);font:7pt Arial;color:#8090a1}}
+ body{background:#fff;color:#17283d;font-size:9.5pt;line-height:1.52;-webkit-print-color-adjust:exact;print-color-adjust:exact}.topbar,.sidebar,.toolbar,.backtop,.catalog-tools{display:none!important}.layout{display:block}.content{max-width:none;padding:0;margin:0}.hero{border-radius:0;box-shadow:none;min-height:245mm;padding:34mm 17mm 20mm;break-after:page}.hero h1{font-size:42pt}.hero-lede{font-size:13pt}.hero:before{right:-100px}.lead-grid{grid-template-columns:repeat(3,1fr);margin:0 0 20px}.lead-card{box-shadow:none;padding:10px}.section{margin-top:26px}.section.chapter{break-before:page}.section.chapter:first-of-type{break-before:auto}.section.chapter h2{font-size:25pt}.section h3{font-size:16pt}.section p{orphans:3;widows:3}.info-card,.project-card,.callout,.diagram,.step,.method-card,.glossary-item,.ref,.question,.table-wrap{break-inside:avoid}.table-wrap{overflow:visible}.table-wrap table{font-size:8pt}.table-wrap th{position:static}.table-wrap th,.table-wrap td{padding:7px 8px}.codebox pre{font-size:8pt}.family-head{break-after:avoid}.family-block{margin:15px 0}.method-list{gap:5px}.method-card{padding:8px 9px;grid-template-columns:33px 1fr}.method-no{font-size:8pt}.method-content h4{font-size:9pt}.method-content p{font-size:8pt;line-height:1.4}.glossary-grid{grid-template-columns:repeat(2,1fr)}a{color:#1d4e80;text-decoration:none}.ref-url{font-size:7.5pt}.footer{margin-top:25px}.diagram{background:#102441!important}.empty-msg{display:none!important}.question .answer{display:block!important}.question summary{list-style:none}
+}
+</style>
+</head>
+<body>
+<div class="topbar"></div>
+<div class="layout">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-mark">RW</div><div><strong>READING THE WIRE</strong><small>University teaching guide</small></div></div>
+  <div class="side-label">Course navigation</div>
+  <nav>
+    <a href="#overview"><span class="side-num">00</span>Course overview</a>
+    <a href="#foundations"><span class="side-num">01</span>Network foundations</a>
+    <a href="#layers"><span class="side-num">02</span>Where fragmentation happens</a>
+    <a href="#legacy"><span class="side-num">03</span>Legacy Xray profile</a>
+    <a href="#finalmask"><span class="side-num">04</span>FinalMask profiles</a>
+    <a href="#failure"><span class="side-num">05</span>Why methods fail</a>
+    <a href="#catalogue"><span class="side-num">06</span>117-method catalogue</a>
+    <a href="#projects"><span class="side-num">07</span>Project comparison</a>
+    <a href="#rst"><span class="side-num">08</span>Understanding RST</a>
+    <a href="#golab"><span class="side-num">09</span>Go research application</a>
+    <a href="#lab"><span class="side-num">10</span>Measurement laboratory</a>
+    <a href="#glossary"><span class="side-num">11</span>Glossary</a>
+    <a href="#review"><span class="side-num">12</span>Review questions</a>
+    <a href="#references"><span class="side-num">13</span>References</a>
+  </nav>
+  <div class="side-note"><strong>How to use this guide</strong>Start with the layers, then compare the two Xray configurations. Use the 117-method index as a reference, not as a list of 117 independent algorithms.</div>
+</aside>
+<main>
+<div class="content">
+  <div class="toolbar"><div class="crumb">Computer networks · Transport security · Internet measurement</div><div class="toolbar-actions"><button class="tool-btn" onclick="window.print()">Print / Save PDF</button><button class="tool-btn" id="expandAll">Expand answers</button></div></div>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="eyebrow">University teaching edition <span>•</span> Network protocol analysis</div>
+      <h1>Reading the <span>Wire</span></h1>
+      <p class="hero-lede">A deep, plain-language course on TLS, SNI, TCP reassembly, DPI desynchronization, packet-level research, and the design of a configurable Go networking laboratory.</p>
+      <div class="hero-meta"><span><b>Level</b> Undergraduate / advanced undergraduate</span><span><b>Style</b> Technical, accessible, example-led</span><span><b>Edition</b> 05 November 2026</span></div>
+      <div class="hero-stats"><div class="hero-stat"><strong>117</strong><span>catalogued methods</span></div><div class="hero-stat"><strong>9</strong><span>technical families</span></div><div class="hero-stat"><strong>2</strong><span>source documents unified</span></div><div class="hero-stat"><strong>1</strong><span>research-app blueprint</span></div></div>
+    </div>
+  </header>
+  <div class="lead-grid">
+    <div class="lead-card"><div class="label">Core idea</div><p>Fragmentation changes <strong>how bytes arrive</strong>. Encryption changes <strong>what an observer can read</strong>. They are not the same thing.</p></div>
+    <div class="lead-card"><div class="label">Research principle</div><p>A successful connection does not prove what an inspector saw. Compare packet captures, endpoint logs, and repeated tests.</p></div>
+    <div class="lead-card"><div class="label">Scope</div><p>This guide teaches protocol behavior and controlled measurement. Packet manipulation should be studied only on systems and networks you are authorized to test.</p></div>
+  </div>
+
+  <section class="section chapter" id="overview">
+    <div class="chapter-no">00 · Course overview</div><h2>What this course teaches</h2>
+    <p class="intro">The uploaded notes began with a practical question: why did a simple TLS-fragment configuration stop working on a particular Iranian network while a newer Xray FinalMask profile and other tools appeared to work? The notes then expanded into Shroudly, SNI-Spoofing, RST behavior, a broad catalogue of DPI techniques, and a possible Go desktop application. This guide connects those subjects into one technical story.</p>
+    <div class="callout"><strong>Central distinction:</strong> DPI circumvention is not one technique. It is a collection of approaches that act at different layers: TLS formatting, TCP stream interpretation, IP packet handling, protocol parsing, name resolution, and tunneling.</div>
+    <h3>Learning outcomes</h3>
+    <div class="grid-2">
+      <div class="info-card number-card"><div class="n">01</div><div><h4>Read a TLS ClientHello</h4><p>Explain what SNI is, why it can be visible, and what ECH changes.</p></div></div>
+      <div class="info-card number-card"><div class="n">02</div><div><h4>Separate protocol layers</h4><p>Distinguish TLS records, application writes, TCP segments, and IP fragments.</p></div></div>
+      <div class="info-card number-card"><div class="n">03</div><div><h4>Interpret the supplied profiles</h4><p>Explain the old 5–15-byte profile, the FinalMask 6/98/1 plus 114/1 pipeline, the A/B difference, OOB, and QUIC routing.</p></div></div>
+      <div class="info-card number-card"><div class="n">04</div><div><h4>Evaluate DPI hypotheses</h4><p>Tell a plausible theory from a verified network observation.</p></div></div>
+      <div class="info-card number-card"><div class="n">05</div><div><h4>Compare research projects</h4><p>Understand the different roles of Shroudly, SNI-Spoofing, Xray, sing-box, GoodbyeDPI, Geneva, Zapret, and SymTCP.</p></div></div>
+      <div class="info-card number-card"><div class="n">06</div><div><h4>Design a research tool</h4><p>Plan a Go application for profile management, packet analysis, controlled tests, and evidence-based comparisons.</p></div></div>
+    </div>
+    <h3>Suggested study order</h3>
+    <div class="steps">
+      <div class="step"><strong>Build the mental model first.</strong><p>Read Chapters 1–2 before studying settings. Most confusion comes from mixing TLS, TCP, and IP behavior.</p></div>
+      <div class="step"><strong>Work through the two configurations.</strong><p>Read Chapters 3–5 and calculate the example sizes and delays yourself.</p></div>
+      <div class="step"><strong>Use the catalogue as a reference map.</strong><p>Read the 117 entries by family. Do not memorize them as 117 unrelated algorithms.</p></div>
+      <div class="step"><strong>Finish with projects and measurements.</strong><p>Compare implementation claims with packet captures and controlled endpoint results.</p></div>
+    </div>
+    <div class="callout warn"><strong>Evidence boundary:</strong> the two uploaded documents are the primary basis for the examples and project questions. Current standards and project documentation are used to clarify or update selected details. A project README describes what its maintainers say the software does; it is not independent proof that a technique works on every ISP.</div>
+  </section>
+
+  <section class="section chapter" id="foundations">
+    <div class="chapter-no">01 · Network foundations</div><h2>What can a DPI system actually observe?</h2>
+    <p class="intro">Deep Packet Inspection (DPI) is a broad term for systems that examine network traffic beyond basic routing. Some systems inspect only a packet or the first few bytes. Others track a connection, reconstruct its byte stream, and parse application protocols.</p>
+    <h3>1.1 The layers in one connection</h3>
+    <div class="diagram">
+      <div class="diagram-title">A simplified path from an application to a destination</div>
+      <div class="flow-stack">
+        <div class="flow-box"><strong>Application layer</strong><small>Browser request · HTTP Host · application data</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>TLS layer</strong><small>ClientHello · SNI · TLS records · encryption</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Transport layer</strong><small>TCP byte stream / UDP datagrams · ports · sequence numbers</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Internet layer</strong><small>IP addresses · TTL / Hop Limit · IP fragmentation</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Network path</strong><small>Routers · firewalls · middleboxes · destination server</small></div>
+      </div>
+      <div class="diagram-caption">A middlebox can inspect at one layer while the endpoint reconstructs data at several layers. A technique aimed at the wrong layer may have no effect.</div>
+    </div>
+    <h3>1.2 What is SNI?</h3>
+    <p>Server Name Indication (SNI) is a TLS extension that lets a client tell a server which hostname it wants. This is useful when many virtual websites share one IP address. In ordinary TLS handshakes, the server_name extension appears in the ClientHello before the encrypted application session is established. A network observer can therefore often read the hostname even though the page contents are encrypted. The original SNI extension is specified in RFC 6066 and TLS 1.3 in RFC 8446. [1][2]</p>
+    <div class="diagram">
+      <div class="diagram-title">A simplified ClientHello map — not a byte-for-byte packet dump</div>
+      <svg viewBox="0 0 900 210" role="img" aria-label="Simplified TLS ClientHello structure showing extensions and SNI">
+        <rect x="5" y="38" width="150" height="72" rx="9" fill="#1a4268" stroke="#44759b"/><text x="80" y="66" fill="#e6f5ff" text-anchor="middle" font-size="13" font-weight="bold">Handshake</text><text x="80" y="86" fill="#a9c9de" text-anchor="middle" font-size="10">ClientHello</text>
+        <path d="M155 74 H182" stroke="#65d1d7" stroke-width="2"/><path d="M176 68 L184 74 L176 80" fill="none" stroke="#65d1d7" stroke-width="2"/>
+        <rect x="185" y="38" width="145" height="72" rx="9" fill="#24496c" stroke="#477b9c"/><text x="257" y="66" fill="#e6f5ff" text-anchor="middle" font-size="12" font-weight="bold">Version + Random</text><text x="257" y="86" fill="#a9c9de" text-anchor="middle" font-size="10">Session parameters</text>
+        <path d="M330 74 H356" stroke="#65d1d7" stroke-width="2"/><path d="M350 68 L358 74 L350 80" fill="none" stroke="#65d1d7" stroke-width="2"/>
+        <rect x="360" y="38" width="145" height="72" rx="9" fill="#24496c" stroke="#477b9c"/><text x="432" y="66" fill="#e6f5ff" text-anchor="middle" font-size="12" font-weight="bold">Cipher Suites</text><text x="432" y="86" fill="#a9c9de" text-anchor="middle" font-size="10">Supported algorithms</text>
+        <path d="M505 74 H531" stroke="#65d1d7" stroke-width="2"/><path d="M525 68 L533 74 L525 80" fill="none" stroke="#65d1d7" stroke-width="2"/>
+        <rect x="535" y="28" width="348" height="92" rx="9" fill="#174f5f" stroke="#4cc1c1" stroke-width="1.5"/><text x="709" y="51" fill="#d7ffff" text-anchor="middle" font-size="12" font-weight="bold">Extensions</text>
+        <rect x="557" y="63" width="120" height="39" rx="6" fill="#235a73"/><text x="617" y="87" fill="#e9fbff" text-anchor="middle" font-size="10">ALPN / other</text>
+        <rect x="688" y="63" width="172" height="39" rx="6" fill="#287d87" stroke="#73d9da"/><text x="774" y="79" fill="#fff" text-anchor="middle" font-size="10" font-weight="bold">server_name (SNI)</text><text x="774" y="93" fill="#d8ffff" text-anchor="middle" font-size="10">example.org</text>
+        <text x="709" y="151" fill="#98dfe2" text-anchor="middle" font-size="11">Without ECH, the real hostname is commonly visible here.</text>
+        <path d="M774 121 V136" stroke="#65d1d7" stroke-width="1.5" stroke-dasharray="4 4"/>
+      </svg>
+      <div class="diagram-caption">Actual field lengths and order vary by client and TLS version. This illustration shows the logical structure only.</div>
+    </div>
+    <h3>1.3 What changes with TLS 1.3?</h3>
+    <p>TLS 1.3 encrypts most handshake messages after the ServerHello, and it encrypts application data. But the initial ClientHello is still visible to an on-path observer unless a separate mechanism such as ECH protects sensitive fields. This is why SNI became an important classification signal. [1][3]</p>
+    <h3>1.4 What is TCP reassembly?</h3>
+    <p>TCP is a reliable, ordered <em>byte stream</em>. It does not promise that one application write becomes one packet. TCP assigns sequence numbers to bytes. A receiver can buffer bytes that arrive out of order, discard duplicates, and deliver the reconstructed stream to the application in order. RFC 9293 describes the sequence-number and acknowledgment model. [4]</p>
+    <div class="callout good"><strong>Simple analogy:</strong> imagine a 100-page book shipped in 10 envelopes. The envelopes may arrive in a different order, but the receiver sorts the pages by page number. A DPI that also sorts correctly can read the whole book; a DPI with a different sorting rule may see a different result.</div>
+    <h3>1.5 Four questions to ask whenever someone says “fragmentation”</h3>
+    <div class="table-wrap"><table><thead><tr><th>Question</th><th>Why it matters</th></tr></thead><tbody>
+      <tr><td><strong>What is being divided?</strong></td><td>TLS handshake bytes, application writes, TCP sequence ranges, or IP datagrams?</td></tr>
+      <tr><td><strong>Where are the boundaries created?</strong></td><td>At TLS record framing, in a socket writer, in the TCP stack, or at the IP layer?</td></tr>
+      <tr><td><strong>Who reconstructs it?</strong></td><td>The TLS server, destination TCP stack, router, firewall, or DPI parser?</td></tr>
+      <tr><td><strong>What is the success criterion?</strong></td><td>Handshake completes, application works, destination receives original bytes, or inspector fails to classify?</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="section chapter" id="layers">
+    <div class="chapter-no">02 · Layer distinctions</div><h2>Four different things that are often called “fragmentation”</h2>
+    <p class="intro">The most important engineering mistake is to treat a socket write, a TLS record, a TCP segment, and an IP fragment as interchangeable. They are not.</p>
+    <div class="table-wrap"><table><thead><tr><th>Mechanism</th><th>What is divided?</th><th>Who puts it back together?</th><th>Does it guarantee separate wire packets?</th></tr></thead><tbody>
+      <tr><td><strong>TLS record fragmentation</strong></td><td>One handshake message across multiple TLS records</td><td>TLS implementation at the receiver</td><td>No. Multiple records may be carried in one TCP segment or several segments.</td></tr>
+      <tr><td><strong>TCP write fragmentation</strong></td><td>One application buffer across multiple Write() calls</td><td>TCP stack creates a byte stream</td><td>No. The OS can combine or split writes.</td></tr>
+      <tr><td><strong>TCP segment splitting</strong></td><td>A sequence-number range across multiple TCP segments</td><td>Destination TCP stack</td><td>It creates segments at the transport layer, but offload and capture location can affect what a capture shows.</td></tr>
+      <tr><td><strong>IP fragmentation</strong></td><td>One IP datagram into IP fragments</td><td>Destination IP layer</td><td>Yes, at IP datagram level, but this is not the same as splitting TCP stream bytes.</td></tr>
+    </tbody></table></div>
+    <h3>A small example</h3>
+    <div class="codebox"><div class="code-label">Illustrative application writes <span>Not a packet trace</span></div><pre>Write(bytes[0:6])
+Write(bytes[6:104])
+Write(bytes[104:])</pre></div>
+    <p>This asks the socket API to accept three buffers. It does not guarantee that the network emits exactly three TCP segments. A capture on the sending host may also be affected by TCP segmentation offload (TSO), generic segmentation offload (GSO), or receive coalescing (GRO). To know what actually crossed a measurement point, capture at an appropriate point on the path or use a controlled router/server capture.</p>
+    <div class="callout warn"><strong>Do not infer packet size from a GUI label.</strong> A setting such as “fragment length = 6” might refer to bytes passed to a writer, bytes placed in a TLS record, or bytes in a raw TCP segment. The implementation and the capture determine which one it really means.</div>
+  </section>
+
+  <section class="section chapter" id="legacy">
+    <div class="chapter-no">03 · Case study A</div><h2>The older Xray fragmentation profile</h2>
+    <p class="intro">The first uploaded document identifies this legacy configuration as <span class="inline-code">ServerLess_TLSFrag_Xray_Config</span>. Its fragmentation object is small, but the behavior is more specific than the word “split” suggests.</p>
+    <div class="codebox"><div class="code-label">Profile A · Legacy Freedom fragment <span>From uploaded notes</span></div><pre>{
+  "fragment": {
+    "packets": "tlshello",
+    "length": "5-15",
+    "interval": "10-20"
+  }
+}</pre></div>
+    <div class="table-wrap"><table><thead><tr><th>Field</th><th>Configured value</th><th>Plain-language meaning</th></tr></thead><tbody>
+      <tr><td><span class="inline-code">packets</span></td><td><strong>tlshello</strong></td><td>Apply the special TLS ClientHello fragmentation path, rather than generic splitting of every TCP write.</td></tr>
+      <tr><td><span class="inline-code">length</span></td><td><strong>5–15 bytes</strong></td><td>Each generated piece uses a randomly chosen payload length in the specified range, with the last piece carrying the remainder.</td></tr>
+      <tr><td><span class="inline-code">interval</span></td><td><strong>10–20 ms</strong></td><td>Wait between fragment writes. In the legacy implementation, the sleep is applied after each emitted fragment, including the final one.</td></tr>
+      <tr><td><span class="inline-code">maxSplit</span></td><td><strong>Not shown</strong></td><td>No explicit split ceiling is present in the snippet supplied. The exact default depends on the core version and parser.</td></tr>
+    </tbody></table></div>
+    <h3>3.1 What happens to the TLS message?</h3>
+    <p>In the Xray legacy Freedom implementation, the TLS ClientHello record payload is divided into smaller portions. Each portion is placed behind a fresh five-byte TLS record header. The output is therefore not just a single TLS record sent in smaller TCP packets: it is a sequence of TLS records carrying pieces of the handshake message. The Xray source marks the legacy Freedom <span class="inline-code">fragment</span> setting as deprecated in favor of FinalMask. [5][6]</p>
+    <div class="diagram"><div class="diagram-title">Conceptual record framing</div>
+      <svg viewBox="0 0 900 225" role="img" aria-label="One TLS record payload divided into several new TLS record payloads">
+        <text x="18" y="24" fill="#a9c9de" font-size="12">Before</text><rect x="18" y="40" width="865" height="45" rx="8" fill="#22476c" stroke="#477da2"/><rect x="18" y="40" width="80" height="45" rx="8" fill="#3b6b91"/><text x="58" y="67" fill="#fff" font-size="11" text-anchor="middle">Header</text><text x="500" y="67" fill="#e7f3fb" font-size="12" text-anchor="middle">Complete ClientHello payload</text>
+        <path d="M450 93 V120" stroke="#64d0d7" stroke-width="2"/><path d="M444 114 L450 122 L456 114" fill="none" stroke="#64d0d7" stroke-width="2"/>
+        <text x="18" y="147" fill="#a9c9de" font-size="12">After</text>
+        <g transform="translate(18,160)"><rect width="165" height="44" rx="6" fill="#1f6680"/><rect width="49" height="44" rx="6" fill="#2d8295"/><text x="24" y="26" fill="#fff" font-size="9" text-anchor="middle">5B hdr</text><text x="109" y="26" fill="#eaffff" font-size="10" text-anchor="middle">5–15B</text></g>
+        <g transform="translate(195,160)"><rect width="165" height="44" rx="6" fill="#1f6680"/><rect width="49" height="44" rx="6" fill="#2d8295"/><text x="24" y="26" fill="#fff" font-size="9" text-anchor="middle">5B hdr</text><text x="109" y="26" fill="#eaffff" font-size="10" text-anchor="middle">5–15B</text></g>
+        <g transform="translate(372,160)"><rect width="165" height="44" rx="6" fill="#1f6680"/><rect width="49" height="44" rx="6" fill="#2d8295"/><text x="24" y="26" fill="#fff" font-size="9" text-anchor="middle">5B hdr</text><text x="109" y="26" fill="#eaffff" font-size="10" text-anchor="middle">5–15B</text></g>
+        <g transform="translate(549,160)"><rect width="165" height="44" rx="6" fill="#1f6680"/><rect width="49" height="44" rx="6" fill="#2d8295"/><text x="24" y="26" fill="#fff" font-size="9" text-anchor="middle">5B hdr</text><text x="109" y="26" fill="#eaffff" font-size="10" text-anchor="middle">5–15B</text></g>
+        <g transform="translate(726,160)"><rect width="157" height="44" rx="6" fill="#1f6680"/><rect width="49" height="44" rx="6" fill="#2d8295"/><text x="24" y="26" fill="#fff" font-size="9" text-anchor="middle">5B hdr</text><text x="108" y="26" fill="#eaffff" font-size="10" text-anchor="middle">remainder</text></g>
+      </svg><div class="diagram-caption">The real configuration may generate many more records than shown. Each new record carries a record header; the original handshake bytes remain the same.</div>
+    </div>
+    <h3>3.2 A worked size-and-time example</h3>
+    <p>Assume an illustrative ClientHello handshake payload of 500 bytes. The midpoint of the configured 5–15 range is 10 bytes, so a rough estimate is 500 ÷ 10 ≈ 50 pieces. A 10–20 ms wait after each piece produces about 0.5–1.0 seconds of added local waiting; at the midpoint, 50 × 15 ms ≈ 750 ms. This is an estimate, not a promise: random chunk lengths and the actual ClientHello size change the result.</p>
+    <div class="mathline">Approximate piece count: 500 bytes ÷ 10 bytes/piece ≈ 50 pieces</div>
+    <div class="mathline">Approximate delay range: 50 × (10–20 ms) ≈ 500–1,000 ms</div>
+    <p>Each piece also needs a TLS record header. With roughly 50 records, the wire-format record headers add roughly 250 bytes, compared with one five-byte header for a single record. This is an overhead illustration, not a full Ethernet/IP/TCP packet-size calculation.</p>
+    <h3>3.3 Why a stateful parser may still read it</h3>
+    <p>Fragmentation does not remove or encrypt the hostname. A stateful inspector can collect TCP bytes, reassemble the TCP stream, read the TLS records, concatenate the handshake message, and parse the SNI extension. If it does this correctly, arbitrary record boundaries alone do not make SNI secret.</p>
+    <div class="callout"><strong>Teaching takeaway:</strong> the old profile changes message presentation and adds time. It does not change the underlying ClientHello contents or provide cryptographic confidentiality.</div>
+  </section>
+
+  <section class="section chapter" id="finalmask">
+    <div class="chapter-no">04 · Case study B</div><h2>The newer Xray FinalMask pipeline</h2>
+    <p class="intro">The uploaded notes describe a newer outbound called <span class="inline-code">tcp-fragment-tls</span>. Its FinalMask configuration has two TCP masks. Xray documentation says the first item in the array is the innermost mask: the second mask processes the result of the first. [5]</p>
+    <div class="codebox"><div class="code-label">Profile B · FinalMask summary <span>Transcribed from uploaded notes</span></div><pre>{
+  "finalmask": {
+    "tcp": [
+      {
+        "type": "fragment",
+        "settings": {
+          "packets": "tlshello",
+          "lengths": ["6", "98", "1"],
+          "delays": ["0"],
+          "maxSplit": "0"
+        }
+      },
+      {
+        "type": "fragment",
+        "settings": {
+          "packets": "1-1",
+          "lengths": ["114", "1"],
+          "delays": ["1"],
+          "maxSplit": "11"
+        }
+      }
+    ]
+  }
+}</pre></div>
+    <h3>4.1 Stage 1 — TLS ClientHello record shaping</h3>
+    <div class="table-wrap"><table><thead><tr><th>Position</th><th>Fragment payload length</th><th>Interpretation</th></tr></thead><tbody>
+      <tr><td>1</td><td><strong>6 bytes</strong></td><td>First TLS handshake payload piece.</td></tr>
+      <tr><td>2</td><td><strong>98 bytes</strong></td><td>Second payload piece.</td></tr>
+      <tr><td>3 onward</td><td><strong>1 byte each</strong></td><td>The last array entry repeats for subsequent fragments.</td></tr>
+    </tbody></table></div>
+    <p><span class="inline-code">maxSplit: 0</span> means unlimited splits in the current FinalMask documentation. Therefore, a 500-byte payload would be divided as 6 + 98 + 396 one-byte pieces: 398 TLS records total. Each record needs its own five-byte header. The resulting representation would be roughly 2,490 bytes of TLS records (500 data bytes + 398 × 5 header bytes), compared with approximately 505 bytes for one original TLS record. This illustrates why extreme one-byte record patterns can be expensive. [5]</p>
+    <div class="callout warn"><strong>Important performance note:</strong> the profile's one-byte tail can create hundreds of TLS records for a moderate ClientHello. That is a large framing overhead, and it may interact with parser limits, buffering, and latency. “More fragments” is not the same as “better.”</div>
+    <h3>4.2 What does <span class="inline-code">delays: ["0"]</span> mean?</h3>
+    <p>For the TLS-hello fragmentation mode, exactly one zero-delay entry makes Xray collect the generated TLS records and pass them together through one underlying Write() call. This avoids deliberately sleeping between those TLS records. It does <strong>not</strong> guarantee one TCP segment on the wire. If the resulting buffer exceeds the connection's effective MSS/MTU, or if the network stack segments it, several segments may still appear. [5]</p>
+    <h3>4.3 Stage 2 — first-write TCP stream slicing</h3>
+    <p>The second mask uses <span class="inline-code">packets: "1-1"</span>, which applies to the first client-side write operation selected by the mask. Its lengths are 114 bytes, then 1 byte for subsequent pieces. With <span class="inline-code">maxSplit: 11</span>, the output is capped at eleven pieces: an initial 114-byte piece, nine one-byte pieces, and the remainder in the eleventh piece. The 1 ms delay is a local inter-write delay; the final implementation also sleeps after the last write, which adds local completion latency but does not create another inter-packet gap. [5][7]</p>
+    <div class="diagram"><div class="diagram-title">The new profile as a two-stage pipeline</div>
+      <div class="flow-stack">
+        <div class="flow-box"><strong>Original TLS ClientHello</strong><small>One handshake message with its SNI extension</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Stage 1 · TLS record framing</strong><small>6 bytes → 98 bytes → 1 byte per record for the remainder · 0 ms configured delay</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Stage 2 · First TCP writer operation</strong><small>114 bytes → 1 byte pieces → final remainder · maximum 11 pieces · 1 ms setting</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Operating-system TCP stack</strong><small>Actual segments, retransmissions, coalescing and offload are determined here</small></div>
+      </div>
+      <div class="diagram-caption">The first mask is the inner layer. Stage 2 does not mean “11 TLS records”; it acts on a byte stream write.</div>
+    </div>
+    <h3>4.4 fragA versus fragB</h3>
+    <div class="table-wrap"><table><thead><tr><th>Profile</th><th>First-stage sequence</th><th>What changes?</th><th>Compatibility interpretation</th></tr></thead><tbody>
+      <tr><td><strong>fragA</strong></td><td>6, 98, 1, 1, …</td><td>First record contains six handshake bytes.</td><td>More conservative baseline than a zero-length first record, though still an unusual record pattern.</td></tr>
+      <tr><td><strong>fragB</strong></td><td>0, 104, 1, 1, …</td><td>Starts with a zero-payload TLS handshake record.</td><td>The Xray documentation warns this creates an RFC-violating empty TLS record in tlshello mode. The Xray issue tracker records Go TLS servers rejecting it with an unexpected_message alert, while some other implementations tolerated it. Treat it as a compatibility experiment, not a universal improvement.</td></tr>
+    </tbody></table></div>
+    <div class="callout warn"><strong>fragB is not simply “A but a smaller first fragment.”</strong> A zero-length record is structurally different from a six-byte record. It can be rejected before the real ClientHello is processed. [5][8]</div>
+    <h3>4.5 The OOB profile is an alternative path</h3>
+    <p>The uploaded notes describe a third profile, <span class="inline-code">Serverless-v53-oob</span>, using a merge stage with <span class="inline-code">times: 100</span>, <span class="inline-code">delayMs: 30</span>, <span class="inline-code">maxBytes: 16384</span>, and a socket dial mode labeled <span class="inline-code">oob.0</span>. In the supplied routing, TLS goes to <span class="inline-code">tcp-oob</span>, not to <span class="inline-code">tcp-fragment-tls</span>. So the OOB profile is an alternative strategy, not a third stage after fragA.</p>
+    <p>The merge component collects successive application writes and releases the batch when its configured conditions are met (for example, enough writes, a time threshold, or a byte threshold). The OOB component uses TCP urgent-data semantics. Different OS APIs and receivers may handle urgent data differently; it should not be treated as a separate reliable side channel. [4]</p>
+    <h3>4.6 Side-by-side comparison</h3>
+    <div class="table-wrap"><table><thead><tr><th>Property</th><th>Legacy profile</th><th>FinalMask fragA</th></tr></thead><tbody>
+      <tr><td>Engine</td><td>Legacy Freedom fragment</td><td>FinalMask TCP masks; the legacy field is deprecated, not automatically invalid.</td></tr>
+      <tr><td>TLS payload lengths</td><td>Random 5–15 bytes</td><td>6, then 98, then 1 repeatedly</td></tr>
+      <tr><td>TLS-level delay</td><td>10–20 ms</td><td>0 ms, collected into one Write()</td></tr>
+      <tr><td>Second TCP-writer layer</td><td>No separately specified mask</td><td>114 bytes, then 1-byte slices</td></tr>
+      <tr><td>Second-stage delay</td><td>Not separate</td><td>1 ms setting</td></tr>
+      <tr><td>Maximum second-stage pieces</td><td>Not explicit in supplied snippet</td><td>11</td></tr>
+      <tr><td>QUIC / UDP 443</td><td>Allowed by the earlier routing described in the notes</td><td>Explicitly blocked by newer routing</td></tr>
+      <tr><td>Domestic exceptions</td><td>Not shown in the old snippet</td><td>Direct-routing exceptions described in the newer file</td></tr>
+      <tr><td>Alternative OOB route</td><td>Not shown</td><td>Separate third profile</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="section chapter" id="failure">
+    <div class="chapter-no">05 · Diagnosis</div><h2>Why could the older profile stop working?</h2>
+    <p class="intro">The configuration comparison shows what the client is trying to do. It does not reveal exactly what the Iranian network is doing internally. The best explanation is a set of testable hypotheses, not a single unproven story.</p>
+    <h3>5.1 Hypothesis A — the inspector reconstructs TCP before parsing TLS</h3>
+    <p>The older profile changes how the ClientHello is divided into TLS records and inserts waits. A stateful inspector can still buffer the TCP stream, reconstruct the TLS records, reassemble the handshake bytes, and parse SNI. If the inspector does this correctly, the old trick loses its advantage. This is a general property of TCP reassembly, not proof about a specific Iranian vendor or ISP. [4]</p>
+    <h3>5.2 Hypothesis B — the two configurations act at different layers</h3>
+    <p>The newer profile applies TLS record framing first and a separate TCP writer pattern afterward. It therefore changes two representations rather than just one. The intention is to produce a different view at the inspection point. But a sufficiently accurate inspector can still reconstruct the canonical byte stream, so the extra layer should be treated as a compatibility/desynchronization experiment rather than cryptographic protection.</p>
+    <h3>5.3 Hypothesis C — QUIC followed a path the TLS/TCP fragmenter never touched</h3>
+    <p>HTTP/3 uses QUIC over UDP. A TCP fragmentation feature does not transform a QUIC connection. The newer routing described in the notes blocks UDP port 443 and QUIC, which can make some browsers retry using TCP. This is a routing and transport-selection change—not a stronger TLS fragment. It can reduce performance or break applications that require UDP, and fallback is application-dependent.</p>
+    <h3>5.4 Other reasons a connection can fail</h3>
+    <div class="table-wrap"><table><thead><tr><th>Failure layer</th><th>What may be happening</th><th>What evidence can help distinguish it?</th></tr></thead><tbody>
+      <tr><td><strong>DNS</strong></td><td>Forged answer, sinkhole, block-page IP, or resolver unreachable.</td><td>Compare answers from independent resolvers; verify the certificate and destination IP.</td></tr>
+      <tr><td><strong>IP / routing</strong></td><td>Destination IP or prefix is blocked, route is unavailable, or service is down.</td><td>Test several known service IPs under an authorized lab; check reachability and server-side logs.</td></tr>
+      <tr><td><strong>TCP state</strong></td><td>Connection is reset, stalled, retransmitted, or never established.</td><td>Inspect SYN/SYN-ACK/ACK, sequence space, retransmissions, RST/FIN, and timing.</td></tr>
+      <tr><td><strong>TLS compatibility</strong></td><td>Server rejects unusual record structure or fingerprint.</td><td>Look for TLS alerts, especially unexpected_message, and test against a server implementation you control.</td></tr>
+      <tr><td><strong>DPI classification</strong></td><td>Inspector reconstructs traffic or recognizes the pattern.</td><td>Compare repeatable outcomes across profiles and, where possible, inspect at more than one measurement point.</td></tr>
+      <tr><td><strong>Transport choice</strong></td><td>Application selects QUIC/UDP rather than TCP.</td><td>Check whether traffic uses UDP 443 or TCP 443.</td></tr>
+      <tr><td><strong>Application path</strong></td><td>Application ignores system proxy, uses its own resolver, or pins its own transport.</td><td>Compare browser and command-line tests; inspect process and socket behavior.</td></tr>
+    </tbody></table></div>
+    <h3>5.5 What can responsibly be concluded about Iran?</h3>
+    <ul>
+      <li><span class="tag fact">User observation</span> The uploaded notes report that the older profile no longer works on the user's tested Iranian path, while a newer profile and some other tools work in that environment.</li>
+      <li><span class="tag fact">Source note</span> The first file refers to a community report about TCP reassembly by Iranian filtering systems during 2026. It is described there as a field report, not an official network-operator statement.</li>
+      <li><span class="tag inference">Reasonable hypothesis</span> A change in inspection depth, policy, routing, or target coverage could explain the difference. Stateful reassembly is one plausible explanation.</li>
+      <li><span class="tag caution">Not established</span> These materials do not prove that all Iranian ISPs deployed the same DPI upgrade or that the same method works across all providers, cities, routes, and destinations.</li>
+    </ul>
+    <div class="callout"><strong>Use precise wording in a university paper:</strong> “In the tested environment, profile A failed and profile B succeeded. The observations are consistent with differences in stream reconstruction or transport routing, but packet captures and repeated controlled trials are required to identify the cause.”</div>
+  </section>
+
+  <section class="section chapter" id="catalogue">
+    <div class="chapter-no">06 · Reference catalogue</div><h2>The 117-method DPI and transport taxonomy</h2>
+    <p class="intro">The second uploaded file contains a final 117-entry catalogue. The earlier 57-entry list is a shorter taxonomy that overlaps with these entries. The 117 entries below preserve the final numbering and grouping while explaining each item in plain language. They are not 117 independent protocols: some are subtypes, parameters, implementation modes, or neighboring technologies.</p>
+    <div class="callout warn"><strong>How to read the index:</strong> use the family heading to understand the layer. A method can be a legitimate protocol feature, a research concept, a parameter variation, or a combination. Not every project implements every entry, and not every entry is appropriate for every network.</div>
+    <div class="catalog-tools"><input class="catalog-search" id="methodSearch" type="search" placeholder="Search the 117 methods (e.g. SNI, overlap, ECH, QUIC)…" aria-label="Search the DPI method catalogue"><span class="catalog-count" id="methodCount">117 methods shown</span><button class="tool-btn" id="clearSearch">Clear search</button></div>
+    <div class="pill-row"><span class="pill">01–18 TLS</span><span class="pill">19–33 TCP</span><span class="pill">34–50 Injection</span><span class="pill">51–63 TCP state</span><span class="pill">64–73 IP</span><span class="pill">74–84 HTTP</span><span class="pill">85–95 UDP / QUIC</span><span class="pill">96–105 DNS</span><span class="pill">106–117 Tunnels</span></div>
+    <div id="methodFamilies"><section class="family-block" id="family-1">
+      <div class="family-head"><span class="kicker">METHODS 1–18</span><h3>TLS and ClientHello manipulation</h3><p>These methods change TLS record structure, the location or form of SNI, or other ClientHello properties. Some change only appearance; ECH changes confidentiality.</p></div>
+      <div class="method-list"><article class="method-card" data-search="tls record fragmentation one tls handshake message is carried across several tls records. the receiving tls implementation joins the handshake bytes; a middlebox that assumes one record per message may parse it incorrectly.">
+          <div class="method-no">001</div><div class="method-content"><h4>TLS record fragmentation</h4><p>One TLS handshake message is carried across several TLS records. The receiving TLS implementation joins the handshake bytes; a middlebox that assumes one record per message may parse it incorrectly.</p></div>
+        </article><article class="method-card" data-search="clienthello fragmentation the initial tls clienthello is divided before it is sent. this is a broad label: the implementation may create new tls records, split tcp bytes, or do both, so the layer must always be specified.">
+          <div class="method-no">002</div><div class="method-content"><h4>ClientHello fragmentation</h4><p>The initial TLS ClientHello is divided before it is sent. This is a broad label: the implementation may create new TLS records, split TCP bytes, or do both, so the layer must always be specified.</p></div>
+        </article><article class="method-card" data-search="sni-aware fragmentation a parser first locates the sni field and chooses boundaries based on its real position. it is more deliberate than cutting at a fixed byte offset, but it does not encrypt the hostname.">
+          <div class="method-no">003</div><div class="method-content"><h4>SNI-aware fragmentation</h4><p>A parser first locates the SNI field and chooses boundaries based on its real position. It is more deliberate than cutting at a fixed byte offset, but it does not encrypt the hostname.</p></div>
+        </article><article class="method-card" data-search="sni-start splitting a boundary is placed at or near the first byte of the hostname. the goal is to prevent a simple first-chunk matcher from seeing a complete hostname.">
+          <div class="method-no">004</div><div class="method-content"><h4>SNI-start splitting</h4><p>A boundary is placed at or near the first byte of the hostname. The goal is to prevent a simple first-chunk matcher from seeing a complete hostname.</p></div>
+        </article><article class="method-card" data-search="sni-middle splitting the hostname is divided into two pieces. a filter that only examines individual pieces may miss the full name; a correct stream reassembler can still reconstruct it.">
+          <div class="method-no">005</div><div class="method-content"><h4>SNI-middle splitting</h4><p>The hostname is divided into two pieces. A filter that only examines individual pieces may miss the full name; a correct stream reassembler can still reconstruct it.</p></div>
+        </article><article class="method-card" data-search="sni-extension splitting the split is selected relative to the tls server_name extension, not the beginning of the full clienthello. this requires parsing variable-length tls fields correctly.">
+          <div class="method-no">006</div><div class="method-content"><h4>SNI-extension splitting</h4><p>The split is selected relative to the TLS server_name extension, not the beginning of the full ClientHello. This requires parsing variable-length TLS fields correctly.</p></div>
+        </article><article class="method-card" data-search="multi-splitting several boundaries divide the clienthello into more than two pieces. more boundaries increase complexity and overhead; they do not automatically create stronger privacy.">
+          <div class="method-no">007</div><div class="method-content"><h4>Multi-splitting</h4><p>Several boundaries divide the ClientHello into more than two pieces. More boundaries increase complexity and overhead; they do not automatically create stronger privacy.</p></div>
+        </article><article class="method-card" data-search="one-byte fragmentation one or more pieces carry a single byte. this is an extreme form of splitting that can create many records or writes and can substantially increase overhead and compatibility risk.">
+          <div class="method-no">008</div><div class="method-content"><h4>One-byte fragmentation</h4><p>One or more pieces carry a single byte. This is an extreme form of splitting that can create many records or writes and can substantially increase overhead and compatibility risk.</p></div>
+        </article><article class="method-card" data-search="variable-size fragmentation different pieces use different lengths rather than one fixed chunk size. the pattern can be deterministic or selected from ranges.">
+          <div class="method-no">009</div><div class="method-content"><h4>Variable-size fragmentation</h4><p>Different pieces use different lengths rather than one fixed chunk size. The pattern can be deterministic or selected from ranges.</p></div>
+        </article><article class="method-card" data-search="delayed fragmentation transmission pieces are separated by intentional waits. delays affect latency; a stateful inspector can simply buffer and wait, so delay alone is not a durable concealment mechanism.">
+          <div class="method-no">010</div><div class="method-content"><h4>Delayed fragmentation</h4><p>Transmission pieces are separated by intentional waits. Delays affect latency; a stateful inspector can simply buffer and wait, so delay alone is not a durable concealment mechanism.</p></div>
+        </article><article class="method-card" data-search="randomized fragmentation piece sizes or boundaries vary between connections. randomness may make matching a fixed pattern harder, but it does not make the original bytes secret.">
+          <div class="method-no">011</div><div class="method-content"><h4>Randomized fragmentation</h4><p>Piece sizes or boundaries vary between connections. Randomness may make matching a fixed pattern harder, but it does not make the original bytes secret.</p></div>
+        </article><article class="method-card" data-search="tls record padding padding is used to change the length of a tls record. padding can reduce information revealed by record sizes, but it does not by itself hide plaintext fields in an unencrypted clienthello.">
+          <div class="method-no">012</div><div class="method-content"><h4>TLS record padding</h4><p>Padding is used to change the length of a TLS record. Padding can reduce information revealed by record sizes, but it does not by itself hide plaintext fields in an unencrypted ClientHello.</p></div>
+        </article><article class="method-card" data-search="clienthello padding manipulation the clienthello padding extension is added, removed, or resized. this changes message length and observable layout; endpoints must still agree on a valid handshake.">
+          <div class="method-no">013</div><div class="method-content"><h4>ClientHello padding manipulation</h4><p>The ClientHello padding extension is added, removed, or resized. This changes message length and observable layout; endpoints must still agree on a valid handshake.</p></div>
+        </article><article class="method-card" data-search="clienthello extension reordering extensions are placed in a different order. this can change a tls fingerprint, but a standards-compliant server should parse supported extensions by type rather than assume one fixed order.">
+          <div class="method-no">014</div><div class="method-content"><h4>ClientHello extension reordering</h4><p>Extensions are placed in a different order. This can change a TLS fingerprint, but a standards-compliant server should parse supported extensions by type rather than assume one fixed order.</p></div>
+        </article><article class="method-card" data-search="grease manipulation grease values are changed to exercise extensibility and influence a fingerprint. grease is not an sni-hiding mechanism.">
+          <div class="method-no">015</div><div class="method-content"><h4>GREASE manipulation</h4><p>GREASE values are changed to exercise extensibility and influence a fingerprint. GREASE is not an SNI-hiding mechanism.</p></div>
+        </article><article class="method-card" data-search="tls fingerprint modification cipher suites, supported groups, extension lists, and related fields are changed. this affects client identification and compatibility, not the confidentiality of sni by itself.">
+          <div class="method-no">016</div><div class="method-content"><h4>TLS fingerprint modification</h4><p>Cipher suites, supported groups, extension lists, and related fields are changed. This affects client identification and compatibility, not the confidentiality of SNI by itself.</p></div>
+        </article><article class="method-card" data-search="utls fingerprint emulation a client library imitates the clienthello shape of a browser or platform. a closer fingerprint may look more familiar to classifiers, but the hostname remains visible unless a separate privacy mechanism protects it.">
+          <div class="method-no">017</div><div class="method-content"><h4>uTLS fingerprint emulation</h4><p>A client library imitates the ClientHello shape of a browser or platform. A closer fingerprint may look more familiar to classifiers, but the hostname remains visible unless a separate privacy mechanism protects it.</p></div>
+        </article><article class="method-card" data-search="encrypted clienthello (ech) ech encrypts the private clienthello, including the real sni, using a server-published configuration. it is fundamentally different from splitting: confidentiality comes from cryptography, and both client and service infrastructure must support it.">
+          <div class="method-no">018</div><div class="method-content"><h4>Encrypted ClientHello (ECH)</h4><p>ECH encrypts the private ClientHello, including the real SNI, using a server-published configuration. It is fundamentally different from splitting: confidentiality comes from cryptography, and both client and service infrastructure must support it.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-19">
+      <div class="family-head"><span class="kicker">METHODS 19–33</span><h3>TCP segmentation and stream desynchronization</h3><p>These methods target the byte stream that TCP reconstructs. The key research question is whether the inspector and the endpoint rebuild the same stream.</p></div>
+      <div class="method-list"><article class="method-card" data-search="tcp write fragmentation an application calls write() several times with smaller buffers. a write boundary is not a packet boundary: the kernel may coalesce, segment, retransmit, or offload data.">
+          <div class="method-no">019</div><div class="method-content"><h4>TCP write fragmentation</h4><p>An application calls Write() several times with smaller buffers. A write boundary is not a packet boundary: the kernel may coalesce, segment, retransmit, or offload data.</p></div>
+        </article><article class="method-card" data-search="tcp segment splitting one tcp data range is represented by multiple tcp segments. each segment carries sequence numbers so the receiver can reconstruct the same ordered byte stream.">
+          <div class="method-no">020</div><div class="method-content"><h4>TCP segment splitting</h4><p>One TCP data range is represented by multiple TCP segments. Each segment carries sequence numbers so the receiver can reconstruct the same ordered byte stream.</p></div>
+        </article><article class="method-card" data-search="multi-split the data stream is split at several chosen positions, producing three or more segments. the positions may be absolute offsets or positions found by a protocol parser.">
+          <div class="method-no">021</div><div class="method-content"><h4>Multi-split</h4><p>The data stream is split at several chosen positions, producing three or more segments. The positions may be absolute offsets or positions found by a protocol parser.</p></div>
+        </article><article class="method-card" data-search="disorder segments are transmitted in an order different from their sequence order. tcp normally buffers out-of-order bytes and delivers them to the application in order.">
+          <div class="method-no">022</div><div class="method-content"><h4>Disorder</h4><p>Segments are transmitted in an order different from their sequence order. TCP normally buffers out-of-order bytes and delivers them to the application in order.</p></div>
+        </article><article class="method-card" data-search="multi-disorder several split points are combined with an altered transmission order. this stresses reassembly logic more than a single two-piece disorder pattern.">
+          <div class="method-no">023</div><div class="method-content"><h4>Multi-disorder</h4><p>Several split points are combined with an altered transmission order. This stresses reassembly logic more than a single two-piece disorder pattern.</p></div>
+        </article><article class="method-card" data-search="reverse-order transmission the later range is sent before the earlier range. a conforming receiver waits for the missing bytes and then reconstructs the stream.">
+          <div class="method-no">024</div><div class="method-content"><h4>Reverse-order transmission</h4><p>The later range is sent before the earlier range. A conforming receiver waits for the missing bytes and then reconstructs the stream.</p></div>
+        </article><article class="method-card" data-search="first-byte splitting the first byte or a very small prefix is separated from the rest. some parsers make early decisions from the first payload bytes, so the boundary can matter.">
+          <div class="method-no">025</div><div class="method-content"><h4>First-byte splitting</h4><p>The first byte or a very small prefix is separated from the rest. Some parsers make early decisions from the first payload bytes, so the boundary can matter.</p></div>
+        </article><article class="method-card" data-search="tcp sequence overlap two segments cover some of the same sequence-number positions. different reassembly policies may choose different bytes in the overlap, creating a possible parser disagreement.">
+          <div class="method-no">026</div><div class="method-content"><h4>TCP sequence overlap</h4><p>Two segments cover some of the same sequence-number positions. Different reassembly policies may choose different bytes in the overlap, creating a possible parser disagreement.</p></div>
+        </article><article class="method-card" data-search="sequence-overlap pattern the overlapping range is deliberately populated with a chosen byte pattern. it is a subtype of overlap, not a wholly independent transport protocol.">
+          <div class="method-no">027</div><div class="method-content"><h4>Sequence-overlap pattern</h4><p>The overlapping range is deliberately populated with a chosen byte pattern. It is a subtype of overlap, not a wholly independent transport protocol.</p></div>
+        </article><article class="method-card" data-search="retransmission ambiguity a repeated sequence range is presented in a way that tests how a middlebox and endpoint handle duplicates or changed retransmissions. tcp retransmission itself is normal; the risk lies in divergent policies.">
+          <div class="method-no">028</div><div class="method-content"><h4>Retransmission ambiguity</h4><p>A repeated sequence range is presented in a way that tests how a middlebox and endpoint handle duplicates or changed retransmissions. TCP retransmission itself is normal; the risk lies in divergent policies.</p></div>
+        </article><article class="method-card" data-search="fake split real segments are mixed with fabricated segments around a split boundary. the idea is to make an inspector parse a different view from the endpoint.">
+          <div class="method-no">029</div><div class="method-content"><h4>Fake split</h4><p>Real segments are mixed with fabricated segments around a split boundary. The idea is to make an inspector parse a different view from the endpoint.</p></div>
+        </article><article class="method-card" data-search="fake disorder fabricated data is combined with out-of-order delivery. this combines insertion/decoy behavior with reassembly-order differences.">
+          <div class="method-no">030</div><div class="method-content"><h4>Fake disorder</h4><p>Fabricated data is combined with out-of-order delivery. This combines insertion/decoy behavior with reassembly-order differences.</p></div>
+        </article><article class="method-card" data-search="host fake split the hostname portion of an application request is mixed with fabricated hostname bytes and real hostname bytes. it is a protocol-aware variant of fake splitting.">
+          <div class="method-no">031</div><div class="method-content"><h4>Host fake split</h4><p>The hostname portion of an application request is mixed with fabricated hostname bytes and real hostname bytes. It is a protocol-aware variant of fake splitting.</p></div>
+        </article><article class="method-card" data-search="tcp urgent / oob data the tcp urgent flag and pointer identify urgent data. operating systems and middleboxes have historically differed in how urgent bytes are surfaced, so this must be studied as a semantic difference, not a separate channel.">
+          <div class="method-no">032</div><div class="method-content"><h4>TCP urgent / OOB data</h4><p>The TCP urgent flag and pointer identify urgent data. Operating systems and middleboxes have historically differed in how urgent bytes are surfaced, so this must be studied as a semantic difference, not a separate channel.</p></div>
+        </article><article class="method-card" data-search="hybrid fragmentation two or more layers are combined, for example tls record boundaries plus tcp segmentation plus packet ordering. each layer must be measured separately to know what actually changed.">
+          <div class="method-no">033</div><div class="method-content"><h4>Hybrid fragmentation</h4><p>Two or more layers are combined, for example TLS record boundaries plus TCP segmentation plus packet ordering. Each layer must be measured separately to know what actually changed.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-34">
+      <div class="family-head"><span class="kicker">METHODS 34–50</span><h3>Fake packet injection and SNI spoofing</h3><p>A decoy is shown to the inspection path in the hope that the endpoint will ignore it or interpret it differently. This family depends on TCP/IP state and implementation differences.</p></div>
+      <div class="method-list"><article class="method-card" data-search="fake packet injection an extra, fabricated packet is introduced into a connection. the key issue is whether the inspector accepts it while the destination rejects or ignores it.">
+          <div class="method-no">034</div><div class="method-content"><h4>Fake packet injection</h4><p>An extra, fabricated packet is introduced into a connection. The key issue is whether the inspector accepts it while the destination rejects or ignores it.</p></div>
+        </article><article class="method-card" data-search="fake clienthello the injected payload resembles a tls clienthello. it may contain a decoy hostname, but it is not the genuine handshake that establishes the session.">
+          <div class="method-no">035</div><div class="method-content"><h4>Fake ClientHello</h4><p>The injected payload resembles a TLS ClientHello. It may contain a decoy hostname, but it is not the genuine handshake that establishes the session.</p></div>
+        </article><article class="method-card" data-search="fake sni a fabricated clienthello contains a different server name from the real connection. the intended effect is to alter the hostname seen by a simple classifier.">
+          <div class="method-no">036</div><div class="method-content"><h4>Fake SNI</h4><p>A fabricated ClientHello contains a different server name from the real connection. The intended effect is to alter the hostname seen by a simple classifier.</p></div>
+        </article><article class="method-card" data-search="randomized fake sni the decoy hostname varies. randomization is a variation of fake-sni injection, not a separate protocol layer.">
+          <div class="method-no">037</div><div class="method-content"><h4>Randomized fake SNI</h4><p>The decoy hostname varies. Randomization is a variation of fake-SNI injection, not a separate protocol layer.</p></div>
+        </article><article class="method-card" data-search="fake tls fingerprint the decoy clienthello imitates or differs from a known client fingerprint. fingerprint resemblance can affect middlebox classification, but does not guarantee acceptance by the endpoint.">
+          <div class="method-no">038</div><div class="method-content"><h4>Fake TLS fingerprint</h4><p>The decoy ClientHello imitates or differs from a known client fingerprint. Fingerprint resemblance can affect middlebox classification, but does not guarantee acceptance by the endpoint.</p></div>
+        </article><article class="method-card" data-search="wrong-sequence injection the fabricated segment carries a tcp sequence position outside the receiver&#x27;s acceptable range. an inspector may still process it if its own state machine differs; the server may ignore it.">
+          <div class="method-no">039</div><div class="method-content"><h4>Wrong-sequence injection</h4><p>The fabricated segment carries a TCP sequence position outside the receiver&#x27;s acceptable range. An inspector may still process it if its own state machine differs; the server may ignore it.</p></div>
+        </article><article class="method-card" data-search="wrong-ack injection the fabricated segment carries an acknowledgment value inconsistent with the endpoint&#x27;s current state. the outcome depends on the tcp implementation and its validation rules.">
+          <div class="method-no">040</div><div class="method-content"><h4>Wrong-ACK injection</h4><p>The fabricated segment carries an acknowledgment value inconsistent with the endpoint&#x27;s current state. The outcome depends on the TCP implementation and its validation rules.</p></div>
+        </article><article class="method-card" data-search="low-ttl decoy a decoy packet has a limited ip hop lifetime, so it may reach an on-path inspector but expire before reaching the destination. this is route-dependent and must never be assumed from ttl alone.">
+          <div class="method-no">041</div><div class="method-content"><h4>Low-TTL decoy</h4><p>A decoy packet has a limited IP hop lifetime, so it may reach an on-path inspector but expire before reaching the destination. This is route-dependent and must never be assumed from TTL alone.</p></div>
+        </article><article class="method-card" data-search="automatic ttl estimation a tool estimates path length from observed network responses and chooses a decoy lifetime. estimation can be wrong because paths can be asymmetric or change over time.">
+          <div class="method-no">042</div><div class="method-content"><h4>Automatic TTL estimation</h4><p>A tool estimates path length from observed network responses and chooses a decoy lifetime. Estimation can be wrong because paths can be asymmetric or change over time.</p></div>
+        </article><article class="method-card" data-search="invalid-checksum decoy the packet carries an invalid tcp checksum. a standards-compliant destination should discard it, while a middlebox that inspects before checksum validation may still read the payload.">
+          <div class="method-no">043</div><div class="method-content"><h4>Invalid-checksum decoy</h4><p>The packet carries an invalid TCP checksum. A standards-compliant destination should discard it, while a middlebox that inspects before checksum validation may still read the payload.</p></div>
+        </article><article class="method-card" data-search="tcp md5-signature option the tcp md5 option authenticates segments in deployments configured for it. its presence can make an unauthenticated fabricated segment unacceptable to a participating endpoint; it is not universally deployed.">
+          <div class="method-no">044</div><div class="method-content"><h4>TCP MD5-signature option</h4><p>The TCP MD5 option authenticates segments in deployments configured for it. Its presence can make an unauthenticated fabricated segment unacceptable to a participating endpoint; it is not universally deployed.</p></div>
+        </article><article class="method-card" data-search="tcp timestamp manipulation timestamp values are altered to test paws and timestamp-state validation. a middlebox and endpoint can differ in how strictly they validate them.">
+          <div class="method-no">045</div><div class="method-content"><h4>TCP timestamp manipulation</h4><p>Timestamp values are altered to test PAWS and timestamp-state validation. A middlebox and endpoint can differ in how strictly they validate them.</p></div>
+        </article><article class="method-card" data-search="tcp flag manipulation control flags such as syn, ack, fin, rst, and urg are altered in test packets. a flag combination that is accepted by one state machine may be rejected by another.">
+          <div class="method-no">046</div><div class="method-content"><h4>TCP flag manipulation</h4><p>Control flags such as SYN, ACK, FIN, RST, and URG are altered in test packets. A flag combination that is accepted by one state machine may be rejected by another.</p></div>
+        </article><article class="method-card" data-search="fake http request a decoy request uses http syntax rather than tls. the relevant inspection target becomes the host header and request parser.">
+          <div class="method-no">047</div><div class="method-content"><h4>Fake HTTP request</h4><p>A decoy request uses HTTP syntax rather than TLS. The relevant inspection target becomes the Host header and request parser.</p></div>
+        </article><article class="method-card" data-search="fake unknown-protocol payload a decoy payload is designed for a protocol the tool does not identify as http or tls. this is generic and highly dependent on the censor&#x27;s classifier.">
+          <div class="method-no">048</div><div class="method-content"><h4>Fake unknown-protocol payload</h4><p>A decoy payload is designed for a protocol the tool does not identify as HTTP or TLS. This is generic and highly dependent on the censor&#x27;s classifier.</p></div>
+        </article><article class="method-card" data-search="fake syn data data is carried in a syn segment (tcp fast open and other behaviors make this area subtle). endpoint support and middlebox policy determine what is accepted.">
+          <div class="method-no">049</div><div class="method-content"><h4>Fake SYN data</h4><p>Data is carried in a SYN segment (TCP Fast Open and other behaviors make this area subtle). Endpoint support and middlebox policy determine what is accepted.</p></div>
+        </article><article class="method-card" data-search="fake packet duplication a copy of a packet is injected, sometimes with a changed field or payload. duplicates can test state tracking, but can also trigger retransmission or anomaly handling.">
+          <div class="method-no">050</div><div class="method-content"><h4>Fake packet duplication</h4><p>A copy of a packet is injected, sometimes with a changed field or payload. Duplicates can test state tracking, but can also trigger retransmission or anomaly handling.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-51">
+      <div class="family-head"><span class="kicker">METHODS 51–63</span><h3>TCP state manipulation and reset handling</h3><p>These methods target the inspector&#x27;s connection state. RST injection and forged-RST filtering are opposite operations and must not be confused.</p></div>
+      <div class="method-list"><article class="method-card" data-search="tcp rst injection a fabricated reset is sent in an attempt to change a middlebox&#x27;s view of whether a connection exists. a valid endpoint may or may not accept it, depending on sequence and state checks.">
+          <div class="method-no">051</div><div class="method-content"><h4>TCP RST injection</h4><p>A fabricated reset is sent in an attempt to change a middlebox&#x27;s view of whether a connection exists. A valid endpoint may or may not accept it, depending on sequence and state checks.</p></div>
+        </article><article class="method-card" data-search="tcp rst+ack injection a reset is combined with acknowledgment information. this is a variant of reset injection, not an independent transport.">
+          <div class="method-no">052</div><div class="method-content"><h4>TCP RST+ACK injection</h4><p>A reset is combined with acknowledgment information. This is a variant of reset injection, not an independent transport.</p></div>
+        </article><article class="method-card" data-search="forged rst filtering a client-side tool detects suspected forged resets and prevents selected packets from reaching the local tcp stack. overbroad filtering can suppress genuine server resets and make faults harder to diagnose.">
+          <div class="method-no">053</div><div class="method-content"><h4>Forged RST filtering</h4><p>A client-side tool detects suspected forged resets and prevents selected packets from reaching the local TCP stack. Overbroad filtering can suppress genuine server resets and make faults harder to diagnose.</p></div>
+        </article><article class="method-card" data-search="fin injection a fabricated fin flag attempts to influence the inspector&#x27;s view of connection closure. fin is graceful half-close semantics; it is not equivalent to rst.">
+          <div class="method-no">054</div><div class="method-content"><h4>FIN injection</h4><p>A fabricated FIN flag attempts to influence the inspector&#x27;s view of connection closure. FIN is graceful half-close semantics; it is not equivalent to RST.</p></div>
+        </article><article class="method-card" data-search="syn/ack manipulation handshake-related flags or sequence information are changed to test how a middlebox tracks the opening of a connection.">
+          <div class="method-no">055</div><div class="method-content"><h4>SYN/ACK manipulation</h4><p>Handshake-related flags or sequence information are changed to test how a middlebox tracks the opening of a connection.</p></div>
+        </article><article class="method-card" data-search="split tcp handshake the syn, syn/ack, and ack exchange is observed or presented in a way that tests whether an inspector tracks state consistently. it is a broad family label.">
+          <div class="method-no">056</div><div class="method-content"><h4>Split TCP handshake</h4><p>The SYN, SYN/ACK, and ACK exchange is observed or presented in a way that tests whether an inspector tracks state consistently. It is a broad family label.</p></div>
+        </article><article class="method-card" data-search="syn/ack/ack-syn ordering variation handshake-related packets are duplicated or reordered. tcp implementations have strict state transitions, so results are highly implementation-specific.">
+          <div class="method-no">057</div><div class="method-content"><h4>SYN/ACK/ACK-SYN ordering variation</h4><p>Handshake-related packets are duplicated or reordered. TCP implementations have strict state transitions, so results are highly implementation-specific.</p></div>
+        </article><article class="method-card" data-search="tcp window manipulation the advertised receive window is changed. it affects how much unacknowledged data a sender may have in flight and can influence how a middlebox buffers data.">
+          <div class="method-no">058</div><div class="method-content"><h4>TCP window manipulation</h4><p>The advertised receive window is changed. It affects how much unacknowledged data a sender may have in flight and can influence how a middlebox buffers data.</p></div>
+        </article><article class="method-card" data-search="tcp window-scale manipulation the negotiated window-scale option changes the meaning of window values after connection setup. a middlebox that models negotiation incorrectly may calculate the wrong receive window.">
+          <div class="method-no">059</div><div class="method-content"><h4>TCP window-scale manipulation</h4><p>The negotiated window-scale option changes the meaning of window values after connection setup. A middlebox that models negotiation incorrectly may calculate the wrong receive window.</p></div>
+        </article><article class="method-card" data-search="tcp sequence-space desynchronization the inspector&#x27;s expected sequence position is made to differ from the endpoint&#x27;s. wrong-sequence packets and overlap patterns are specific ways to attempt this.">
+          <div class="method-no">060</div><div class="method-content"><h4>TCP sequence-space desynchronization</h4><p>The inspector&#x27;s expected sequence position is made to differ from the endpoint&#x27;s. Wrong-sequence packets and overlap patterns are specific ways to attempt this.</p></div>
+        </article><article class="method-card" data-search="tcp acknowledgment-state manipulation the inspector is led to track a different acknowledged range than the endpoint. acks are cumulative, so their interpretation depends on connection state.">
+          <div class="method-no">061</div><div class="method-content"><h4>TCP acknowledgment-state manipulation</h4><p>The inspector is led to track a different acknowledged range than the endpoint. ACKs are cumulative, so their interpretation depends on connection state.</p></div>
+        </article><article class="method-card" data-search="tcp connection-state invalidation a packet sequence attempts to make a middlebox forget or invalidate a flow while the endpoints continue to maintain it. this can also cause legitimate connection failure.">
+          <div class="method-no">062</div><div class="method-content"><h4>TCP connection-state invalidation</h4><p>A packet sequence attempts to make a middlebox forget or invalidate a flow while the endpoints continue to maintain it. This can also cause legitimate connection failure.</p></div>
+        </article><article class="method-card" data-search="tcp flag inconsistency a fabricated packet uses a control-flag combination inconsistent with normal state progression. it tests parser differences rather than improving tcp reliability.">
+          <div class="method-no">063</div><div class="method-content"><h4>TCP flag inconsistency</h4><p>A fabricated packet uses a control-flag combination inconsistent with normal state progression. It tests parser differences rather than improving TCP reliability.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-64">
+      <div class="family-head"><span class="kicker">METHODS 64–73</span><h3>IP-layer fragmentation and header manipulation</h3><p>These methods operate below TCP. IP fragments are reassembled before transport processing; they are not the same as multiple TCP segments.</p></div>
+      <div class="method-list"><article class="method-card" data-search="ipv4 fragmentation one ipv4 datagram is split into ip fragments. the receiving ip layer must reassemble them before tcp or udp sees the original datagram.">
+          <div class="method-no">064</div><div class="method-content"><h4>IPv4 fragmentation</h4><p>One IPv4 datagram is split into IP fragments. The receiving IP layer must reassemble them before TCP or UDP sees the original datagram.</p></div>
+        </article><article class="method-card" data-search="ipv6 fragmentation ipv6 uses a fragment extension header when a source fragments a packet. routers do not fragment ipv6 packets in transit; endpoint reassembly is required.">
+          <div class="method-no">065</div><div class="method-content"><h4>IPv6 fragmentation</h4><p>IPv6 uses a Fragment extension header when a source fragments a packet. Routers do not fragment IPv6 packets in transit; endpoint reassembly is required.</p></div>
+        </article><article class="method-card" data-search="ipv6 hop-by-hop extension a hop-by-hop options header appears after the ipv6 base header. parsers that do not correctly walk the extension chain may fail to locate the transport header.">
+          <div class="method-no">066</div><div class="method-content"><h4>IPv6 Hop-by-Hop extension</h4><p>A Hop-by-Hop Options header appears after the IPv6 base header. Parsers that do not correctly walk the extension chain may fail to locate the transport header.</p></div>
+        </article><article class="method-card" data-search="ipv6 destination options a destination options header carries options for processing at the destination or specified points. its position in the extension chain matters to parsers.">
+          <div class="method-no">067</div><div class="method-content"><h4>IPv6 Destination Options</h4><p>A Destination Options header carries options for processing at the destination or specified points. Its position in the extension chain matters to parsers.</p></div>
+        </article><article class="method-card" data-search="ipv6 extension-chain manipulation the ordering or presence of ipv6 extension headers is varied. a correct parser must follow the next header chain; a shallow parser may stop too early.">
+          <div class="method-no">068</div><div class="method-content"><h4>IPv6 extension-chain manipulation</h4><p>The ordering or presence of IPv6 extension headers is varied. A correct parser must follow the Next Header chain; a shallow parser may stop too early.</p></div>
+        </article><article class="method-card" data-search="ip-id manipulation the ipv4 identification field is changed. it is used in fragmentation/reassembly contexts and is also sometimes observed by heuristic filters; it is not a reliable universal fingerprint.">
+          <div class="method-no">069</div><div class="method-content"><h4>IP-ID manipulation</h4><p>The IPv4 Identification field is changed. It is used in fragmentation/reassembly contexts and is also sometimes observed by heuristic filters; it is not a reliable universal fingerprint.</p></div>
+        </article><article class="method-card" data-search="duplicate ip packets copies of an ip packet are sent, possibly with different metadata. the transport layer may discard duplicates or process them as retransmissions depending on the tcp sequence space.">
+          <div class="method-no">070</div><div class="method-content"><h4>Duplicate IP packets</h4><p>Copies of an IP packet are sent, possibly with different metadata. The transport layer may discard duplicates or process them as retransmissions depending on the TCP sequence space.</p></div>
+        </article><article class="method-card" data-search="ip ttl manipulation the ipv4 time to live is changed. each forwarding router decrements it; zero causes the packet to be discarded.">
+          <div class="method-no">071</div><div class="method-content"><h4>IP TTL manipulation</h4><p>The IPv4 Time To Live is changed. Each forwarding router decrements it; zero causes the packet to be discarded.</p></div>
+        </article><article class="method-card" data-search="ipv6 hop limit manipulation this is the ipv6 counterpart of ttl. it limits the number of forwarding hops.">
+          <div class="method-no">072</div><div class="method-content"><h4>IPv6 Hop Limit manipulation</h4><p>This is the IPv6 counterpart of TTL. It limits the number of forwarding hops.</p></div>
+        </article><article class="method-card" data-search="packet-length manipulation packet or payload lengths are varied to test parser validation and boundary handling. length fields must remain internally consistent for normal delivery.">
+          <div class="method-no">073</div><div class="method-content"><h4>Packet-length manipulation</h4><p>Packet or payload lengths are varied to test parser validation and boundary handling. Length fields must remain internally consistent for normal delivery.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-74">
+      <div class="family-head"><span class="kicker">METHODS 74–84</span><h3>HTTP and application-layer manipulation</h3><p>These methods target HTTP parsing. Most are relevant to plaintext HTTP; HTTPS protects HTTP headers after the TLS handshake.</p></div>
+      <div class="method-list"><article class="method-card" data-search="host-header capitalization http field names are case-insensitive, so host and host have the same protocol meaning. a simplistic matcher may treat them differently.">
+          <div class="method-no">074</div><div class="method-content"><h4>Host-header capitalization</h4><p>HTTP field names are case-insensitive, so Host and host have the same protocol meaning. A simplistic matcher may treat them differently.</p></div>
+        </article><article class="method-card" data-search="host-value capitalization a dns hostname is case-insensitive. changing letter case can test literal string matching, but should not be treated as encryption.">
+          <div class="method-no">075</div><div class="method-content"><h4>Host-value capitalization</h4><p>A DNS hostname is case-insensitive. Changing letter case can test literal string matching, but should not be treated as encryption.</p></div>
+        </article><article class="method-card" data-search="host-header whitespace manipulation whitespace around a field separator is varied within or near protocol grammar. different parsers may normalize it differently; invalid syntax can simply break the request.">
+          <div class="method-no">076</div><div class="method-content"><h4>Host-header whitespace manipulation</h4><p>Whitespace around a field separator is varied within or near protocol grammar. Different parsers may normalize it differently; invalid syntax can simply break the request.</p></div>
+        </article><article class="method-card" data-search="request-line whitespace manipulation spacing around the method and request target is varied. this tests whether a parser accepts permitted syntax or relies on a narrow pattern.">
+          <div class="method-no">077</div><div class="method-content"><h4>Request-line whitespace manipulation</h4><p>Spacing around the method and request target is varied. This tests whether a parser accepts permitted syntax or relies on a narrow pattern.</p></div>
+        </article><article class="method-card" data-search="request-line newline manipulation line-ending placement is changed. http uses defined line termination rules, so malformed variations may be rejected by servers or intermediaries.">
+          <div class="method-no">078</div><div class="method-content"><h4>Request-line newline manipulation</h4><p>Line-ending placement is changed. HTTP uses defined line termination rules, so malformed variations may be rejected by servers or intermediaries.</p></div>
+        </article><article class="method-card" data-search="header-order variation fields are reordered. http semantics generally do not depend on a fixed order, but some middleboxes use simplistic positional assumptions.">
+          <div class="method-no">079</div><div class="method-content"><h4>Header-order variation</h4><p>Fields are reordered. HTTP semantics generally do not depend on a fixed order, but some middleboxes use simplistic positional assumptions.</p></div>
+        </article><article class="method-card" data-search="duplicate-header variation a header appears more than once. some fields allow combination; others have special rules. different interpretations can create security problems, as seen in request-smuggling research.">
+          <div class="method-no">080</div><div class="method-content"><h4>Duplicate-header variation</h4><p>A header appears more than once. Some fields allow combination; others have special rules. Different interpretations can create security problems, as seen in request-smuggling research.</p></div>
+        </article><article class="method-card" data-search="conflicting-header variation two fields or repeated values provide competing message metadata. this is parser-differential territory and may create request-smuggling or routing risks.">
+          <div class="method-no">081</div><div class="method-content"><h4>Conflicting-header variation</h4><p>Two fields or repeated values provide competing message metadata. This is parser-differential territory and may create request-smuggling or routing risks.</p></div>
+        </article><article class="method-card" data-search="http request fragmentation a request is divided across tcp segments. a proper receiver reconstructs the byte stream before parsing the request.">
+          <div class="method-no">082</div><div class="method-content"><h4>HTTP request fragmentation</h4><p>A request is divided across TCP segments. A proper receiver reconstructs the byte stream before parsing the request.</p></div>
+        </article><article class="method-card" data-search="keep-alive fragmentation segmentation is applied to requests after the first request on a persistent connection. this matters because some filters inspect only the first packet or first request.">
+          <div class="method-no">083</div><div class="method-content"><h4>Keep-alive fragmentation</h4><p>Segmentation is applied to requests after the first request on a persistent connection. This matters because some filters inspect only the first packet or first request.</p></div>
+        </article><article class="method-card" data-search="http parser differential two components interpret the same http bytes differently. this is a general class that includes whitespace, duplicate-header, and message-boundary ambiguities.">
+          <div class="method-no">084</div><div class="method-content"><h4>HTTP parser differential</h4><p>Two components interpret the same HTTP bytes differently. This is a general class that includes whitespace, duplicate-header, and message-boundary ambiguities.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-85">
+      <div class="family-head"><span class="kicker">METHODS 85–95</span><h3>UDP, QUIC and other protocol manipulation</h3><p>These approaches matter because HTTP/3 runs over QUIC/UDP and does not use the TCP path where classic TLS/TCP fragmentation tools operate.</p></div>
+      <div class="method-list"><article class="method-card" data-search="quic blocking udp traffic commonly used by quic is blocked or made unavailable so an application may retry with tcp. fallback behavior depends on the browser, application, and network.">
+          <div class="method-no">085</div><div class="method-content"><h4>QUIC blocking</h4><p>UDP traffic commonly used by QUIC is blocked or made unavailable so an application may retry with TCP. Fallback behavior depends on the browser, application, and network.</p></div>
+        </article><article class="method-card" data-search="fake quic initial a fabricated initial packet is used as a decoy or to influence a classifier. quic initial packets are protected but not confidential in the same way as later traffic; protocol details are version-dependent.">
+          <div class="method-no">086</div><div class="method-content"><h4>Fake QUIC Initial</h4><p>A fabricated Initial packet is used as a decoy or to influence a classifier. QUIC Initial packets are protected but not confidential in the same way as later traffic; protocol details are version-dependent.</p></div>
+        </article><article class="method-card" data-search="quic packet manipulation visible quic packet fields or payload layout are changed or selectively discarded. unlike tcp, quic handles much of its transport state inside the encrypted protocol.">
+          <div class="method-no">087</div><div class="method-content"><h4>QUIC packet manipulation</h4><p>Visible QUIC packet fields or payload layout are changed or selectively discarded. Unlike TCP, QUIC handles much of its transport state inside the encrypted protocol.</p></div>
+        </article><article class="method-card" data-search="udp length manipulation the udp length field or payload size is varied. invalid length values may be dropped by endpoints or middleboxes.">
+          <div class="method-no">088</div><div class="method-content"><h4>UDP length manipulation</h4><p>The UDP length field or payload size is varied. Invalid length values may be dropped by endpoints or middleboxes.</p></div>
+        </article><article class="method-card" data-search="udp fragmentation large udp datagrams can be fragmented at the ip layer. this is ip fragmentation of udp packets, not a tcp-like stream split.">
+          <div class="method-no">089</div><div class="method-content"><h4>UDP fragmentation</h4><p>Large UDP datagrams can be fragmented at the IP layer. This is IP fragmentation of UDP packets, not a TCP-like stream split.</p></div>
+        </article><article class="method-card" data-search="fake stun injection a decoy resembles a stun request or response used for nat traversal. this is relevant to classifiers that identify voice/video traffic by initial datagram patterns.">
+          <div class="method-no">090</div><div class="method-content"><h4>Fake STUN injection</h4><p>A decoy resembles a STUN request or response used for NAT traversal. This is relevant to classifiers that identify voice/video traffic by initial datagram patterns.</p></div>
+        </article><article class="method-card" data-search="fake discord voice packets decoy datagrams imitate selected early voice-call traffic patterns. the method is protocol-specific and must be distinguished from general tls hostname filtering.">
+          <div class="method-no">091</div><div class="method-content"><h4>Fake Discord voice packets</h4><p>Decoy datagrams imitate selected early voice-call traffic patterns. The method is protocol-specific and must be distinguished from general TLS hostname filtering.</p></div>
+        </article><article class="method-card" data-search="fake dht traffic fabricated distributed hash table messages are used to influence protocol classification. dht implementations and message formats vary.">
+          <div class="method-no">092</div><div class="method-content"><h4>Fake DHT traffic</h4><p>Fabricated Distributed Hash Table messages are used to influence protocol classification. DHT implementations and message formats vary.</p></div>
+        </article><article class="method-card" data-search="fake wireguard handshake a decoy resembles a wireguard initiation packet. wireguard&#x27;s recognizable handshake and destination address can themselves be filtered; a fake packet is not a vpn.">
+          <div class="method-no">093</div><div class="method-content"><h4>Fake WireGuard handshake</h4><p>A decoy resembles a WireGuard initiation packet. WireGuard&#x27;s recognizable handshake and destination address can themselves be filtered; a fake packet is not a VPN.</p></div>
+        </article><article class="method-card" data-search="udp payload padding additional bytes change observable datagram size. padding does not encrypt the original payload and must respect the application protocol&#x27;s framing.">
+          <div class="method-no">094</div><div class="method-content"><h4>UDP payload padding</h4><p>Additional bytes change observable datagram size. Padding does not encrypt the original payload and must respect the application protocol&#x27;s framing.</p></div>
+        </article><article class="method-card" data-search="udp timing manipulation datagrams are delayed or grouped to change visible timing patterns. this can affect real-time applications and does not remove address or protocol metadata.">
+          <div class="method-no">095</div><div class="method-content"><h4>UDP timing manipulation</h4><p>Datagrams are delayed or grouped to change visible timing patterns. This can affect real-time applications and does not remove address or protocol metadata.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-96">
+      <div class="family-head"><span class="kicker">METHODS 96–105</span><h3>DNS manipulation and destination selection</h3><p>DNS controls name-to-address resolution. It is a separate problem from SNI inspection and IP-address blocking.</p></div>
+      <div class="method-list"><article class="method-card" data-search="dns over https (doh) dns queries are sent inside https. the network sees a connection to a resolver, but not the ordinary plaintext dns question; the resolver still sees the name.">
+          <div class="method-no">096</div><div class="method-content"><h4>DNS over HTTPS (DoH)</h4><p>DNS queries are sent inside HTTPS. The network sees a connection to a resolver, but not the ordinary plaintext DNS question; the resolver still sees the name.</p></div>
+        </article><article class="method-card" data-search="dns over tls (dot) dns queries are carried over tls, commonly on a dedicated port. blocking or identifying the resolver can still prevent resolution.">
+          <div class="method-no">097</div><div class="method-content"><h4>DNS over TLS (DoT)</h4><p>DNS queries are carried over TLS, commonly on a dedicated port. Blocking or identifying the resolver can still prevent resolution.</p></div>
+        </article><article class="method-card" data-search="dns over quic (doq) dns queries are carried over quic. it inherits quic&#x27;s udp transport considerations and can be blocked or rate-limited as a protocol.">
+          <div class="method-no">098</div><div class="method-content"><h4>DNS over QUIC (DoQ)</h4><p>DNS queries are carried over QUIC. It inherits QUIC&#x27;s UDP transport considerations and can be blocked or rate-limited as a protocol.</p></div>
+        </article><article class="method-card" data-search="dns over an alternative port a resolver uses a non-default port or transport. this can bypass a narrow port rule but is not equivalent to encryption.">
+          <div class="method-no">099</div><div class="method-content"><h4>DNS over an alternative port</h4><p>A resolver uses a non-default port or transport. This can bypass a narrow port rule but is not equivalent to encryption.</p></div>
+        </article><article class="method-card" data-search="dns poisoning detection the client checks whether an answer appears forged, inconsistent, or mapped to a known block page. detection depends on reliable reference data and should avoid false positives.">
+          <div class="method-no">100</div><div class="method-content"><h4>DNS poisoning detection</h4><p>The client checks whether an answer appears forged, inconsistent, or mapped to a known block page. Detection depends on reliable reference data and should avoid false positives.</p></div>
+        </article><article class="method-card" data-search="dns route racing several resolver routes are tested and the usable one is selected. this is a measurement/failover strategy rather than a cryptographic feature.">
+          <div class="method-no">101</div><div class="method-content"><h4>DNS route racing</h4><p>Several resolver routes are tested and the usable one is selected. This is a measurement/failover strategy rather than a cryptographic feature.</p></div>
+        </article><article class="method-card" data-search="dns address-based resolution the client contacts a resolver by a known ip address, reducing dependence on resolving the resolver&#x27;s own hostname first. the address can still be blocked or changed.">
+          <div class="method-no">102</div><div class="method-content"><h4>DNS address-based resolution</h4><p>The client contacts a resolver by a known IP address, reducing dependence on resolving the resolver&#x27;s own hostname first. The address can still be blocked or changed.</p></div>
+        </article><article class="method-card" data-search="dns fallback a secondary resolver or route is attempted when the primary fails. fallback improves resilience but can leak queries if privacy policy is not consistent.">
+          <div class="method-no">103</div><div class="method-content"><h4>DNS fallback</h4><p>A secondary resolver or route is attempted when the primary fails. Fallback improves resilience but can leak queries if privacy policy is not consistent.</p></div>
+        </article><article class="method-card" data-search="cdn/cache address selection a service address is selected from available cdn or cache locations. the chosen address must actually serve the required hostname and certificate.">
+          <div class="method-no">104</div><div class="method-content"><h4>CDN/cache address selection</h4><p>A service address is selected from available CDN or cache locations. The chosen address must actually serve the required hostname and certificate.</p></div>
+        </article><article class="method-card" data-search="ip failover the client tries another address for the same service. it cannot help if all relevant addresses are blocked or if the service requires a different routing context.">
+          <div class="method-no">105</div><div class="method-content"><h4>IP failover</h4><p>The client tries another address for the same service. It cannot help if all relevant addresses are blocked or if the service requires a different routing context.</p></div>
+        </article></div>
+    </section><section class="family-block" id="family-106">
+      <div class="family-head"><span class="kicker">METHODS 106–117</span><h3>Tunneling, mimicry and traffic shaping</h3><p>These are broader transport architectures. They are not all DPI desynchronization methods and solve different problems.</p></div>
+      <div class="method-list"><article class="method-card" data-search="tls tunneling an application or proxy protocol is carried inside a tls connection. this protects the inner traffic from observers outside the tunnel, but the outer endpoint and traffic pattern remain visible.">
+          <div class="method-no">106</div><div class="method-content"><h4>TLS tunneling</h4><p>An application or proxy protocol is carried inside a TLS connection. This protects the inner traffic from observers outside the tunnel, but the outer endpoint and traffic pattern remain visible.</p></div>
+        </article><article class="method-card" data-search="http connect a client asks an http proxy to open a tcp tunnel to a host and port. after the tunnel is established, bytes pass through it without being parsed as ordinary http by the proxy.">
+          <div class="method-no">107</div><div class="method-content"><h4>HTTP CONNECT</h4><p>A client asks an HTTP proxy to open a TCP tunnel to a host and port. After the tunnel is established, bytes pass through it without being parsed as ordinary HTTP by the proxy.</p></div>
+        </article><article class="method-card" data-search="http/2 connect a tunnel is opened as an http/2 stream. it can share a connection with other streams, but the proxy/server must support the relevant connect mode.">
+          <div class="method-no">108</div><div class="method-content"><h4>HTTP/2 CONNECT</h4><p>A tunnel is opened as an HTTP/2 stream. It can share a connection with other streams, but the proxy/server must support the relevant CONNECT mode.</p></div>
+        </article><article class="method-card" data-search="websocket tunneling a bidirectional stream is carried over a websocket connection, usually protected by tls. it changes the outer protocol but does not automatically hide endpoints or traffic shape.">
+          <div class="method-no">109</div><div class="method-content"><h4>WebSocket tunneling</h4><p>A bidirectional stream is carried over a WebSocket connection, usually protected by TLS. It changes the outer protocol but does not automatically hide endpoints or traffic shape.</p></div>
+        </article><article class="method-card" data-search="domain fronting a client uses a permitted front-end service to reach a different backend, where the cdn/service architecture permits it. it depends on provider support and is often restricted.">
+          <div class="method-no">110</div><div class="method-content"><h4>Domain fronting</h4><p>A client uses a permitted front-end service to reach a different backend, where the CDN/service architecture permits it. It depends on provider support and is often restricted.</p></div>
+        </article><article class="method-card" data-search="protocol mimicry a transport is made to resemble another protocol at the observable level. good mimicry is difficult: classifiers can examine more than the first bytes.">
+          <div class="method-no">111</div><div class="method-content"><h4>Protocol mimicry</h4><p>A transport is made to resemble another protocol at the observable level. Good mimicry is difficult: classifiers can examine more than the first bytes.</p></div>
+        </article><article class="method-card" data-search="traffic padding dummy data is added to obscure exact message sizes or timing patterns. padding consumes bandwidth and does not conceal endpoints by itself.">
+          <div class="method-no">112</div><div class="method-content"><h4>Traffic padding</h4><p>Dummy data is added to obscure exact message sizes or timing patterns. Padding consumes bandwidth and does not conceal endpoints by itself.</p></div>
+        </article><article class="method-card" data-search="traffic shaping transmission rate and timing are adjusted. shaping can reduce distinctive bursts, but it does not encrypt metadata or guarantee a particular packetization.">
+          <div class="method-no">113</div><div class="method-content"><h4>Traffic shaping</h4><p>Transmission rate and timing are adjusted. Shaping can reduce distinctive bursts, but it does not encrypt metadata or guarantee a particular packetization.</p></div>
+        </article><article class="method-card" data-search="burst-size manipulation the amount of data sent in each burst is controlled. it is a traffic-shaping parameter, not a separate protocol.">
+          <div class="method-no">114</div><div class="method-content"><h4>Burst-size manipulation</h4><p>The amount of data sent in each burst is controlled. It is a traffic-shaping parameter, not a separate protocol.</p></div>
+        </article><article class="method-card" data-search="pluggable transports an additional transport-obfuscation layer, such as obfs4 or snowflake, changes how a proxy connection appears. it is distinct from a simple tls record split.">
+          <div class="method-no">115</div><div class="method-content"><h4>Pluggable transports</h4><p>An additional transport-obfuscation layer, such as obfs4 or Snowflake, changes how a proxy connection appears. It is distinct from a simple TLS record split.</p></div>
+        </article><article class="method-card" data-search="active-probing resistance a proxy resists deliberate probes intended to identify whether a server is a proxy. this protects discoverability, not necessarily the confidentiality of every user connection.">
+          <div class="method-no">116</div><div class="method-content"><h4>Active-probing resistance</h4><p>A proxy resists deliberate probes intended to identify whether a server is a proxy. This protects discoverability, not necessarily the confidentiality of every user connection.</p></div>
+        </article><article class="method-card" data-search="vpn encapsulation ip packets are carried inside another tunnel, such as wireguard or openvpn. a vpn encrypts the tunnel payload, but its server ip, protocol fingerprint, or handshake can still be blocked.">
+          <div class="method-no">117</div><div class="method-content"><h4>VPN encapsulation</h4><p>IP packets are carried inside another tunnel, such as WireGuard or OpenVPN. A VPN encrypts the tunnel payload, but its server IP, protocol fingerprint, or handshake can still be blocked.</p></div>
+        </article></div>
+    </section></div>
+    <div class="empty-msg" id="emptyMethods">No methods match that search. Try a shorter term or clear the search field.</div>
+    <h3>What the older 57-entry list adds</h3>
+    <p>The earlier list in the uploaded text grouped concepts into six broad families: TLS-level techniques; TCP fragmentation and desynchronization; fake packet injection; TCP state-machine manipulation; application-layer manipulation; and alternative transports/encryption. The 117-entry taxonomy expands those same themes into nine more specific families by separating IP, UDP/QUIC, DNS, and tunneling/traffic shaping. It should be treated as a more detailed index, not as an additional 57 techniques to add on top.</p>
+  </section>
+
+  <section class="section chapter" id="projects">
+    <div class="chapter-no">07 · Ecosystem comparison</div><h2>What the named projects do—and what their claims mean</h2>
+    <p class="intro">The projects are not all competitors. Some are end-user tools, some are transport engines, and some are research frameworks designed to discover or analyze protocol discrepancies.</p>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Multi-technique user tool</div><h3>Shroudly</h3></div><span class="tag fact">Current project docs checked</span></div>
+      <p>The current repository describes a local proxy backed by <span class="inline-code">shroudly-core</span>, a portable C engine. Its default mode includes TLS record splitting, TCP split/disorder, OOB behavior and an unprivileged decoy mode. Its separate Advanced mode uses a packet-layer backend on supported desktop systems for additional decoys, sequence overlap, multi-splitting, fake split/disorder, QUIC fallback, and filtering selected forged resets. It also documents per-site probing and remembering strategies. [10]</p>
+      <ul><li><strong>Why it differs from a basic fragment setting:</strong> it combines protocol parsing, multiple strategies, optional packet-level handling, DNS functions, and per-host probing.</li><li><strong>Important limit:</strong> the project documentation itself says address blocking and shutdowns cannot be solved by techniques that keep the destination address unchanged.</li><li><strong>Evidence boundary:</strong> its feature list is maintainer documentation. Test results on one network do not establish universal effectiveness.</li></ul>
+      <div class="project-links"><a href="https://github.com/umutxyp/Shroudly" target="_blank" rel="noopener">Repository and current README ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Specific fake-handshake approach</div><h3>SNI-Spoofing / SNI-Spoofing-Go</h3></div><span class="tag">Different from RST injection</span></div>
+      <p>The supplied notes describe a local forwarder that injects a fabricated TLS ClientHello with a decoy SNI and an intentionally unacceptable TCP sequence position, then relays the genuine connection. The current Go port describes the same broad idea: a fake ClientHello is injected before the real TLS traffic so a middlebox may classify the flow using the decoy name. [11]</p>
+      <ul><li><strong>Core idea:</strong> create a difference between the data a middlebox accepts for inspection and the data the destination accepts into its TCP stream.</li><li><strong>Not the same as RST:</strong> the fake ClientHello is an injected data segment; a TCP RST is a control packet that terminates a connection.</li><li><strong>Engineering caveat:</strong> success depends on endpoint sequence validation, middlebox reassembly behavior, timing, and the exact injection path.</li></ul>
+      <div class="project-links"><a href="https://github.com/patterniha/SNI-Spoofing" target="_blank" rel="noopener">Original repository named in the notes ↗</a><a href="https://github.com/aleskxyz/SNI-Spoofing-Go" target="_blank" rel="noopener">Go implementation ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Transport proxy / configurable masks</div><h3>Xray-core FinalMask</h3></div><span class="tag fact">Official config reference</span></div>
+      <p>Xray FinalMask is a last-stage traffic camouflage layer. Its TCP mask list is ordered from inner to outer. Its fragment mask supports TLS-hello mode and selected client write ranges, per-piece length/delay arrays, and a maximum split count. The current docs define how array entries repeat and how zero-delay TLS-hello output is coalesced. [5]</p>
+      <ul><li><strong>Useful for study:</strong> clear examples of TLS record shaping and TCP write slicing in one ordered pipeline.</li><li><strong>Limit:</strong> configuration defines intended local processing; it does not guarantee a specific packet trace or a DPI outcome.</li><li><strong>Compatibility:</strong> zero-length handshake record behavior is explicitly warned about in the docs and issue tracker. [8]</li></ul>
+      <div class="project-links"><a href="https://xtls.github.io/en/config/transports/finalmask.html" target="_blank" rel="noopener">FinalMask documentation ↗</a><a href="https://github.com/XTLS/Xray-core/blob/main/transport/internet/finalmask/fragment/conn.go" target="_blank" rel="noopener">Fragment implementation ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Proxy framework</div><h3>sing-box</h3></div><span class="tag fact">Current TLS docs checked</span></div>
+      <p>Its TLS configuration distinguishes <span class="inline-code">fragment</span> from <span class="inline-code">record_fragment</span> and also documents a <span class="inline-code">spoof</span> option that injects a forged ClientHello. The documentation explicitly says its ordinary fragmentation feature targets simple plaintext-matching firewalls and is not intended to defeat real censorship; it recommends trying record_fragment first because ordinary fragmentation can be slow. [9]</p>
+      <div class="project-links"><a href="https://sing-box.sagernet.org/configuration/shared/tls/" target="_blank" rel="noopener">TLS configuration reference ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Windows DPI utility</div><h3>GoodbyeDPI</h3></div><span class="tag">Implementation-specific</span></div>
+      <p>Its README describes handling both passive DPI behavior (for example, forged redirects or resets) and active DPI behavior (TCP fragmentation, HTTP formatting changes, and fake HTTP/HTTPS packets with altered TTL/checksum/sequence information). The README's passive-DPI examples are grounded in patterns observed on particular providers, especially Russian networks; this is not a guarantee for other networks. [12]</p>
+      <ul><li><strong>Why it may not match a given Iranian path:</strong> default modes, platform, packet path, and the censor's behavior may differ from the environment for which a strategy was selected.</li><li><strong>Not a single technique:</strong> the tool combines several modes; saying “GoodbyeDPI failed” needs the tested build, options, OS, ISP, and destination.</li></ul>
+      <div class="project-links"><a href="https://github.com/ValdikSS/GoodbyeDPI" target="_blank" rel="noopener">GoodbyeDPI repository ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Automated research framework</div><h3>Geneva</h3></div><span class="tag">Research prototype</span></div>
+      <p>Geneva uses a genetic algorithm to evolve packet-manipulation strategies from four basic actions: drop, duplicate, fragment, and tamper. Its research site reports historical tests against censors in China, India, Iran, and Kazakhstan. The project also says it is a research prototype, not an anonymization or encryption system. A result from a past experiment does not establish that a chosen strategy will work on a current ISP in 2026. [13]</p>
+      <ul><li><strong>Why a Geneva strategy may not transfer:</strong> strategies are tied to a specific censor, protocol path, and measurement setup.</li><li><strong>Research value:</strong> it automates strategy discovery rather than shipping one universal method.</li></ul>
+      <div class="project-links"><a href="https://geneva.cs.umd.edu/" target="_blank" rel="noopener">Project site ↗</a><a href="https://geneva.cs.umd.edu/papers/geneva_ccs19.pdf" target="_blank" rel="noopener">CCS 2019 paper ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Large desynchronization toolkit</div><h3>Zapret</h3></div><span class="tag fact">Mode reference checked</span></div>
+      <p>Zapret documents modes such as <span class="inline-code">multisplit</span>, <span class="inline-code">multidisorder</span>, <span class="inline-code">fakedsplit</span>, <span class="inline-code">fakeddisorder</span>, and <span class="inline-code">hostfakesplit</span>, plus position markers tied to HTTP or TLS fields. It is useful for understanding how a broad toolkit organizes many variations of splitting and fake-packet behavior. [14]</p>
+      <div class="project-links"><a href="https://github.com/bol-van/zapret/blob/master/docs/readme.en.md" target="_blank" rel="noopener">Zapret technical documentation ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Protocol-discrepancy research</div><h3>SymTCP</h3></div><span class="tag">Academic research</span></div>
+      <p>SymTCP uses symbolic execution to explore endpoint TCP state-machine behavior, generate candidate packet sequences, and compare how a DPI system handles them. Its central idea is that a simplified middlebox state machine may disagree with a real endpoint TCP implementation. This is research into discovering discrepancies, not merely a preselected set of fragmentation sizes. [15]</p>
+      <div class="project-links"><a href="https://www.ndss-symposium.org/ndss-paper/symtcp-eluding-stateful-deep-packet-inspection-with-automated-discrepancy-discovery/" target="_blank" rel="noopener">NDSS paper page ↗</a><a href="https://github.com/seclab-ucr/SymTCP" target="_blank" rel="noopener">Research code ↗</a></div>
+    </div>
+    <div class="project-card"><div class="project-top"><div><div class="project-type">Broader transport family</div><h3>Bye Bye Big Bro (B4) and related pluggable transports</h3></div><span class="tag">Adjacent research</span></div>
+      <p>The uploaded notes list B4 as a broader collection of traffic splitting, disorder, decoys, and hybrid methods. Pluggable transports such as obfs4 or Snowflake belong to a different architectural family: they wrap proxy traffic in a transport intended to be less recognizable or to use a relay network. They should not be described as simply “more advanced SNI fragmentation.”</p>
+    </div>
+    <h3>Why your observed results can differ across projects</h3>
+    <p>It is plausible that Shroudly succeeds on a path where a particular Geneva strategy or GoodbyeDPI profile fails, because implementation details and selected strategies differ. The current Shroudly documentation specifically emphasizes per-site probing, choosing from multiple strategies, and an Advanced mode for networks that follow the whole connection. But one must compare equivalent conditions before concluding that the project name itself is the cause. [10][12][13]</p>
+  </section>
+
+  <section class="section chapter" id="rst">
+    <div class="chapter-no">08 · TCP control packets</div><h2>Understanding RST: three operations that sound similar</h2>
+    <p class="intro">The uploaded conversation asked whether the SNI-Spoofing project “sends RST.” The important correction is that a fake ClientHello injection is not a reset packet. A RST is a TCP control signal that aborts or rejects a connection.</p>
+    <div class="diagram"><div class="diagram-title">Simplified TCP connection lifecycle</div>
+      <div class="flow-stack">
+        <div class="flow-box"><strong>SYN →</strong><small>Client requests a TCP connection</small></div><div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>← SYN/ACK</strong><small>Server acknowledges and replies</small></div><div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>ACK →</strong><small>Connection is established</small></div><div class="flow-arrow">↓</div>
+        <div class="flow-box"><strong>Application data</strong><small>TLS ClientHello and subsequent traffic</small></div>
+        <div class="flow-arrow">↓</div>
+        <div class="flow-box" style="border-color:#ba6f75;background:#4b2c3b"><strong>RST</strong><small>Abort / reset the connection state</small></div>
+      </div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>Operation</th><th>What it means</th><th>What it does not mean</th></tr></thead><tbody>
+      <tr><td><strong>RST injection</strong></td><td>A fabricated reset is sent to influence connection state.</td><td>It is not the same as sending a fake ClientHello.</td></tr>
+      <tr><td><strong>Forged-RST filtering</strong></td><td>A suspected reset sent by an intermediary is detected and dropped before it terminates the local connection.</td><td>It should not drop every RST; real server resets matter.</td></tr>
+      <tr><td><strong>Wrong-sequence fake data</strong></td><td>A data segment is presented at an unexpected sequence position.</td><td>It is not a TCP control reset, even if the endpoint ignores it.</td></tr>
+      <tr><td><strong>Genuine server RST</strong></td><td>The destination rejects or aborts the connection.</td><td>It is not automatically censorship; servers reset for ordinary reasons too.</td></tr>
+    </tbody></table></div>
+    <h3>8.1 The SNI-Spoofing example</h3>
+    <p>In the source code summarized in the uploaded notes, the interesting packet is a fabricated ClientHello carrying a decoy name and a TCP sequence value that the endpoint is expected to reject or ignore. The inspector may still parse it. The program then forwards the genuine traffic. That path is a data-injection/desynchronization idea, not a RST injection path. The Go port's README likewise describes a fake ClientHello injection approach. [11]</p>
+    <h3>8.2 How to investigate a reset correctly</h3>
+    <div class="checklist">
+      <div class="check-item"><span>01</span><span>Capture the complete connection, including the TCP handshake and all packets around the reset.</span></div>
+      <div class="check-item"><span>02</span><span>Compare sequence and acknowledgment values against the receiver's current state and advertised window.</span></div>
+      <div class="check-item"><span>03</span><span>Examine IP ID, TTL / Hop Limit, TCP options, timestamps, flags, and whether the packet arrived before a legitimate server response.</span></div>
+      <div class="check-item"><span>04</span><span>Repeat with a controlled endpoint and correlate client capture with server-side logs. A source IP address alone does not prove who generated the reset.</span></div>
+      <div class="check-item"><span>05</span><span>Keep the distinction between “suspected forged reset” and “confirmed forged reset” in the analysis report.</span></div>
+    </div>
+    <p>RFC 9293 defines the TCP sequence and reset processing model. Research on forged TCP resets also shows why timing and packet-state validation are relevant evidence, but the right diagnosis depends on the specific flow. [4][16]</p>
+  </section>
+
+  <section class="section chapter" id="golab">
+    <div class="chapter-no">09 · Software engineering blueprint</div><h2>Designing the proposed Go research application</h2>
+    <p class="intro">The second uploaded file proposed a configurable Go application with a graphical interface, profiles, timing controls, proxy components, packet analysis, and a roadmap. The strongest design is a modular research laboratory—not a single screen containing dozens of unexplained switches.</p>
+    <h3>9.1 Recommended architecture</h3>
+    <div class="diagram"><div class="diagram-title">A modular desktop research application</div>
+      <div class="flow-stack">
+        <div class="flow-box"><strong>Desktop UI · Wails + React / TypeScript</strong><small>Profiles · settings · charts · experiment notebook</small></div><div class="flow-arrow">↕</div>
+        <div class="flow-box"><strong>Go application services</strong><small>Configuration schema · validation · profile store · orchestration</small></div><div class="flow-arrow">↕</div>
+        <div class="grid-2" style="margin:0"><div class="flow-box"><strong>TLS analysis module</strong><small>ClientHello parser · record map · SNI offset · ECH awareness</small></div><div class="flow-box"><strong>TCP/IP analysis module</strong><small>Sequence numbers · reassembly · flags · timestamps</small></div><div class="flow-box"><strong>Capture module</strong><small>PCAP import · flow grouping · timeline</small></div><div class="flow-box"><strong>Experiment module</strong><small>Repeat tests · compare runs · metrics · reports</small></div></div><div class="flow-arrow">↕</div>
+        <div class="flow-box"><strong>Controlled test environment</strong><small>Loopback TLS server · authorized test endpoint · isolated lab router</small></div>
+      </div>
+      <div class="diagram-caption">Keep the user interface, protocol parsing, experiment orchestration, and any optional platform-specific packet backend separate.</div>
+    </div>
+    <h3>9.2 Main application tabs</h3>
+    <div class="grid-2">
+      <div class="info-card"><div class="mini">01 · Overview</div><h4>Experiment dashboard</h4><p>Current profile, test status, success rate, handshake latency, and last-run summary.</p></div>
+      <div class="info-card"><div class="mini">02 · TLS</div><h4>ClientHello explorer</h4><p>Decoded fields, record boundaries, extension map, SNI position, fingerprint summary, and ECH status.</p></div>
+      <div class="info-card"><div class="mini">03 · TCP / IP</div><h4>Transport timeline</h4><p>Sequence numbers, ACKs, packet lengths, flags, timestamps, retransmissions, and reassembly view.</p></div>
+      <div class="info-card"><div class="mini">04 · Profiles</div><h4>Config editor</h4><p>Named profiles, validation, version compatibility, import/export, notes, and version history.</p></div>
+      <div class="info-card"><div class="mini">05 · Diagnostics</div><h4>Capture and logs</h4><p>PCAP import, event timelines, server logs, TLS alerts, and connection failure classification.</p></div>
+      <div class="info-card"><div class="mini">06 · Compare</div><h4>Side-by-side experiments</h4><p>Compare two runs by ClientHello shape, record lengths, TCP segments, delay, outcome, and latency.</p></div>
+    </div>
+    <h3>9.3 Settings that should be configurable</h3>
+    <div class="table-wrap"><table><thead><tr><th>Setting group</th><th>Example controls</th><th>Validation needed</th></tr></thead><tbody>
+      <tr><td><strong>Fragment model</strong></td><td>TLS record view, application write view, TCP segment view (kept separate)</td><td>Never label an application write as a guaranteed packet.</td></tr>
+      <tr><td><strong>Lengths</strong></td><td>Per-piece byte lengths, ranges, final remainder behavior, maximum piece count</td><td>Reject negative values, impossible lengths, and malformed arrays.</td></tr>
+      <tr><td><strong>Timing</strong></td><td>Fixed delay, delay range, jitter, timeout, measurement resolution</td><td>Show whether a delay happens between pieces or also after the last piece.</td></tr>
+      <tr><td><strong>TLS</strong></td><td>Version range, ALPN, record parser, extension listing, fingerprint label, ECH awareness</td><td>Never silently weaken certificate validation.</td></tr>
+      <tr><td><strong>Transport</strong></td><td>TCP/UDP selection, IPv4/IPv6, payload length, sequence/ACK visualization</td><td>Separate read-only analysis from any packet-mutation lab component.</td></tr>
+      <tr><td><strong>Profiles</strong></td><td>Save, clone, compare, export JSON, tag core version</td><td>Validate against the exact engine/schema version.</td></tr>
+      <tr><td><strong>Diagnostics</strong></td><td>PCAP input, connection logs, endpoint results, latency, retransmissions, TLS alerts</td><td>Store raw evidence alongside computed conclusions.</td></tr>
+    </tbody></table></div>
+    <h3>9.4 Suggested technology stack</h3>
+    <div class="table-wrap"><table><thead><tr><th>Component</th><th>Suggested technology</th><th>Reason</th></tr></thead><tbody>
+      <tr><td>Language</td><td><strong>Go</strong></td><td>Good concurrency, networking libraries, straightforward deployment, and strong tooling.</td></tr>
+      <tr><td>Desktop UI</td><td><strong>Wails v3</strong></td><td>Go backend with HTML/CSS/JS frontend in the platform's native WebView. Current Wails site documents a stable desktop release. [17]</td></tr>
+      <tr><td>Frontend</td><td><strong>React + TypeScript</strong></td><td>Component-based controls and typed communication with Go services.</td></tr>
+      <tr><td>TLS</td><td><strong>crypto/tls</strong></td><td>Baseline TLS implementation and controlled TLS client/server testing.</td></tr>
+      <tr><td>Fingerprint experiments</td><td><strong>uTLS</strong></td><td>Browser-like ClientHello construction for fingerprint comparisons; not a substitute for ECH.</td></tr>
+      <tr><td>Packet decoding</td><td><strong>gopacket</strong></td><td>Protocol-layer decoding and PCAP analysis. [18]</td></tr>
+      <tr><td>Configuration</td><td><strong>JSON + versioned schema</strong></td><td>Profiles are portable and can be validated before use.</td></tr>
+      <tr><td>Logging</td><td><strong>slog</strong></td><td>Structured events, timestamps, levels, and consistent diagnostics.</td></tr>
+    </tbody></table></div>
+    <h3>9.5 Project structure</h3>
+    <div class="codebox"><div class="code-label">Suggested repository layout <span>Analysis-first architecture</span></div><pre>reading-the-wire/
+├── cmd/
+│   └── app/main.go
+├── internal/
+│   ├── config/          # versioned schema, validation, profiles
+│   ├── tlsparse/        # ClientHello and TLS record parser
+│   ├── tcpmodel/        # sequence-space and stream reconstruction
+│   ├── ipdecode/        # IPv4/IPv6 fields and fragmentation view
+│   ├── capture/         # PCAP import and export
+│   ├── experiment/      # test plans, repeats, results
+│   ├── compare/         # run-to-run metrics and differences
+│   ├── report/          # HTML/PDF report generation
+│   └── platform/        # OS capability detection and permissions
+├── frontend/
+│   └── src/
+│       ├── pages/
+│       ├── components/
+│       └── charts/
+├── profiles/
+│   ├── legacy-example.json
+│   └── finalmask-example.json
+├── testdata/
+│   ├── pcaps/
+│   └── expected-results/
+└── docs/
+    └── lab-manual.md</pre></div>
+    <h3>9.6 Development stages</h3>
+    <div class="timeline">
+      <div class="timeline-item"><strong>Stage 1 — Passive analysis first</strong><p>Import PCAP files; decode ClientHello, TLS records, TCP sequence space, and resets. No packet mutation required.</p></div>
+      <div class="timeline-item"><strong>Stage 2 — Offline protocol simulator</strong><p>Use synthetic byte streams to demonstrate record splitting, reassembly, overlaps, and ordering without sending traffic.</p></div>
+      <div class="timeline-item"><strong>Stage 3 — Controlled local TLS lab</strong><p>Run a TLS client and server under your control. Compare captures and server logs for each profile.</p></div>
+      <div class="timeline-item"><strong>Stage 4 — Profile editor and comparison</strong><p>Add schema validation, import/export, per-run metadata, and repeatable experiment reports.</p></div>
+      <div class="timeline-item"><strong>Stage 5 — Platform-specific capture adapters</strong><p>Only add privileged OS integrations where needed, with explicit scope, clear permission prompts, and an easy stop/rollback path.</p></div>
+      <div class="timeline-item"><strong>Stage 6 — Packaging and reproducibility</strong><p>Produce signed builds, versioned schemas, test fixtures, and a repeatable lab manual for Windows and Linux.</p></div>
+    </div>
+    <div class="callout good"><strong>Best engineering decision:</strong> begin with a read-only PCAP/TLS/TCP laboratory. It gives you useful knowledge, reliable visualizations, and repeatable evidence before any complicated platform-specific packet component is considered.</div>
+  </section>
+
+  <section class="section chapter" id="lab">
+    <div class="chapter-no">10 · Practical research method</div><h2>How to test a theory without fooling yourself</h2>
+    <p class="intro">A disciplined experiment separates configuration, observed packet behavior, endpoint compatibility, and network policy. This is more informative than repeatedly changing settings until a website opens once.</p>
+    <h3>10.1 A controlled comparison matrix</h3>
+    <div class="table-wrap"><table><thead><tr><th>Run</th><th>Profile</th><th>Question</th><th>What to record</th></tr></thead><tbody>
+      <tr><td>1</td><td>Direct baseline</td><td>Does the test endpoint work without shaping?</td><td>Handshake result, server log, latency, TCP flags.</td></tr>
+      <tr><td>2</td><td>Legacy 5–15 / 10–20 ms</td><td>What TLS records and TCP segments appear?</td><td>Record count, record sizes, write/packet timing, retransmissions.</td></tr>
+      <tr><td>3</td><td>FinalMask fragA</td><td>What changes after both masks are applied?</td><td>Record sizes, TCP segment lengths, local delay, handshake result.</td></tr>
+      <tr><td>4</td><td>FinalMask fragB</td><td>Does the zero-length record cause a TLS compatibility error?</td><td>Empty record presence, alert type, server TLS implementation.</td></tr>
+      <tr><td>5</td><td>OOB profile</td><td>How does the receiver and capture tool represent urgent data?</td><td>Urgent pointer behavior, OS, capture location, server result.</td></tr>
+      <tr><td>6</td><td>QUIC path vs TCP path</td><td>Was the application using UDP or TCP?</td><td>Protocol, destination port, fallback behavior, app logs.</td></tr>
+    </tbody></table></div>
+    <h3>10.2 Minimum evidence bundle for every run</h3>
+    <div class="checklist">
+      <div class="check-item"><span>01</span><span>Exact application/core version, OS, profile JSON, selected outbound, and relevant route rules.</span></div>
+      <div class="check-item"><span>02</span><span>Timestamp, destination hostname, resolved IP, IP family, transport protocol, and test endpoint identity.</span></div>
+      <div class="check-item"><span>03</span><span>Client-side PCAP and, in a controlled lab, server-side PCAP or server logs.</span></div>
+      <div class="check-item"><span>04</span><span>TLS record lengths and types, ClientHello size, SNI position, and any TLS alerts.</span></div>
+      <div class="check-item"><span>05</span><span>TCP sequence/ACK numbers, payload lengths, flags, retransmissions, duplicate segments, and inter-arrival timestamps.</span></div>
+      <div class="check-item"><span>06</span><span>Repeated trials. Report median latency and success fraction, not one successful attempt.</span></div>
+    </div>
+    <h3>10.3 A simple failure-classification model</h3>
+    <div class="grid-3">
+      <div class="info-card"><div class="mini">Name-resolution failure</div><h4>DNS</h4><p>Could not resolve the intended service or received an unexpected answer.</p></div>
+      <div class="info-card"><div class="mini">Transport failure</div><h4>TCP / UDP</h4><p>Handshake failed, connection reset, packets lost, or QUIC path unavailable.</p></div>
+      <div class="info-card"><div class="mini">Handshake failure</div><h4>TLS</h4><p>Server rejected the ClientHello, certificate validation failed, or protocol negotiation failed.</p></div>
+      <div class="info-card"><div class="mini">Application failure</div><h4>HTTP / app</h4><p>TLS works, but the HTTP request, host routing, or application authentication fails.</p></div>
+      <div class="info-card"><div class="mini">Policy failure</div><h4>Filtering</h4><p>Connection is selectively stalled, reset, redirected, or otherwise altered by the path.</p></div>
+      <div class="info-card"><div class="mini">Destination failure</div><h4>Server / route</h4><p>Service outage, CDN mismatch, IP block, or destination-specific issue.</p></div>
+    </div>
+    <h3>10.4 What the experiment can and cannot establish</h3>
+    <div class="table-wrap"><table><thead><tr><th>Observation</th><th>Valid conclusion</th><th>Invalid leap</th></tr></thead><tbody>
+      <tr><td>Profile B opens a site once; A does not.</td><td>B succeeded under that one measured condition.</td><td>“Profile B defeats all Iranian DPI.”</td></tr>
+      <tr><td>Client capture shows 1-byte TCP payloads.</td><td>The capture point observed small TCP payload segments.</td><td>“Every DPI on the path saw those exact segments.”</td></tr>
+      <tr><td>Server receives the expected byte stream.</td><td>The destination reconstructed the expected bytes.</td><td>“The DPI reconstructed the same stream.”</td></tr>
+      <tr><td>Client receives an RST.</td><td>A reset reached the client.</td><td>“The censor definitely injected it.”</td></tr>
+      <tr><td>DNS over HTTPS works.</td><td>That resolver path worked at that time.</td><td>“All DNS-based blocking is solved.”</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="section chapter" id="glossary">
+    <div class="chapter-no">11 · Reference</div><h2>Glossary</h2>
+    <p class="intro">A short vocabulary list for reading packet captures, configuration files, and research papers.</p>
+    <dl class="glossary-grid">
+      <div class="glossary-item"><dt>ACK</dt><dd>TCP acknowledgment. It confirms receipt up to a sequence position.</dd></div>
+      <div class="glossary-item"><dt>ALPN</dt><dd>Application-Layer Protocol Negotiation. TLS extension used to agree on protocols such as HTTP/2 or HTTP/1.1.</dd></div>
+      <div class="glossary-item"><dt>ClientHello</dt><dd>The first major TLS handshake message sent by a client.</dd></div>
+      <div class="glossary-item"><dt>DPI</dt><dd>Deep Packet Inspection; analysis of traffic beyond basic address/port routing fields.</dd></div>
+      <div class="glossary-item"><dt>ECH</dt><dd>Encrypted ClientHello; a TLS mechanism that encrypts the private ClientHello.</dd></div>
+      <div class="glossary-item"><dt>GRO / GSO / TSO</dt><dd>Kernel/network-interface mechanisms that coalesce or segment packets, affecting capture interpretation.</dd></div>
+      <div class="glossary-item"><dt>Handshake record</dt><dd>A TLS record whose content type identifies handshake bytes.</dd></div>
+      <div class="glossary-item"><dt>IP fragment</dt><dd>A piece of an IP datagram that is reassembled at the IP layer.</dd></div>
+      <div class="glossary-item"><dt>MSS</dt><dd>Maximum Segment Size; the TCP payload size a host is prepared to receive in a segment.</dd></div>
+      <div class="glossary-item"><dt>MTU</dt><dd>Maximum Transmission Unit; maximum packet size supported by a link-layer path segment.</dd></div>
+      <div class="glossary-item"><dt>OOB / urgent data</dt><dd>TCP urgent-data semantics associated with the URG flag and urgent pointer.</dd></div>
+      <div class="glossary-item"><dt>PCAP</dt><dd>A common file format for packet captures.</dd></div>
+      <div class="glossary-item"><dt>QUIC</dt><dd>A secure transport protocol built on UDP, commonly used by HTTP/3.</dd></div>
+      <div class="glossary-item"><dt>RST</dt><dd>TCP reset. A control signal used to abort or reject a connection.</dd></div>
+      <div class="glossary-item"><dt>SNI</dt><dd>Server Name Indication; the hostname extension in a TLS ClientHello.</dd></div>
+      <div class="glossary-item"><dt>TCP reassembly</dt><dd>Reconstructing an ordered byte stream from TCP segments.</dd></div>
+      <div class="glossary-item"><dt>TCB</dt><dd>Transmission Control Block; per-connection TCP state maintained by an endpoint.</dd></div>
+      <div class="glossary-item"><dt>TTL / Hop Limit</dt><dd>IPv4 / IPv6 fields that limit the number of forwarding hops.</dd></div>
+      <div class="glossary-item"><dt>uTLS</dt><dd>A Go TLS library that can construct ClientHello messages resembling known clients.</dd></div>
+      <div class="glossary-item"><dt>Write() call</dt><dd>An application API operation. It does not map one-to-one to a network packet.</dd></div>
+    </dl>
+  </section>
+
+  <section class="section chapter" id="review">
+    <div class="chapter-no">12 · Knowledge check</div><h2>University review questions</h2>
+    <p class="intro">Try to answer each question before opening the explanation. These can be used for tutorials, exams, or a lab discussion.</p>
+    <details class="question"><summary>1. Why does TLS fragmentation not automatically hide SNI?</summary><div class="answer">Because fragmentation changes the boundaries at which bytes arrive. It does not encrypt the hostname. A stateful inspector can reconstruct the TCP stream and parse TLS records if it implements the relevant protocols correctly.</div></details>
+    <details class="question"><summary>2. What is the difference between TLS record splitting and TCP segment splitting?</summary><div class="answer">TLS record splitting creates multiple TLS records carrying portions of a handshake message. TCP segment splitting divides the transport byte stream into sequence-number ranges. One TCP segment may carry several TLS records, and one TLS record may span several TCP segments.</div></details>
+    <details class="question"><summary>3. In the FinalMask profile, why does a zero delay not guarantee one TCP packet?</summary><div class="answer">It coalesces generated TLS records into one underlying Write() call. The OS TCP stack still decides how to segment that byte stream, based on MSS/MTU, buffering, offload, and network conditions.</div></details>
+    <details class="question"><summary>4. Why is fragB more compatibility-sensitive than fragA?</summary><div class="answer">Its first TLS fragment length is zero, which creates an empty TLS handshake record in the current tlshello implementation. Xray docs describe this as RFC-violating; Go TLS servers are reported to reject it with unexpected_message, although behavior can vary among implementations.</div></details>
+    <details class="question"><summary>5. Why might blocking UDP 443 change browser behavior without changing TLS fragmentation?</summary><div class="answer">HTTP/3 uses QUIC over UDP. If that path is unavailable, a browser may retry using TCP and HTTP/2 or HTTP/1.1. The TCP-only fragmenter then sees a connection that it did not see before. This is transport selection and routing, not TLS record construction.</div></details>
+    <details class="question"><summary>6. Is a fake ClientHello the same as an RST?</summary><div class="answer">No. A fake ClientHello is a fabricated application payload carried in a TCP segment. RST is a TCP control flag that resets or rejects a connection.</div></details>
+    <details class="question"><summary>7. Why can Geneva's historical success in Iran not prove that it works on a current connection?</summary><div class="answer">The result depends on the particular censor, deployment, protocol, strategy, and time of measurement. A 2019 experiment is valuable research evidence, but it is not a guarantee for a different network in 2026.</div></details>
+    <details class="question"><summary>8. What evidence is needed to claim that a DPI-generated reset was observed?</summary><div class="answer">A packet capture showing the reset's timing and fields, its relationship to TCP sequence/ACK state, and ideally server-side logs or an independent measurement point. The source address alone is insufficient.</div></details>
+    <details class="question"><summary>9. What is the most valuable first feature for the proposed Go application?</summary><div class="answer">A passive packet-capture and protocol-analysis engine that decodes TLS, TCP, IP, and failure events. It creates a trustworthy measurement foundation before adding any more complex experimental component.</div></details>
+    <details class="question"><summary>10. Why is “117 methods” not the same as 117 independent algorithms?</summary><div class="answer">The list includes broad families, subtypes, parameter variations, protocol features, and alternative architectures. For example, multi-split and reverse-order splitting are variants of segmentation; sequence overlap is a family with different patterns; ECH and VPN tunneling are not fragmentation at all.</div></details>
+    <div class="callout good"><strong>Model answer quality:</strong> a strong university answer names the relevant protocol layer, explains what the endpoint reconstructs, identifies what the observer can see, and separates measured facts from hypotheses.</div>
+  </section>
+
+  <section class="section chapter" id="references">
+    <div class="chapter-no">13 · References and further reading</div><h2>Standards, implementation documents, and research</h2>
+    <p class="intro">References are grouped by what they support. The uploaded files remain the primary source for the exact profile examples and the 117-entry taxonomy. The sources below were checked to clarify standards and current implementation documentation as of 05 November 2026.</p>
+    <div class="refs">
+      <div class="ref"><div class="ref-title">[1] RFC 8446 — The Transport Layer Security (TLS) Protocol Version 1.3</div><div class="ref-meta">IETF · August 2018 · TLS 1.3 handshake and record protocol</div><div class="ref-url"><a href="https://www.rfc-editor.org/rfc/rfc8446.html" target="_blank" rel="noopener">https://www.rfc-editor.org/rfc/rfc8446.html</a></div></div>
+      <div class="ref"><div class="ref-title">[2] RFC 6066 — TLS Extensions: Extension Definitions</div><div class="ref-meta">IETF · January 2011 · SNI / server_name extension; updated by later TLS standards</div><div class="ref-url"><a href="https://www.rfc-editor.org/rfc/rfc6066.html" target="_blank" rel="noopener">https://www.rfc-editor.org/rfc/rfc6066.html</a></div></div>
+      <div class="ref"><div class="ref-title">[3] RFC 9849 — TLS Encrypted Client Hello</div><div class="ref-meta">IETF Standards Track · March 2026 · Current ECH standard</div><div class="ref-url"><a href="https://www.rfc-editor.org/rfc/rfc9849.html" target="_blank" rel="noopener">https://www.rfc-editor.org/rfc/rfc9849.html</a></div></div>
+      <div class="ref"><div class="ref-title">[4] RFC 9293 — Transmission Control Protocol (TCP)</div><div class="ref-meta">IETF · August 2022 · Sequence numbers, ACKs, connection state, and TCP behavior</div><div class="ref-url"><a href="https://www.rfc-editor.org/rfc/rfc9293.html" target="_blank" rel="noopener">https://www.rfc-editor.org/rfc/rfc9293.html</a></div></div>
+      <div class="ref"><div class="ref-title">[5] Xray Project — FinalMask configuration</div><div class="ref-meta">Current project documentation · TCP masks, fragment modes, arrays, zero-delay behavior and maxSplit</div><div class="ref-url"><a href="https://xtls.github.io/en/config/transports/finalmask.html" target="_blank" rel="noopener">https://xtls.github.io/en/config/transports/finalmask.html</a></div></div>
+      <div class="ref"><div class="ref-title">[6] Xray-core — Legacy Freedom fragment parser and deprecation path</div><div class="ref-meta">Xray-core source code · Old packet range and legacy field handling</div><div class="ref-url"><a href="https://github.com/XTLS/Xray-core/blob/main/infra/conf/freedom.go" target="_blank" rel="noopener">https://github.com/XTLS/Xray-core/blob/main/infra/conf/freedom.go</a></div></div>
+      <div class="ref"><div class="ref-title">[7] Xray-core — FinalMask fragment connection implementation</div><div class="ref-meta">Xray-core source code · Write path, length-array fallback, delay handling, and TLS record merge</div><div class="ref-url"><a href="https://github.com/XTLS/Xray-core/blob/main/transport/internet/finalmask/fragment/conn.go" target="_blank" rel="noopener">https://github.com/XTLS/Xray-core/blob/main/transport/internet/finalmask/fragment/conn.go</a></div></div>
+      <div class="ref"><div class="ref-title">[8] Xray-core issues #6724 and #6725</div><div class="ref-meta">Implementation reports · Empty handshake record compatibility and delay after final fragment</div><div class="ref-url"><a href="https://github.com/XTLS/Xray-core/issues/6724" target="_blank" rel="noopener">Issue #6724</a> · <a href="https://github.com/XTLS/Xray-core/issues/6725" target="_blank" rel="noopener">Issue #6725</a></div></div>
+      <div class="ref"><div class="ref-title">[9] sing-box — TLS configuration</div><div class="ref-meta">Current documentation · fragment, record_fragment, spoof, ECH, and compatibility guidance</div><div class="ref-url"><a href="https://sing-box.sagernet.org/configuration/shared/tls/" target="_blank" rel="noopener">https://sing-box.sagernet.org/configuration/shared/tls/</a></div></div>
+      <div class="ref"><div class="ref-title">[10] Shroudly — current README and source tree</div><div class="ref-meta">Project maintainer documentation · default mode, advanced mode, per-host probing, DNS, QUIC, and platform support</div><div class="ref-url"><a href="https://github.com/umutxyp/Shroudly" target="_blank" rel="noopener">https://github.com/umutxyp/Shroudly</a></div></div>
+      <div class="ref"><div class="ref-title">[11] SNI-Spoofing-Go</div><div class="ref-meta">Go implementation documentation · fake ClientHello proxy concept and configuration overview</div><div class="ref-url"><a href="https://github.com/aleskxyz/SNI-Spoofing-Go" target="_blank" rel="noopener">https://github.com/aleskxyz/SNI-Spoofing-Go</a></div></div>
+      <div class="ref"><div class="ref-title">[12] GoodbyeDPI</div><div class="ref-meta">Project README · passive-DPI response handling and active-DPI methods</div><div class="ref-url"><a href="https://github.com/ValdikSS/GoodbyeDPI" target="_blank" rel="noopener">https://github.com/ValdikSS/GoodbyeDPI</a></div></div>
+      <div class="ref"><div class="ref-title">[13] Bock et al. — Geneva: Evolving Censorship Evasion Strategies</div><div class="ref-meta">ACM CCS 2019 · Genetic algorithm and packet-manipulation strategy discovery</div><div class="ref-url"><a href="https://geneva.cs.umd.edu/papers/geneva_ccs19.pdf" target="_blank" rel="noopener">https://geneva.cs.umd.edu/papers/geneva_ccs19.pdf</a></div></div>
+      <div class="ref"><div class="ref-title">[14] Zapret — technical documentation</div><div class="ref-meta">Project documentation · multisplit, multidisorder, fake split, host fake split, markers</div><div class="ref-url"><a href="https://github.com/bol-van/zapret/blob/master/docs/readme.en.md" target="_blank" rel="noopener">https://github.com/bol-van/zapret/blob/master/docs/readme.en.md</a></div></div>
+      <div class="ref"><div class="ref-title">[15] Wang et al. — SymTCP: Eluding Stateful Deep Packet Inspection with Automated Discrepancy Discovery</div><div class="ref-meta">NDSS 2020 · Symbolic execution and endpoint/DPI TCP state-machine differences</div><div class="ref-url"><a href="https://www.ndss-symposium.org/ndss-paper/symtcp-eluding-stateful-deep-packet-inspection-with-automated-discrepancy-discovery/" target="_blank" rel="noopener">https://www.ndss-symposium.org/ndss-paper/symtcp-eluding-stateful-deep-packet-inspection-with-automated-discrepancy-discovery/</a></div></div>
+      <div class="ref"><div class="ref-title">[16] Weaver, Sommer & Paxson — Detecting Forged TCP Reset Packets</div><div class="ref-meta">NDSS 2009 · Research on identifying forged TCP resets</div><div class="ref-url"><a href="https://www.icir.org/vern/papers/reset-injection.ndss09.pdf" target="_blank" rel="noopener">https://www.icir.org/vern/papers/reset-injection.ndss09.pdf</a></div></div>
+      <div class="ref"><div class="ref-title">[17] Wails — Go desktop application framework</div><div class="ref-meta">Current v3 documentation · Go backend with native WebView frontend</div><div class="ref-url"><a href="https://wails.io/" target="_blank" rel="noopener">https://wails.io/</a></div></div>
+      <div class="ref"><div class="ref-title">[18] Google gopacket</div><div class="ref-meta">Go packet decoding and processing library</div><div class="ref-url"><a href="https://github.com/google/gopacket" target="_blank" rel="noopener">https://github.com/google/gopacket</a></div></div>
+      <div class="ref"><div class="ref-title">[19] Uploaded source document A — Pasted markdown(2).md</div><div class="ref-meta">Primary user-provided material · legacy profile, FinalMask profiles, OOB, QUIC routing, and configuration comparison</div><div class="ref-url">Conversation attachment; not a public URL.</div></div>
+      <div class="ref"><div class="ref-title">[20] Uploaded source document B — Pasted text (2).txt</div><div class="ref-meta">Primary user-provided material · techniques catalogue, project comparison, RST question, and Go-app proposal</div><div class="ref-url">Conversation attachment; not a public URL.</div></div>
+    </div>
+    <h3>Final conclusions</h3>
+    <div class="callout dark"><strong>1.</strong> The legacy profile performs small TLS-hello fragments with 10–20 ms waits. It changes presentation and timing, not the underlying SNI bytes.<br><br><strong>2.</strong> The newer FinalMask profile creates a two-layer pipeline: TLS record shaping followed by first-write TCP stream slicing. Zero-delay coalescing is a single local Write(), not a guarantee of one wire packet.<br><br><strong>3.</strong> fragB's zero-length first record is a compatibility risk. OOB is a separate strategy, not another fragment stage.<br><br><strong>4.</strong> Blocking QUIC changes which transport a browser may use; it does not strengthen the TLS fragment itself.<br><br><strong>5.</strong> Shroudly, SNI-Spoofing, Geneva, GoodbyeDPI, Zapret, and SymTCP operate at different levels. Their observed success depends on implementation, strategy, network path, and current censor behavior.<br><br><strong>6.</strong> The best Go application begins as a reproducible protocol-analysis and measurement laboratory. The evidence should come before conclusions.</div>
+    <div class="footer"><span>READING THE WIRE · University teaching guide</span><span>Prepared from two uploaded source documents · 05 Nov 2026</span></div>
+  </section>
+</div>
+</main>
+</div>
+<button class="backtop" aria-label="Back to top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+<script>
+const input=document.getElementById('methodSearch');
+const count=document.getElementById('methodCount');
+const empty=document.getElementById('emptyMethods');
+function filterMethods(){
+ const q=(input.value||'').trim().toLowerCase(); let shown=0;
+ document.querySelectorAll('.method-card').forEach(card=>{const ok=!q||card.dataset.search.includes(q);card.style.display=ok?'grid':'none';if(ok)shown++;});
+ document.querySelectorAll('.family-block').forEach(f=>{f.style.display=[...f.querySelectorAll('.method-card')].some(c=>c.style.display!=='none')?'block':'none';});
+ count.textContent=shown+' of 117 methods shown'; empty.style.display=shown?'none':'block';
+}
+input.addEventListener('input',filterMethods);
+document.getElementById('clearSearch').addEventListener('click',()=>{input.value='';filterMethods();input.focus();});
+document.getElementById('expandAll').addEventListener('click',()=>{const ds=[...document.querySelectorAll('details')];const open=ds.some(d=>!d.open);ds.forEach(d=>d.open=open);document.getElementById('expandAll').textContent=open?'Collapse answers':'Expand answers';});
+const sections=[...document.querySelectorAll('section[id]')];const links=[...document.querySelectorAll('.sidebar nav a')];
+const obs=new IntersectionObserver(entries=>{entries.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+e.target.id));}})},{rootMargin:'-18% 0px -72% 0px'});sections.forEach(s=>obs.observe(s));
+</script>
+</body></html>

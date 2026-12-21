@@ -1,0 +1,76 @@
+{
+  "BuildDate": "2026-12-13",
+  "GoVersion": "go1.26.0",
+  "BuildCommand": "bash scripts/build.sh",
+  "BrowserAdapterMethods": 49,
+  "ReceiverMethods": [
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    23
+  ],
+  "WindowsRuntimeTested": false,
+  "LinuxCapabilities": {
+    "bin/medodpi": "cap_net_admin,cap_net_raw=ep",
+    "bin/linux-amd64/medodpi": "cap_net_admin,cap_net_raw=ep"
+  },
+  "Artifacts": [
+    {
+      "Path": "bin/medodpi",
+      "Bytes": 28647616,
+      "SHA256": "57563b5f20ae9f98ab0ea45dbfa507f4e64b880cb23a9eb73844575351c0dc4e",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/client-agent",
+      "Bytes": 17263600,
+      "SHA256": "7fc3515a83c63a2ff83b7c3067243e00727b941b4c8aa177aaadbba4114c5665",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/server-agent",
+      "Bytes": 16994160,
+      "SHA256": "c83bf6ce330f25eb940f67d6bc0ba3f1c4a41c0b2d9cf22dc3e2925191d942a3",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/medodpi.exe",
+      "Bytes": 28171264,
+      "SHA256": "befa646d7d93fc8b76340ca0003873ef40f1bfc0fef02444e3b08f7554b0ea10",
+      "Platform": "windows/amd64"
+    },
+    {
+      "Path": "bin/client-agent.exe",
+      "Bytes": 9311744,
+      "SHA256": "edf3b236df5cce914fa6bf160a8b93b4bd648cde75afbc9d3bf5177365d68320",
+      "Platform": "windows/amd64"
+    },
+    {
+      "Path": "bin/server-agent.exe",
+      "Bytes": 8899072,
+      "SHA256": "28d5f331c6d37db8e400db5e0637d387d5fc5e01e370f6f0036a24b7dbd02698",
+      "Platform": "windows/amd64"
+    },
+    {
+      "Path": "bin/linux-amd64/medodpi",
+      "Bytes": 28647616,
+      "SHA256": "57563b5f20ae9f98ab0ea45dbfa507f4e64b880cb23a9eb73844575351c0dc4e",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/linux-amd64/client-agent",
+      "Bytes": 17263600,
+      "SHA256": "7fc3515a83c63a2ff83b7c3067243e00727b941b4c8aa177aaadbba4114c5665",
+      "Platform": "linux/amd64"
+    },
+    {
+      "Path": "bin/linux-amd64/server-agent",
+      "Bytes": 16994160,
+      "SHA256": "c83bf6ce330f25eb940f67d6bc0ba3f1c4a41c0b2d9cf22dc3e2925191d942a3",
+      "Platform": "linux/amd64"
+    }
+  ]
+}

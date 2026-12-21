@@ -1,0 +1,176 @@
+//go:build linux
+
+package server
+
+import (
+	"bufio"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
+	"testing"
+	"time"
+
+	"medodpi/internal/experiment"
+)
+
+func TestMethods26To30OfflineAndLocalEndpoint(t *testing.T) {
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	for _, m := range experiment.Methods() {
+		if m.ID < 26 || m.ID > 30 {
+			continue
+		}
+		for v, vname := range m.Variants {
+			for _, mode := range []string{"offline", "local-endpoint"} {
+				name := fmt.Sprintf("M%02d_V%d_%s", m.ID, v, mode)
+				t.Run(name, func(t *testing.T) {
+					cfg := experiment.Config{
+						Method:    m.ID,
+						Variant:   v,
+						Trials:    1,
+						TimeoutMS: 5000,
+						Execution: mode,
+						Confirmed: true,
+					}
+					res, err := s.runExperiment(context.Background(), cfg)
+					if err != nil {
+						t.Fatalf("M%02d V%d (%s) [%s] error: %v", m.ID, v, vname, mode, err)
+					}
+					if res.Outcome == "FAILED" {
+						t.Errorf("M%02d V%d (%s) [%s] outcome=FAILED", m.ID, v, vname, mode)
+					}
+					t.Logf("M%02d V%d (%s) [%s]: outcome=%s", m.ID, v, vname, mode, res.Outcome)
+				})
+			}
+		}
+	}
+}
+
+func TestLiveAllVariantsMethods26To30OverWlp8s0(t *testing.T) {
+	if os.Getenv("MEDODPI_LIVE_26_30") != "1" {
+		t.Skip("opt-in live wlp8s0 test suite for Methods 26-30")
+	}
+	httpURL := os.Getenv("MEDODPI_LIVE_HTTP_TARGET")
+	if httpURL == "" {
+		httpURL = "http://example.com/"
+	}
+	httpHost := "example.com"
+	if u, err := url.Parse(httpURL); err == nil && u.Hostname() != "" {
+		httpHost = u.Hostname()
+	}
+	outboundIface := os.Getenv("MEDODPI_LIVE_IFACE")
+	if outboundIface == "" {
+		outboundIface = "wlp8s0"
+	}
+
+	s, err := New(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+
+	caps := browserCapabilities()
+	methods := caps["Methods"].([]map[string]any)
+	port := 18600
+	for _, row := range methods {
+		id := row["ID"].(int)
+		if id < 26 || id > 30 {
+			continue
+		}
+		variants := row["BrowserVariants"].([]int)
+		t.Logf("Method %d: BrowserVariants=%v BrowserScheme=%v", id, variants, row["BrowserScheme"])
+		for _, v := range variants {
+			port++
+			myPort := port
+			name := fmt.Sprintf("M%02d_V%d", id, v)
+			t.Run(name, func(t *testing.T) {
+				listen := fmt.Sprintf("127.0.0.1:%d", myPort)
+				cfg := experiment.Config{
+					Method:    id,
+					Variant:   v,
+					Trials:    1,
+					TimeoutMS: 25000,
+					Execution: "live",
+					Confirmed: true,
+					Browser: &experiment.BrowserConfig{
+						Browser:           "manual",
+						Listen:            listen,
+						URL:               httpURL,
+						Mode:              "DIRECT",
+						Interface:         "any",
+						OutboundInterface: outboundIface,
+						DOHURL:            "auto",
+						Authorized:        true,
+					},
+				}
+				payload, _ := json.Marshal(cfg)
+				startReq := httptest.NewRequest("POST", "/api/v1/live/browser/proxy/start", strings.NewReader(string(payload)))
+				startReq.Host = "localhost"
+				startReq.Header.Set("X-Medo-Token", s.Token)
+				startResp := httptest.NewRecorder()
+				s.Handler().ServeHTTP(startResp, startReq)
+				if startResp.Code != 200 {
+					t.Fatalf("proxy/start HTTP %d: %s", startResp.Code, startResp.Body.String())
+				}
+
+				conn, dialErr := net.DialTimeout("tcp4", listen, 3*time.Second)
+				if dialErr != nil {
+					t.Fatalf("dial local proxy: %v", dialErr)
+				}
+				_ = conn.SetDeadline(time.Now().Add(10 * time.Second))
+				_, _ = fmt.Fprintf(conn, "GET %s HTTP/1.1\r\nHost: %s\r\nUser-Agent: MedoDPI-LiveTest/1.0\r\nConnection: close\r\n\r\n", httpURL, httpHost)
+				reader := bufio.NewReader(conn)
+				resp, respErr := http.ReadResponse(reader, &http.Request{Method: "GET"})
+				protoResult := ""
+				if respErr != nil {
+					protoResult = fmt.Sprintf("http_err=%v", respErr)
+				} else {
+					body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
+					_ = resp.Body.Close()
+					protoResult = fmt.Sprintf("HTTP_%d(%dB)", resp.StatusCode, len(body))
+				}
+				_ = conn.Close()
+
+				time.Sleep(350 * time.Millisecond)
+				stopReq := httptest.NewRequest("POST", "/api/v1/live/browser/proxy/stop", nil)
+				stopReq.Host = "localhost"
+				stopReq.Header.Set("X-Medo-Token", s.Token)
+				stopResp := httptest.NewRecorder()
+				s.Handler().ServeHTTP(stopResp, stopReq)
+
+				var finalStatus struct {
+					State  string
+					Error  string
+					Result *experiment.Result
+				}
+				_ = json.Unmarshal(stopResp.Body.Bytes(), &finalStatus)
+				outcome, validated, transmitted := "", "", ""
+				var liveErrs []string
+				if finalStatus.Result != nil {
+					outcome = finalStatus.Result.Outcome
+					if finalStatus.Result.Live != nil {
+						validated = finalStatus.Result.Live.Outcome.Validated
+						transmitted = finalStatus.Result.Live.Outcome.Transmitted
+						liveErrs = finalStatus.Result.Live.Errors
+					}
+				}
+				t.Logf("[%s] state=%s outcome=%s validated=%q transmitted=%q proto=%s err=%q liveErrs=%v",
+					name, finalStatus.State, outcome, validated, transmitted, protoResult, finalStatus.Error, liveErrs)
+				if finalStatus.State == "FAILED" || outcome == "FAILED" || validated == "" || validated == "NOT_VALIDATED" {
+					t.Errorf("[%s] failed validation: state=%s outcome=%s validated=%q err=%q liveErrs=%v",
+						name, finalStatus.State, outcome, validated, finalStatus.Error, liveErrs)
+				}
+			})
+		}
+	}
+}

@@ -1,0 +1,2721 @@
+[
+  {
+    "ID": 24,
+    "Name": "HTTP Request Smuggling — CL/TE Parser Differential",
+    "Description": "Compare Content-Length and Transfer-Encoding message boundaries on the same HTTP/1.x bytes, retaining both parser results and exact disagreements.",
+    "Prerequisites": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "HTTP parser research",
+    "Protocol": "HTTP/1.x",
+    "Dependencies": [
+      "HttpParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "HttpParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9112",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9112",
+        "Title": "HTTP/1.1",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9112.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-06",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines HTTP framing and parsing; no censorship-evasion effectiveness measurement."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 24",
+      "Third mandatory specification, catalogue entry 24: HTTP Request Smuggling — CL/TE Parser Differential",
+      "Compare Content-Length and Transfer-Encoding message boundaries on the same HTTP/1.x bytes, retaining both parser results and exact disagreements.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "CL/TE ambiguity",
+      "Unambiguous Content-Length control",
+      "Conflicting Content-Length values",
+      "Unambiguous chunked control",
+      "Decoy header",
+      "OPTIONS request",
+      "Linear whitespace",
+      "Non-standard version",
+      "Incomplete termination"
+    ]
+  },
+  {
+    "ID": 25,
+    "Name": "Absolute-URI / Host Header Disagreement",
+    "Description": "Compare authority in an absolute request URI with the Host header, retaining raw values and routing interpretations.",
+    "Prerequisites": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "HTTP parser research",
+    "Protocol": "HTTP/1.x",
+    "Dependencies": [
+      "HttpParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "HttpParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9112",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9112",
+        "Title": "HTTP/1.1",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9112.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-06",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines HTTP framing and parsing; no censorship-evasion effectiveness measurement."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 25",
+      "Third mandatory specification, catalogue entry 25: Absolute-URI / Host Header Disagreement",
+      "Compare authority in an absolute request URI with the Host header, retaining raw values and routing interpretations.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Absolute URI and Host disagreement",
+      "Matching authority control",
+      "Percent-encoded authority",
+      "Duplicate Host fields",
+      "Absolute URI without Host"
+    ]
+  },
+  {
+    "ID": 26,
+    "Name": "HTTP/1.0 Downgrade with Conflicting Host Interpretation",
+    "Description": "Compare HTTP/1.0 request/version and conflicting Host interpretations, including connection persistence and backend compatibility.",
+    "Prerequisites": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "HTTP parser research",
+    "Protocol": "HTTP/1.0",
+    "Dependencies": [
+      "HttpParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "HttpParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9112",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9112",
+        "Title": "HTTP/1.1",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9112.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-06",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines HTTP framing and parsing; no censorship-evasion effectiveness measurement."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 26",
+      "Third mandatory specification, catalogue entry 26: HTTP/1.0 Downgrade with Conflicting Host Interpretation",
+      "Compare HTTP/1.0 request/version and conflicting Host interpretations, including connection persistence and backend compatibility.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "HTTP/1.0 authority disagreement",
+      "HTTP/1.0 Host control",
+      "Absolute target without Host",
+      "Duplicate Host fields",
+      "Origin target without Host"
+    ]
+  },
+  {
+    "ID": 27,
+    "Name": "HTTP/2 Cleartext / h2c Framing",
+    "Description": "Identify the HTTP/2 cleartext preface and decode frame boundaries; distinguish valid h2c framing from arbitrary HTTP-like bytes.",
+    "Prerequisites": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback endpoint adapter tests passed (HTTP/2 h2c or named Go x/net UDP/TCP resolver). Results apply only to that local implementation/configuration; final per-case result and subsequent artifact changes are recorded separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "HTTP parser research",
+    "Protocol": "HTTP/2",
+    "Dependencies": [
+      "HttpParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "HttpParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9113",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9113",
+        "Title": "HTTP/2",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9113.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-06",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines HTTP/2 framing; does not establish censor behavior."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 27",
+      "Third mandatory specification, catalogue entry 27: HTTP/2 Cleartext / h2c Framing",
+      "Identify the HTTP/2 cleartext preface and decode frame boundaries; distinguish valid h2c framing from arbitrary HTTP-like bytes.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Prior-knowledge h2c",
+      "HTTP/1.1 upgrade request",
+      "Incomplete preface",
+      "Truncated frame",
+      "Invalid SETTINGS stream ID",
+      "Excessive declared frame length"
+    ]
+  },
+  {
+    "ID": 28,
+    "Name": "HTTP Delimiter and Line-Ending Ambiguity",
+    "Description": "Compare strict CRLF and explicit permissive line-ending/whitespace profiles; report invalid input and boundary differences.",
+    "Prerequisites": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "HTTP parser research",
+    "Protocol": "HTTP/1.x",
+    "Dependencies": [
+      "HttpParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "HttpParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled HTTP backend with request/response logging for endpoint acceptance; offline comparison requires no endpoint.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9112",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9112",
+        "Title": "HTTP/1.1",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9112.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-06",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines HTTP framing and parsing; no censorship-evasion effectiveness measurement."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 28",
+      "Third mandatory specification, catalogue entry 28: HTTP Delimiter and Line-Ending Ambiguity",
+      "Compare strict CRLF and explicit permissive line-ending/whitespace profiles; report invalid input and boundary differences.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "LF only",
+      "CRLF control",
+      "Leading CRLF",
+      "HTAB after colon",
+      "Obsolete header folding",
+      "Whitespace before colon",
+      "Request-line HTAB",
+      "Nonstandard HTTP/1.2 version",
+      "Decoy header",
+      "OPTIONS with HTAB",
+      "Bare CR"
+    ]
+  },
+  {
+    "ID": 29,
+    "Name": "Deep DNS Compression-Pointer Chain",
+    "Description": "Analyze DNS compression chains with bounded pointer traversal, loop/offset detection and resolver-specific compatibility evidence.",
+    "Prerequisites": "Owned resolver with known implementation/version and known expected answer for resolver validation; offline parsing requires no resolver.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback endpoint adapter tests passed (HTTP/2 h2c or named Go x/net UDP/TCP resolver). Results apply only to that local implementation/configuration; final per-case result and subsequent artifact changes are recorded separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "DNS parser research",
+    "Protocol": "DNS",
+    "Dependencies": [
+      "DnsParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "DnsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Owned resolver with known implementation/version and known expected answer for resolver validation; offline parsing requires no resolver.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC1035",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC1035",
+        "Title": "Domain Names - Implementation and Specification",
+        "URL": "https://www.rfc-editor.org/rfc/rfc1035.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "1987-11",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "DNS structure and compression semantics; resolver compatibility needs independent tests."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 29",
+      "Third mandatory specification, catalogue entry 29: Deep DNS Compression-Pointer Chain",
+      "Analyze DNS compression chains with bounded pointer traversal, loop/offset detection and resolver-specific compatibility evidence.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Deep 40-pointer chain",
+      "Uncompressed control",
+      "Pointer loop",
+      "Out-of-bounds pointer",
+      "40-pointer chain",
+      "50-pointer chain",
+      "60-pointer chain",
+      "70-pointer chain",
+      "80-pointer chain",
+      "90-pointer chain",
+      "100-pointer chain"
+    ]
+  },
+  {
+    "ID": 30,
+    "Name": "DNS Header Flag and Record-Count Inconsistency",
+    "Description": "Compare DNS advertised counts, actual records, reserved flags and truncation handling without treating parse acceptance as successful resolution.",
+    "Prerequisites": "Owned resolver with known implementation/version and known expected answer for resolver validation; offline parsing requires no resolver.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback endpoint adapter tests passed (HTTP/2 h2c or named Go x/net UDP/TCP resolver). Results apply only to that local implementation/configuration; final per-case result and subsequent artifact changes are recorded separately.",
+    "Type": "APPLICATION_PARSER_DIFFERENTIAL",
+    "Category": "DNS parser research",
+    "Protocol": "DNS",
+    "Dependencies": [
+      "DnsParser",
+      "ParserDifferentialFramework"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "DnsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Owned resolver with known implementation/version and known expected answer for resolver validation; offline parsing requires no resolver.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC1035",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC1035",
+        "Title": "Domain Names - Implementation and Specification",
+        "URL": "https://www.rfc-editor.org/rfc/rfc1035.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "1987-11",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "DNS structure and compression semantics; resolver compatibility needs independent tests."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 30",
+      "Third mandatory specification, catalogue entry 30: DNS Header Flag and Record-Count Inconsistency",
+      "Compare DNS advertised counts, actual records, reserved flags and truncation handling without treating parse acceptance as successful resolution.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "ANCOUNT mismatch",
+      "Valid control",
+      "TC flag",
+      "Reserved Z flag",
+      "NSCOUNT mismatch",
+      "ARCOUNT mismatch",
+      "Nonstandard OPCODE",
+      "Response QR flag",
+      "AD flag",
+      "CD flag",
+      "Valid EDNS OPT additional record"
+    ]
+  },
+  {
+    "ID": 31,
+    "Name": "QUIC ACK Frame Prefixing",
+    "Description": "Analyze ACK frame placement before QUIC CRYPTO data while validating Initial protection, frame ordering and reconstructed handshake bytes.",
+    "Prerequisites": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Authenticated QUICv1 Initial fixtures and RFC9001/TShark checks passed; this does not establish a completed real QUIC handshake.",
+    "Type": "QUIC_EXPERIMENT",
+    "Category": "QUIC frame and handshake research",
+    "Protocol": "QUIC/TLS",
+    "Dependencies": [
+      "QuicParser",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "QuicParser",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "QUIC Initial decryption applies only to explicitly supported versions and available connection context."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9000",
+      "RFC9001",
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9000",
+        "Title": "QUIC: A UDP-Based Multiplexed and Secure Transport",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9000.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines QUIC behavior, frames and path validation; not evidence of field effectiveness."
+      },
+      {
+        "ID": "RFC9001",
+        "Title": "Using TLS to Secure QUIC",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9001.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Initial key derivation and packet protection; valid Initial analysis does not prove a completed handshake."
+      },
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 31",
+      "Third mandatory specification, catalogue entry 31: QUIC ACK Frame Prefixing",
+      "Analyze ACK frame placement before QUIC CRYPTO data while validating Initial protection, frame ordering and reconstructed handshake bytes.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "ACK before CRYPTO",
+      "ACK after CRYPTO",
+      "Underflowing ACK range"
+    ]
+  },
+  {
+    "ID": 32,
+    "Name": "QUIC High-Offset Decoy CRYPTO Frame",
+    "Description": "Analyze high-offset CRYPTO ranges, gaps, decoys and overlap policy independently from endpoint handshake acceptance.",
+    "Prerequisites": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Authenticated QUICv1 Initial fixtures and RFC9001/TShark checks passed; this does not establish a completed real QUIC handshake.",
+    "Type": "QUIC_EXPERIMENT",
+    "Category": "QUIC frame and handshake research",
+    "Protocol": "QUIC/TLS",
+    "Dependencies": [
+      "QuicParser",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "QuicParser",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "QUIC Initial decryption applies only to explicitly supported versions and available connection context."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9000",
+      "RFC9001",
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9000",
+        "Title": "QUIC: A UDP-Based Multiplexed and Secure Transport",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9000.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines QUIC behavior, frames and path validation; not evidence of field effectiveness."
+      },
+      {
+        "ID": "RFC9001",
+        "Title": "Using TLS to Secure QUIC",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9001.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Initial key derivation and packet protection; valid Initial analysis does not prove a completed handshake."
+      },
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 32",
+      "Third mandatory specification, catalogue entry 32: QUIC High-Offset Decoy CRYPTO Frame",
+      "Analyze high-offset CRYPTO ranges, gaps, decoys and overlap policy independently from endpoint handshake acceptance.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "High-offset 4096 decoy",
+      "Overlapping offset 32",
+      "Beyond bounded CRYPTO buffer"
+    ]
+  },
+  {
+    "ID": 33,
+    "Name": "Multiple QUIC ClientHello Messages",
+    "Description": "Track the boundaries and interpretation of multiple ClientHello messages reconstructed from a QUIC CRYPTO stream.",
+    "Prerequisites": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Authenticated QUICv1 Initial fixtures and RFC9001/TShark checks passed; this does not establish a completed real QUIC handshake.",
+    "Type": "QUIC_EXPERIMENT",
+    "Category": "QUIC frame and handshake research",
+    "Protocol": "QUIC/TLS",
+    "Dependencies": [
+      "QuicParser",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "QuicParser",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "QUIC Initial decryption applies only to explicitly supported versions and available connection context."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9000",
+      "RFC9001",
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9000",
+        "Title": "QUIC: A UDP-Based Multiplexed and Secure Transport",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9000.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines QUIC behavior, frames and path validation; not evidence of field effectiveness."
+      },
+      {
+        "ID": "RFC9001",
+        "Title": "Using TLS to Secure QUIC",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9001.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Initial key derivation and packet protection; valid Initial analysis does not prove a completed handshake."
+      },
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 33",
+      "Third mandatory specification, catalogue entry 33: Multiple QUIC ClientHello Messages",
+      "Track the boundaries and interpretation of multiple ClientHello messages reconstructed from a QUIC CRYPTO stream.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Two ClientHellos in separate frames",
+      "Two ClientHellos in one frame",
+      "Duplicate identical CRYPTO frame"
+    ]
+  },
+  {
+    "ID": 34,
+    "Name": "QUIC SNI Punycode-Style Confusion",
+    "Description": "Compare raw QUIC-carried SNI and proper IDNA hostname normalization, rejecting invalid Punycode-like strings as IDNs.",
+    "Prerequisites": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Authenticated QUICv1 Initial fixtures and RFC9001/TShark checks passed; this does not establish a completed real QUIC handshake.",
+    "Type": "QUIC_EXPERIMENT",
+    "Category": "QUIC frame and handshake research",
+    "Protocol": "QUIC/TLS",
+    "Dependencies": [
+      "QuicParser",
+      "TlsParser",
+      "IdnaNormalizer"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "QuicParser",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Cooperating QUIC endpoint and correctly authenticated Initial packets for live handshake validation.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "QUIC Initial decryption applies only to explicitly supported versions and available connection context."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9000",
+      "RFC9001",
+      "RFC8446",
+      "RFC5891",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9000",
+        "Title": "QUIC: A UDP-Based Multiplexed and Secure Transport",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9000.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines QUIC behavior, frames and path validation; not evidence of field effectiveness."
+      },
+      {
+        "ID": "RFC9001",
+        "Title": "Using TLS to Secure QUIC",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9001.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Initial key derivation and packet protection; valid Initial analysis does not prove a completed handshake."
+      },
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      },
+      {
+        "ID": "RFC5891",
+        "Title": "Internationalized Domain Names in Applications (IDNA): Protocol",
+        "URL": "https://www.rfc-editor.org/rfc/rfc5891.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2010-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Valid IDNA normalization is distinct from raw string matching and does not prove QUIC bypass."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 34",
+      "Third mandatory specification, catalogue entry 34: QUIC SNI Punycode-Style Confusion",
+      "Compare raw QUIC-carried SNI and proper IDNA hostname normalization, rejecting invalid Punycode-like strings as IDNs.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Valid Punycode A-label",
+      "Invalid Punycode-like name",
+      "Unicode hostname"
+    ]
+  },
+  {
+    "ID": 35,
+    "Name": "Selective Filtering of Suspected Incoming RST/FIN Responses",
+    "Description": "Passively classify incoming RST/FIN consistency, sequence/ACK context, timing and TTL while retaining original observed packets.",
+    "Prerequisites": "Owned client/server with bidirectional captures and application logs for endpoint claims.",
+    "Role": "observer",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Passive RST/FIN consistency analysis only; original captured packets are retained and no active reset filtering occurs.",
+    "Type": "OFFLINE_PACKET_ANALYSIS",
+    "Category": "TCP response and handshake research",
+    "Protocol": "TCP",
+    "Dependencies": [
+      "TcpEngine",
+      "PacketEngine"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Owned client/server with bidirectional captures and application logs for endpoint claims.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "Passive consistency checks cannot establish reset origin or justify dropping legitimate FIN/RST events; active filtering is not implemented."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9293",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9293",
+        "Title": "Transmission Control Protocol (TCP)",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9293.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Protocol semantics; captured state remains inferred and injected-response origin needs evidence."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 35",
+      "Third mandatory specification, catalogue entry 35: Selective Filtering of Suspected Incoming RST/FIN Responses",
+      "Passively classify incoming RST/FIN consistency, sequence/ACK context, timing and TTL while retaining original observed packets.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Receive-sequence-consistent RST",
+      "Out-of-window RST",
+      "FIN consistency check"
+    ]
+  },
+  {
+    "ID": 36,
+    "Name": "Triple-SYN Sequence Manipulation",
+    "Description": "Study a three-SYN sequence using shared TCP tracking and separate model/endpoint evidence; keep it distinct from original false-SYN and simultaneous-open entries.",
+    "Prerequisites": "Owned client/server with bidirectional captures and application logs for endpoint claims.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Triple-SYN packet/state-model case reuses the shared TCP engine; actual endpoint handshake outcome remains unobserved.",
+    "Type": "TCP_STATE_MACHINE_SIMULATION",
+    "Category": "TCP response and handshake research",
+    "Protocol": "TCP",
+    "Dependencies": [
+      "TcpEngine",
+      "PacketEngine"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Owned client/server with bidirectional captures and application logs for endpoint claims.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "No Iran-specific success claim is attached to this catalogue entry."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9293",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9293",
+        "Title": "Transmission Control Protocol (TCP)",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9293.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Protocol semantics; captured state remains inferred and injected-response origin needs evidence."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 36",
+      "Third mandatory specification, catalogue entry 36: Triple-SYN Sequence Manipulation",
+      "Study a three-SYN sequence using shared TCP tracking and separate model/endpoint evidence; keep it distinct from original false-SYN and simultaneous-open entries.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "SYN/changed-ISN/SYN",
+      "Same-ISN retransmission control",
+      "Reverse ISN order",
+      "Ordinary handshake control"
+    ]
+  },
+  {
+    "ID": 37,
+    "Name": "TLS Sub-Header Fragmentation",
+    "Description": "Examine fragmentation around TLS record and handshake sub-header boundaries while preserving and reporting their distinct structures.",
+    "Prerequisites": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "TLS_FRAMING_EXPERIMENT",
+    "Category": "TLS framing research",
+    "Protocol": "TLS",
+    "Dependencies": [
+      "TlsParser",
+      "TcpReassembly"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "Historical fragmentation observations do not establish current Iranian effectiveness."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 37",
+      "Third mandatory specification, catalogue entry 37: TLS Sub-Header Fragmentation",
+      "Examine fragmentation around TLS record and handshake sub-header boundaries while preserving and reporting their distinct structures.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "TCP sub-header fragmentation",
+      "TLS handshake header split across records",
+      "Unfragmented control",
+      "One-byte first record"
+    ]
+  },
+  {
+    "ID": 38,
+    "Name": "Mixed TLS Record Versions",
+    "Description": "Record mixed TLS record-layer legacy versions and reconstructed handshake fields without treating legacy record versions as negotiated protocol.",
+    "Prerequisites": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "TLS_FRAMING_EXPERIMENT",
+    "Category": "TLS framing research",
+    "Protocol": "TLS",
+    "Dependencies": [
+      "TlsParser",
+      "TcpReassembly"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "Historical fragmentation observations do not establish current Iranian effectiveness."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 38",
+      "Third mandatory specification, catalogue entry 38: Mixed TLS Record Versions",
+      "Record mixed TLS record-layer legacy versions and reconstructed handshake fields without treating legacy record versions as negotiated protocol.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Mixed record versions",
+      "Uniform control",
+      "TLS 1.0 record version",
+      "Handshake legacy version",
+      "Supported Versions extension",
+      "Unusual Supported Versions value",
+      "Unusual handshake legacy version"
+    ]
+  },
+  {
+    "ID": 39,
+    "Name": "SNI-Adaptive TLS Fragmentation",
+    "Description": "Locate the SNI extension and compare fragmentation positions against TCP, TLS record and handshake boundaries.",
+    "Prerequisites": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "TLS_FRAMING_EXPERIMENT",
+    "Category": "TLS framing research",
+    "Protocol": "TLS",
+    "Dependencies": [
+      "TlsParser",
+      "TcpReassembly"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "Historical fragmentation observations do not establish current Iranian effectiveness."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 39",
+      "Third mandatory specification, catalogue entry 39: SNI-Adaptive TLS Fragmentation",
+      "Locate the SNI extension and compare fragmentation positions against TCP, TLS record and handshake boundaries.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Split inside SNI",
+      "Split before SNI",
+      "Split after SNI",
+      "Unsplit ClientHello control"
+    ]
+  },
+  {
+    "ID": 40,
+    "Name": "ClientHello Size Inflation",
+    "Description": "Measure bounded ClientHello size/padding/extensions and parser behavior; endpoint acceptance and handshake completion are separate observations.",
+    "Prerequisites": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Disposable loopback baseline/candidate endpoint and application-hash checks passed; endpoint acceptance/rejection is reported separately.",
+    "Type": "TLS_FRAMING_EXPERIMENT",
+    "Category": "TLS framing research",
+    "Protocol": "TLS",
+    "Dependencies": [
+      "TlsParser",
+      "TcpReassembly"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "TlsParser",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Controlled TLS server and client with handshake/application evidence for compatibility; offline framing checks need no network.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation.",
+      "Historical fragmentation observations do not establish current Iranian effectiveness."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 40",
+      "Third mandatory specification, catalogue entry 40: ClientHello Size Inflation",
+      "Measure bounded ClientHello size/padding/extensions and parser behavior; endpoint acceptance and handshake completion are separate observations.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Default padding 4096 bytes, or explicit Padding",
+      "Default padding 8192 bytes, or explicit Padding",
+      "Default padding 12288 bytes, or explicit Padding",
+      "Default padding 16384 bytes, or explicit Padding",
+      "Default padding 20480 bytes, or explicit Padding",
+      "Default padding 24576 bytes, or explicit Padding",
+      "Default padding 28672 bytes, or explicit Padding",
+      "Default padding 32768 bytes, or explicit Padding",
+      "Default padding 36864 bytes, or explicit Padding",
+      "Default padding 40960 bytes, or explicit Padding",
+      "Default padding 45056 bytes, or explicit Padding"
+    ]
+  },
+  {
+    "ID": 41,
+    "Name": "Protocol-Preface Priming",
+    "Description": "Compare staged protocol-prefix recognition and allowlist-model transitions; never prepend an unrelated prefix to production traffic automatically.",
+    "Prerequisites": "Cooperating client/relay/server appropriate to the selected transport; recognition-model output alone is not application success.",
+    "Role": "framework",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared bounded protocol analysis with independent offline input, baseline, parser/model comparisons, artifact hashes and saved per-trial results. Offline manager regression tested; no field effectiveness validated. Prefix and staged protocol-recognition models are distinct; a cooperating live adaptation transport remains unavailable.",
+    "Type": "PROTOCOL_RECOGNITION_EXPERIMENT",
+    "Category": "Protocol recognition and transport adaptation",
+    "Protocol": "Application/TCP",
+    "Dependencies": [
+      "ProtocolRecognizer"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "DpiEmulator",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Cooperating client/relay/server appropriate to the selected transport; recognition-model output alone is not application success.",
+    "Limitations": [
+      "No field effectiveness measurement has been performed by MedoDPI.",
+      "Protocol/model interpretation does not establish endpoint acceptance or application success.",
+      "Linux live laboratory/interception capability requires separate validation."
+    ],
+    "EvidenceLevel": "HYPOTHESIS",
+    "Evidence": "Research hypothesis / protocol-conformance reference; empirical field effectiveness is unverified for this implementation.",
+    "EvidenceIDs": [
+      "RFC9112",
+      "RFC8446",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "RFC9112",
+        "Title": "HTTP/1.1",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9112.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2022-06",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines HTTP framing and parsing; no censorship-evasion effectiveness measurement."
+      },
+      {
+        "ID": "RFC8446",
+        "Title": "The Transport Layer Security (TLS) Protocol Version 1.3",
+        "URL": "https://www.rfc-editor.org/rfc/rfc8446.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2018-08",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines TLS record/handshake framing; record version is not negotiated TLS version."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 41",
+      "Third mandatory specification, catalogue entry 41: Protocol-Preface Priming",
+      "Compare staged protocol-prefix recognition and allowlist-model transitions; never prepend an unrelated prefix to production traffic automatically.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "HTTP preface then SSH",
+      "SSH control",
+      "HTTP preface then TLS",
+      "Incomplete HTTP prefix",
+      "Unrecognized binary prefix"
+    ]
+  },
+  {
+    "ID": 42,
+    "Name": "QUICstep Connection Migration",
+    "Description": "Observe QUIC connection IDs and path changes, and require a real migration-capable transport plus endpoint path validation for an active migration result.",
+    "Prerequisites": "Application-owned disposable loopback QUIC client and server. Confirmation required.",
+    "Role": "transport",
+    "Status": "LOCAL_ENDPOINT_AVAILABLE",
+    "LiveStatus": "LOOPBACK_MIGRATION_IMPLEMENTED",
+    "Implementation": "Pinned quic-go v0.62.0 completes TLS1.3, validates a new path, switches source port, and verifies application responses on the same connection and stream. Actual encrypted UDP socket observations and result hashes are preserved.",
+    "Type": "TRANSPORT_MIGRATION_EXPERIMENT",
+    "Category": "QUIC transport and path migration",
+    "Protocol": "QUIC",
+    "Dependencies": [
+      "QuicParser",
+      "QuicTransportAdapter",
+      "MigrationCapableEndpoint",
+      "PathValidation"
+    ],
+    "Ownership": [
+      "QuicParser",
+      "TransportAdapter",
+      "ClientAgent",
+      "ServerAgent",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "local-endpoint"
+    ],
+    "Privileges": "None for offline parsing; separate verified privileged helper for any active packet processing.",
+    "Environment": "Offline artifacts / controlled disposable laboratory; production traffic remains passive.",
+    "EndpointRequirements": "Disposable pinned-certificate QUICv1 endpoint with two local UDP sockets.",
+    "Limitations": [
+      "Local migration validation only; no censorship-path or ISP effectiveness measurement.",
+      "No external QUIC endpoint or Linux three-namespace deployment is validated by the Windows loopback test.",
+      "Socket observations preserve actual UDP payloads; they are not IP/Ethernet wire captures."
+    ],
+    "EvidenceLevel": "HISTORICAL_RESULT",
+    "Evidence": "Peer-reviewed QUICstep research reports historical China measurements; no Iran-specific or MedoDPI field effectiveness measured.",
+    "EvidenceIDs": [
+      "QUICSTEP2026",
+      "RFC9000",
+      "SPEC3-HYPOTHESIS"
+    ],
+    "References": [
+      {
+        "ID": "QUICSTEP2026",
+        "Title": "QUICstep: Evaluating connection migration based QUIC censorship circumvention",
+        "URL": "https://petsymposium.org/popets/2026/popets-2026-0014.pdf",
+        "Kind": "PEER_REVIEWED_RESEARCH",
+        "PublicationDate": "2026-01",
+        "ExperimentDate": "Compatibility scan August3?November13,2024; exact ?4.3 censorship trial dates not specified here",
+        "Country": "China; separate institution firewall evaluation",
+        "Limitations": "No Iran-specific success established.50 is the explicitly described controlled fetch sequence, not a total success count for all study conditions. Availability requires a migration-capable server, an uncensored handshake channel, authenticated path validation and application continuity. No such result has been produced by MedoDPI.",
+        "Environment": "Historical China QUIC-SNI censor and real migration prototype; not a MedoDPI reproduction."
+      },
+      {
+        "ID": "RFC9000",
+        "Title": "QUIC: A UDP-Based Multiplexed and Secure Transport",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9000.html",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2021-05",
+        "ExperimentDate": "",
+        "Country": "",
+        "Environment": "Protocol standard",
+        "Limitations": "Defines QUIC behavior, frames and path validation; not evidence of field effectiveness."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 42",
+      "Third mandatory specification, catalogue entry 42: QUICstep Connection Migration",
+      "Observe QUIC connection IDs and path changes, and require a real migration-capable transport plus endpoint path validation for an active migration result.",
+      "This is a research entry with protocol-specific dependencies. A registry entry, generated artifact or parser-model difference is not a validated real censor bypass."
+    ],
+    "Variants": [
+      "Authenticated local path migration"
+    ]
+  },
+  {
+    "ID": 43,
+    "Name": "DNS Forward-Pointer and Extended-Section Name Placement",
+    "Description": "Preserves pointer offsets, direction, expanded names, section placement and controlled resolver compatibility.",
+    "Prerequisites": "Offline input needs no privileges. Local DNS endpoint mode uses an application-owned loopback-only resolver; QUIC handshake endpoint adapter is unavailable.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared protocol analysis, independent baseline and candidate, preserved inputs, parser comparisons, artifact hashes, repeated trials and SQLite results.",
+    "Type": "DNS_PARSER_DIFFERENTIAL",
+    "Category": "DNS compression-pointer parser differential",
+    "Protocol": "DNS",
+    "Dependencies": [
+      "DnsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for supported modes",
+    "Environment": "Offline or disposable loopback resolver",
+    "EndpointRequirements": "Disposable x/net/dns/dnsmessage resolver",
+    "Limitations": [
+      "No field measurement by MedoDPI.",
+      "Parser acceptance is separate from endpoint acceptance and application success.",
+      "Iranian effectiveness is not established for these variants by this workbook."
+    ],
+    "EvidenceLevel": "SOURCE_REPORTED_UNVERIFIED",
+    "Evidence": "Expanded workbook 2.1 describes CircumVolve variants; country-specific claims are source reports and have not been reproduced by MedoDPI.",
+    "EvidenceIDs": [
+      "WORKBOOK46",
+      "RFC1035",
+      "CIRCUMVOLVE2026"
+    ],
+    "References": [
+      {
+        "ID": "WORKBOOK46",
+        "Title": "Packet-level DPI step-by-step Go lab workbook, edition 2.1, Methods 1?46",
+        "Kind": "USER_SUPPLIED_WORKBOOK",
+        "PublicationDate": "2026-12-04",
+        "Environment": "Isolated research laboratory",
+        "Limitations": "Source recipes and reported research context; not new measurements."
+      },
+      {
+        "ID": "CIRCUMVOLVE2026",
+        "Title": "CircumVolve: Automated Discovery of Censorship Evasion Strategies Using Large Language Models",
+        "URL": "https://gfw.report/publications/ccs26/en/",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2026",
+        "Date": "Page released 2026-11-16",
+        "MeasurementDate": "Not inferred from publication date",
+        "Environment": "Source-reported controlled and country-specific measurements",
+        "Limitations": "Research table outcomes apply to its exact variants and historical test conditions; not MedoDPI field measurements."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 43",
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, section 12.7, Method 43",
+      "Preserves pointer offsets, direction, expanded names, section placement and controlled resolver compatibility.",
+      "Keep every variant and its evidence independent."
+    ],
+    "Variants": [
+      "Forward pointer into additional owner",
+      "Uncompressed control",
+      "Padding and forward pointer in EDNS option",
+      "Additional-section backward pointer",
+      "EDNS0 padding control",
+      "Split-label backward pointer",
+      "Out-of-bounds pointer",
+      "Compression loop"
+    ],
+    "ResearchVariantResults": [
+      {
+        "Name": "Padding + Forward Pointer",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      },
+      {
+        "Name": "Forward Pointer",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      },
+      {
+        "Name": "Domain in EDNS0",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      },
+      {
+        "Name": "Split labels via pointer",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      },
+      {
+        "Name": "Q2 Points to Q1",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      }
+    ]
+  },
+  {
+    "ID": 44,
+    "Name": "DNS Multi-Question and QDCOUNT Interpretation",
+    "Description": "Preserves declared and parsed question counts, names, types, classes, boundaries and resolver response association.",
+    "Prerequisites": "Offline input needs no privileges. Local DNS endpoint mode uses an application-owned loopback-only resolver; QUIC handshake endpoint adapter is unavailable.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared protocol analysis, independent baseline and candidate, preserved inputs, parser comparisons, artifact hashes, repeated trials and SQLite results.",
+    "Type": "DNS_PARSER_DIFFERENTIAL",
+    "Category": "DNS question-section parser differential",
+    "Protocol": "DNS",
+    "Dependencies": [
+      "DnsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline",
+      "local-endpoint"
+    ],
+    "Privileges": "None for supported modes",
+    "Environment": "Offline or disposable loopback resolver",
+    "EndpointRequirements": "Disposable x/net/dns/dnsmessage resolver",
+    "Limitations": [
+      "No field measurement by MedoDPI.",
+      "Parser acceptance is separate from endpoint acceptance and application success.",
+      "Iranian effectiveness is not established for these variants by this workbook."
+    ],
+    "EvidenceLevel": "SOURCE_REPORTED_UNVERIFIED",
+    "Evidence": "Expanded workbook 2.1 describes CircumVolve variants; country-specific claims are source reports and have not been reproduced by MedoDPI.",
+    "EvidenceIDs": [
+      "WORKBOOK46",
+      "RFC1035",
+      "CIRCUMVOLVE2026"
+    ],
+    "References": [
+      {
+        "ID": "WORKBOOK46",
+        "Title": "Packet-level DPI step-by-step Go lab workbook, edition 2.1, Methods 1?46",
+        "Kind": "USER_SUPPLIED_WORKBOOK",
+        "PublicationDate": "2026-12-04",
+        "Environment": "Isolated research laboratory",
+        "Limitations": "Source recipes and reported research context; not new measurements."
+      },
+      {
+        "ID": "CIRCUMVOLVE2026",
+        "Title": "CircumVolve: Automated Discovery of Censorship Evasion Strategies Using Large Language Models",
+        "URL": "https://gfw.report/publications/ccs26/en/",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2026",
+        "Date": "Page released 2026-11-16",
+        "MeasurementDate": "Not inferred from publication date",
+        "Environment": "Source-reported controlled and country-specific measurements",
+        "Limitations": "Research table outcomes apply to its exact variants and historical test conditions; not MedoDPI field measurements."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 44",
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, section 12.7, Method 44",
+      "Preserves declared and parsed question counts, names, types, classes, boundaries and resolver response association.",
+      "Keep every variant and its evidence independent."
+    ],
+    "Variants": [
+      "Two questions with separate hostnames",
+      "Single-question control",
+      "Three questions",
+      "Declared count exceeds question data",
+      "Different QTYPE values",
+      "Different QCLASS values",
+      "Second question points to first",
+      "Truncated second question",
+      "Undeclared second question",
+      "Decoy-domain second question"
+    ],
+    "ResearchVariantResults": [
+      {
+        "Name": "Falsify QCOUNT",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      },
+      {
+        "Name": "Q2 QTYPE Variations",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      },
+      {
+        "Name": "Decoy Domain",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "REPORTED_FAILURE",
+          "China": "REPORTED_SUCCESS"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      }
+    ]
+  },
+  {
+    "ID": 45,
+    "Name": "QUIC Reserved-Bit Interpretation",
+    "Description": "Authenticates Initial before validating unprotected reserved bits; retains protected and unprotected header bytes and conformance observations.",
+    "Prerequisites": "Offline input needs no privileges. Local DNS endpoint mode uses an application-owned loopback-only resolver; QUIC handshake endpoint adapter is unavailable.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared protocol analysis, independent baseline and candidate, preserved inputs, parser comparisons, artifact hashes, repeated trials and SQLite results.",
+    "Type": "QUIC_CONFORMANCE_EXPERIMENT",
+    "Category": "QUIC header conformance",
+    "Protocol": "QUIC",
+    "Dependencies": [
+      "QuicParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for supported modes",
+    "Environment": "Offline or disposable loopback resolver",
+    "EndpointRequirements": "A real QUIC endpoint adapter is required for handshake validation; offline Initial authentication does not establish it.",
+    "Limitations": [
+      "No field measurement by MedoDPI.",
+      "Parser acceptance is separate from endpoint acceptance and application success.",
+      "Iranian effectiveness is not established for these variants by this workbook."
+    ],
+    "EvidenceLevel": "SOURCE_REPORTED_UNVERIFIED",
+    "Evidence": "Expanded workbook 2.1 describes CircumVolve variants; country-specific claims are source reports and have not been reproduced by MedoDPI.",
+    "EvidenceIDs": [
+      "WORKBOOK46",
+      "RFC9000",
+      "CIRCUMVOLVE2026"
+    ],
+    "References": [
+      {
+        "ID": "WORKBOOK46",
+        "Title": "Packet-level DPI step-by-step Go lab workbook, edition 2.1, Methods 1?46",
+        "Kind": "USER_SUPPLIED_WORKBOOK",
+        "PublicationDate": "2026-12-04",
+        "Environment": "Isolated research laboratory",
+        "Limitations": "Source recipes and reported research context; not new measurements."
+      },
+      {
+        "ID": "CIRCUMVOLVE2026",
+        "Title": "CircumVolve: Automated Discovery of Censorship Evasion Strategies Using Large Language Models",
+        "URL": "https://gfw.report/publications/ccs26/en/",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2026",
+        "Date": "Page released 2026-11-16",
+        "MeasurementDate": "Not inferred from publication date",
+        "Environment": "Source-reported controlled and country-specific measurements",
+        "Limitations": "Research table outcomes apply to its exact variants and historical test conditions; not MedoDPI field measurements."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 45",
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, section 12.7, Method 45",
+      "Authenticates Initial before validating unprotected reserved bits; retains protected and unprotected header bytes and conformance observations.",
+      "Keep every variant and its evidence independent."
+    ],
+    "Variants": [
+      "Authenticated reserved bit 0x04",
+      "Zero reserved-bit control",
+      "Authenticated reserved bit 0x08",
+      "Both reserved bits",
+      "Truncated protected packet",
+      "Unsupported version",
+      "Unauthenticated header mutation",
+      "Malformed connection ID length"
+    ],
+    "ResearchVariantResults": [
+      {
+        "Name": "Reserved bits set to 11",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "NOT_TESTED",
+          "China": "REPORTED_SUCCESS",
+          "Pakistan": "REPORTED_FAILURE",
+          "Kazakhstan": "REPORTED_FAILURE"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      }
+    ]
+  },
+  {
+    "ID": 46,
+    "Name": "QUIC CRYPTO Frame Fragmentation",
+    "Description": "Reconstructs CRYPTO ranges across frames and packets, preserving gaps, overlaps, arrival order and complete ClientHello observations.",
+    "Prerequisites": "Offline input needs no privileges. Local DNS endpoint mode uses an application-owned loopback-only resolver; QUIC handshake endpoint adapter is unavailable.",
+    "Role": "offline",
+    "Status": "OFFLINE_AVAILABLE",
+    "LiveStatus": "NOT_IMPLEMENTED",
+    "Implementation": "Shared protocol analysis, independent baseline and candidate, preserved inputs, parser comparisons, artifact hashes, repeated trials and SQLite results.",
+    "Type": "QUIC_CONFORMANCE_EXPERIMENT",
+    "Category": "QUIC CRYPTO stream reconstruction",
+    "Protocol": "QUIC",
+    "Dependencies": [
+      "QuicParser",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager",
+      "MeasurementEngine"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Privileges": "None for supported modes",
+    "Environment": "Offline or disposable loopback resolver",
+    "EndpointRequirements": "A real QUIC endpoint adapter is required for handshake validation; offline Initial authentication does not establish it.",
+    "Limitations": [
+      "No field measurement by MedoDPI.",
+      "Parser acceptance is separate from endpoint acceptance and application success.",
+      "Iranian effectiveness is not established for these variants by this workbook."
+    ],
+    "EvidenceLevel": "SOURCE_REPORTED_UNVERIFIED",
+    "Evidence": "Expanded workbook 2.1 describes CircumVolve variants; country-specific claims are source reports and have not been reproduced by MedoDPI.",
+    "EvidenceIDs": [
+      "WORKBOOK46",
+      "RFC9000",
+      "CIRCUMVOLVE2026"
+    ],
+    "References": [
+      {
+        "ID": "WORKBOOK46",
+        "Title": "Packet-level DPI step-by-step Go lab workbook, edition 2.1, Methods 1?46",
+        "Kind": "USER_SUPPLIED_WORKBOOK",
+        "PublicationDate": "2026-12-04",
+        "Environment": "Isolated research laboratory",
+        "Limitations": "Source recipes and reported research context; not new measurements."
+      },
+      {
+        "ID": "CIRCUMVOLVE2026",
+        "Title": "CircumVolve: Automated Discovery of Censorship Evasion Strategies Using Large Language Models",
+        "URL": "https://gfw.report/publications/ccs26/en/",
+        "Kind": "PUBLISHED_TECHNICAL_RESEARCH",
+        "PublicationDate": "2026",
+        "Date": "Page released 2026-11-16",
+        "MeasurementDate": "Not inferred from publication date",
+        "Environment": "Source-reported controlled and country-specific measurements",
+        "Limitations": "Research table outcomes apply to its exact variants and historical test conditions; not MedoDPI field measurements."
+      }
+    ],
+    "Source": [
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, Method 46",
+      "packet_level_dpi_go_workbook_methods_1_to_46_final.docx, section 12.7, Method 46",
+      "Reconstructs CRYPTO ranges across frames and packets, preserving gaps, overlaps, arrival order and complete ClientHello observations.",
+      "Keep every variant and its evidence independent."
+    ],
+    "Variants": [
+      "Multiple CRYPTO frames in one packet",
+      "Contiguous control",
+      "CRYPTO across two coalesced packets",
+      "Reverse frame arrival",
+      "Missing byte range",
+      "Identical overlap",
+      "Conflicting overlap",
+      "Truncated handshake stream",
+      "Invalid CRYPTO length",
+      "Reverse packet arrival",
+      "Duplicate CRYPTO range"
+    ],
+    "ResearchVariantResults": [
+      {
+        "Name": "ClientHello across multiple CRYPTO frames",
+        "SourceID": "CIRCUMVOLVE2026",
+        "CountryResults": {
+          "Iran": "NOT_TESTED",
+          "China": "REPORTED_SUCCESS",
+          "Pakistan": "REPORTED_FAILURE",
+          "Kazakhstan": "REPORTED_FAILURE"
+        },
+        "Limitations": "Source-reported research outcome. MedoDPI has no field measurement; generated local specimens are separate experiments."
+      }
+    ]
+  },
+  {
+    "ID": 47,
+    "Name": "TCP Multi-Split and Segment-Reordering Analysis",
+    "Description": "Independent offline research specimens for tcp multi-split and segment-reordering analysis; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method47.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method47.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "TCP segmentation",
+    "Protocol": "TCP",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "TcpReassembly"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "Contiguous baseline",
+      "Multiple split boundaries",
+      "Out-of-order arrival",
+      "Duplicate segment",
+      "Retransmitted segment",
+      "Missing segment",
+      "Conflicting overlap",
+      "Mixed synthetic decoy and control bytes",
+      "Simultaneous flows"
+    ],
+    "EvidenceIDs": [],
+    "References": []
+  },
+  {
+    "ID": 48,
+    "Name": "IP Fragmentation and Reassembly Differential",
+    "Description": "Independent offline research specimens for ip fragmentation and reassembly differential; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method48.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method48.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "IP reassembly",
+    "Protocol": "IP",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "NetworkParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "Unfragmented control",
+      "Complete fragmented datagram",
+      "Out-of-order fragments",
+      "Duplicate fragment",
+      "Missing final fragment",
+      "Truncated fragment",
+      "Invalid fragment length",
+      "Conflicting overlap",
+      "Reassembly timeout",
+      "Alternate IP version"
+    ],
+    "EvidenceIDs": [],
+    "References": []
+  },
+  {
+    "ID": 49,
+    "Name": "IPv6 Extension-Header Interpretation Differential",
+    "Description": "Independent offline research specimens for ipv6 extension-header interpretation differential; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method49.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method49.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "IPv6 extension headers",
+    "Protocol": "IPV6",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "NetworkParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "No extension headers",
+      "Hop-by-Hop and Destination Options chain",
+      "Destination Options",
+      "Hop-by-Hop Options",
+      "Fragment Header",
+      "Atomic Fragment",
+      "Routing and Destination Options",
+      "Unknown Next Header",
+      "Invalid extension length",
+      "Truncated extension",
+      "Invalid Hop-by-Hop order"
+    ],
+    "EvidenceIDs": [
+      "IPV6-EH-DRAFT-01"
+    ],
+    "References": [
+      {
+        "ID": "IPV6-EH-DRAFT-01",
+        "Title": "Observations on the Reachability and Evasion of Packets with IPv6 Extension Headers on the Internet",
+        "URL": "https://datatracker.ietf.org/doc/draft-zedongjia-v6ops-ipv6eh-measurement/",
+        "Kind": "INTERNET_DRAFT_NOT_STANDARD",
+        "PublicationDate": "2026-06-01 (revision text); Datatracker last updated 2026-07-21",
+        "MeasurementDate": "Not extracted; no measurement date inferred",
+        "ExperimentDate": "MedoDPI offline regression: 2026-12-05",
+        "Limitations": "Datatracker currently labels the document Active, while revision 01 states expiry 2026-12-03, which is past the local check date. Preserve both observations; no approved IETF standard or universal firewall evasion claim."
+      }
+    ]
+  },
+  {
+    "ID": 50,
+    "Name": "UDP Length-Field and Datagram-Padding Differential",
+    "Description": "Independent offline research specimens for udp length-field and datagram-padding differential; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method50.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method50.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "UDP boundaries",
+    "Protocol": "UDP",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "NetworkParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "IPv4 control",
+      "IPv6 control",
+      "Short declared length",
+      "Long declared length",
+      "Captured length mismatch",
+      "Truncated datagram",
+      "Ethernet trailing padding",
+      "Invalid checksum",
+      "Unsupported zero length",
+      "Invalid length below header",
+      "Zero checksum interpretation"
+    ],
+    "EvidenceIDs": [],
+    "References": []
+  },
+  {
+    "ID": 51,
+    "Name": "TLS Record Injection",
+    "Description": "Independent offline research specimens for tls record injection; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method51.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method51.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "TLS record sequencing",
+    "Protocol": "TLS",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "Handshake control",
+      "Warning alert before ClientHello",
+      "Alert interrupts fragmented handshake",
+      "ChangeCipherSpec before ClientHello",
+      "Alert after ClientHello",
+      "Incomplete record",
+      "Invalid record length",
+      "Application data before handshake"
+    ],
+    "EvidenceIDs": [
+      "TLS-OBSCURITY-2025"
+    ],
+    "References": [
+      {
+        "ID": "TLS-OBSCURITY-2025",
+        "Title": "Transport Layer Obscurity: Circumventing SNI Censorship on the TLS-Layer",
+        "URL": "https://doi.org/10.1109/SP61157.2025.00151",
+        "Kind": "PEER_REVIEWED_RESEARCH",
+        "PublicationDate": "2025-05",
+        "MeasurementDate": "Not extracted; publication date is not a measurement date",
+        "ExperimentDate": "MedoDPI local regression: 2026-12-05",
+        "Limitations": "Paper-specific historical results do not establish present-day country/ISP effectiveness or compatibility of these local fixtures. Verified against author university record and IEEE accepted-paper list on 2026-12-05."
+      }
+    ]
+  },
+  {
+    "ID": 52,
+    "Name": "TLS Record and Handshake Type/Length Manipulation",
+    "Description": "Independent offline research specimens for tls record and handshake type/length manipulation; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method52.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method52.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "TLS framing",
+    "Protocol": "TLS",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "Record control",
+      "Record length too long",
+      "Incomplete record header",
+      "Multiple handshake messages",
+      "Handshake length mismatch",
+      "Incomplete handshake",
+      "Unexpected handshake type",
+      "Handshake spans records",
+      "Nested extension length mismatch",
+      "Invalid record type",
+      "Record length too short"
+    ],
+    "EvidenceIDs": [
+      "TLS-OBSCURITY-2025"
+    ],
+    "References": [
+      {
+        "ID": "TLS-OBSCURITY-2025",
+        "Title": "Transport Layer Obscurity: Circumventing SNI Censorship on the TLS-Layer",
+        "URL": "https://doi.org/10.1109/SP61157.2025.00151",
+        "Kind": "PEER_REVIEWED_RESEARCH",
+        "PublicationDate": "2025-05",
+        "MeasurementDate": "Not extracted; publication date is not a measurement date",
+        "ExperimentDate": "MedoDPI local regression: 2026-12-05",
+        "Limitations": "Paper-specific historical results do not establish present-day country/ISP effectiveness or compatibility of these local fixtures. Verified against author university record and IEEE accepted-paper list on 2026-12-05."
+      }
+    ]
+  },
+  {
+    "ID": 53,
+    "Name": "SNI Byte and Extension Structure Variations",
+    "Description": "Independent offline research specimens for sni byte and extension structure variations; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method53.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method53.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "TLS SNI structure",
+    "Protocol": "TLS",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "TlsParser"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "ASCII hostname",
+      "Punycode hostname",
+      "Non-ASCII bytes",
+      "Invalid UTF-8",
+      "Null byte",
+      "Empty hostname",
+      "Trailing dot",
+      "Extension order",
+      "Absent SNI",
+      "Duplicate extension",
+      "SNI list length mismatch",
+      "Extension length mismatch",
+      "Truncated ClientHello",
+      "Duplicate host_name entries"
+    ],
+    "EvidenceIDs": [
+      "TLS-OBSCURITY-2025"
+    ],
+    "References": [
+      {
+        "ID": "TLS-OBSCURITY-2025",
+        "Title": "Transport Layer Obscurity: Circumventing SNI Censorship on the TLS-Layer",
+        "URL": "https://doi.org/10.1109/SP61157.2025.00151",
+        "Kind": "PEER_REVIEWED_RESEARCH",
+        "PublicationDate": "2025-05",
+        "MeasurementDate": "Not extracted; publication date is not a measurement date",
+        "ExperimentDate": "MedoDPI local regression: 2026-12-05",
+        "Limitations": "Paper-specific historical results do not establish present-day country/ISP effectiveness or compatibility of these local fixtures. Verified against author university record and IEEE accepted-paper list on 2026-12-05."
+      }
+    ]
+  },
+  {
+    "ID": 54,
+    "Name": "HTTP Host-Header-Aware Segmentation",
+    "Description": "Independent offline research specimens for http host-header-aware segmentation; preserves original bytes, parser policy and uncertainty.",
+    "Prerequisites": "Offline fixture; endpoint mode requires confirmed disposable loopback test.",
+    "Role": "offline",
+    "Status": "IMPLEMENTED",
+    "LiveStatus": "UNAVAILABLE",
+    "Implementation": "method54.go and shared protocol engines",
+    "Source": [
+      "MEDODPI — RESEARCH CATALOGUE EXPANSION METHODS 47–55.txt",
+      "internal/experiment/method54.go"
+    ],
+    "Type": "PROTOCOL_DIFFERENTIAL",
+    "Category": "HTTP Host segmentation",
+    "Protocol": "HTTP-STREAM",
+    "EvidenceLevel": "PARSER_TESTED",
+    "Privileges": "None for offline/loopback",
+    "Environment": "Offline fixtures or disposable loopback",
+    "EndpointRequirements": "No arbitrary target input; loopback endpoint only where supported",
+    "Dependencies": [
+      "ExperimentManager",
+      "ParserDifferentialFramework",
+      "TcpReassembly"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Limitations": [
+      "Offline parser acceptance does not establish endpoint acceptance or censorship evasion.",
+      "Linux namespace and live filtering execution are not implemented."
+    ],
+    "Evidence": "Local reproducible protocol interpretation only. No MedoDPI country/ISP effectiveness measurement.",
+    "Variants": [
+      "Contiguous Host control",
+      "Host header name split",
+      "Out-of-order segments",
+      "Duplicate segment",
+      "Retransmission",
+      "Incomplete stream",
+      "Conflicting overlap",
+      "Mixed synthetic decoy",
+      "Hostname split position",
+      "Incomplete HTTP termination",
+      "Padding header before Host",
+      "Padding header after Host",
+      "Host header mixed casing",
+      "Hostname mixed casing",
+      "Trailing-dot hostname",
+      "Linear spaces before hostname",
+      "HTAB before hostname",
+      "Conflicting duplicate Host fields",
+      "Header ordering",
+      "Padding and Host cross segment boundaries",
+      "Incomplete padded request"
+    ],
+    "EvidenceIDs": [],
+    "References": []
+  },
+  {
+    "ID": 55,
+    "Name": "TCP Urgent/OOB Data Interpretation Differential",
+    "Description": "Compare sequence-space urgent marks and separate application-delivery hypotheses while preserving the ordinary stream.",
+    "Prerequisites": "Offline generated fixture or Ethernet PCAP; no raw endpoint injection adapter is available.",
+    "Role": "offline",
+    "Status": "OFFLINE_IMPLEMENTED",
+    "LiveStatus": "UNSUPPORTED",
+    "Implementation": "method55.go with shared packet decoder, TCP tracker and differential engine",
+    "Source": [
+      "ADD METHOD 55 56 57.txt",
+      "internal/experiment/method55.go"
+    ],
+    "Type": "TCP_PROTOCOL_DIFFERENTIAL",
+    "Category": "TCP urgent information",
+    "Protocol": "TCP-URG",
+    "EvidenceLevel": "RFC_STANDARD",
+    "Evidence": "Protocol research and named observer hypotheses only. No kernel/application acceptance or present-day bypass effectiveness inferred.",
+    "References": [
+      {
+        "ID": "RFC9293",
+        "Title": "Transmission Control Protocol (TCP)",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9293.html",
+        "Kind": "RFC_STANDARD",
+        "PublicationDate": "2022-08",
+        "Authors": [
+          "Wesley Eddy (editor)"
+        ],
+        "Limitations": "Normative TCP behavior; no field circumvention measurement."
+      },
+      {
+        "ID": "RFC6093",
+        "Title": "On the Implementation of the TCP Urgent Mechanism",
+        "URL": "https://www.rfc-editor.org/rfc/rfc6093.html",
+        "Kind": "RFC_HISTORICAL_CONTEXT",
+        "PublicationDate": "2011-01",
+        "Limitations": "Obsoleted by RFC 9293; retained for implementation differences, not current normative precedence."
+      }
+    ],
+    "EvidenceIDs": [
+      "RFC9293",
+      "RFC6093"
+    ],
+    "Dependencies": [
+      "TcpEngine",
+      "PacketEngine",
+      "ParserDifferentialFramework",
+      "ExperimentManager",
+      "DpiEmulator"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Environment": "Offline generated or imported packet observations",
+    "EndpointRequirements": "UNSUPPORTED: no verified urgent socket, SYN/TFO replay or peer-segmentation endpoint adapter",
+    "Privileges": "None for offline parsing",
+    "Limitations": [
+      "Endpoint OS/kernel and application delivery remain NOT_MEASURED.",
+      "Capture offload and path MTU cannot be inferred from payload size alone.",
+      "Observer hypotheses share the decoder and are not independent measured TCP stacks."
+    ],
+    "Variants": [
+      "Ordinary stream control without URG",
+      "URG absent with nonzero pointer",
+      "URG with forward pointer",
+      "First-octet pointer boundary",
+      "Pointer at stream boundary",
+      "Urgent mark spans two segments",
+      "Out-of-order urgent segments",
+      "Retransmitted urgent indication",
+      "Multiple advancing urgent indications",
+      "Receding or reordered urgent pointer",
+      "Zero-offset urgent mark",
+      "Pointer beyond captured stream",
+      "Truncated urgent packet",
+      "Incomplete urgent stream",
+      "Inline application-delivery hypothesis",
+      "Separate-octet application-delivery hypothesis"
+    ]
+  },
+  {
+    "ID": 56,
+    "Name": "Client-Originated TCP SYN-Data Interpretation",
+    "Description": "Distinguish traditional client SYN payload, TFO options, handshake byte acknowledgement and unmeasured application delivery.",
+    "Prerequisites": "Offline generated fixture or Ethernet PCAP; no raw endpoint injection adapter is available.",
+    "Role": "offline",
+    "Status": "OFFLINE_IMPLEMENTED",
+    "LiveStatus": "UNSUPPORTED",
+    "Implementation": "method56.go with shared packet decoder, TCP tracker and differential engine",
+    "Source": [
+      "ADD METHOD 55 56 57.txt",
+      "internal/experiment/method56.go"
+    ],
+    "Type": "TCP_PROTOCOL_DIFFERENTIAL",
+    "Category": "TCP handshake data",
+    "Protocol": "TCP-SYN-DATA",
+    "EvidenceLevel": "RFC_STANDARD",
+    "Evidence": "Protocol research and named observer hypotheses only. No kernel/application acceptance or present-day bypass effectiveness inferred.",
+    "References": [
+      {
+        "ID": "RFC9293",
+        "Title": "Transmission Control Protocol (TCP)",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9293.html",
+        "Kind": "RFC_STANDARD",
+        "PublicationDate": "2022-08",
+        "Authors": [
+          "Wesley Eddy (editor)"
+        ],
+        "Limitations": "Normative TCP behavior; no field circumvention measurement."
+      },
+      {
+        "ID": "RFC7413",
+        "Title": "TCP Fast Open",
+        "URL": "https://www.rfc-editor.org/rfc/rfc7413.html",
+        "Kind": "RFC_EXPERIMENTAL",
+        "PublicationDate": "2014-12",
+        "Limitations": "Experimental protocol. Option presence does not validate a cookie or establish early application delivery."
+      }
+    ],
+    "EvidenceIDs": [
+      "RFC9293",
+      "RFC7413"
+    ],
+    "Dependencies": [
+      "TcpEngine",
+      "PacketEngine",
+      "ParserDifferentialFramework",
+      "ExperimentManager",
+      "DpiEmulator"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Environment": "Offline generated or imported packet observations",
+    "EndpointRequirements": "UNSUPPORTED: no verified urgent socket, SYN/TFO replay or peer-segmentation endpoint adapter",
+    "Privileges": "None for offline parsing",
+    "Limitations": [
+      "Endpoint OS/kernel and application delivery remain NOT_MEASURED.",
+      "Capture offload and path MTU cannot be inferred from payload size alone.",
+      "Observer hypotheses share the decoder and are not independent measured TCP stacks."
+    ],
+    "Variants": [
+      "Standard handshake without SYN payload",
+      "Traditional client SYN data",
+      "SYN without data control",
+      "Fast Open cookie request",
+      "Fast Open cookie present but unverified",
+      "Invalid Fast Open option length",
+      "Duplicate client SYN data",
+      "Retransmitted client SYN data",
+      "Reset during handshake",
+      "Incomplete SYN-only capture",
+      "SYN ACK outside sent sequence space",
+      "SYN-only acknowledgement and post-handshake retransmission",
+      "Truncated SYN packet"
+    ]
+  },
+  {
+    "ID": 57,
+    "Name": "TCP MSS Advertisement and Peer Segmentation Analysis",
+    "Description": "Compare directional MSS advertisements, optional MTU assumptions, variable headers and observed peer payload lengths.",
+    "Prerequisites": "Offline generated fixture or Ethernet PCAP; no raw endpoint injection adapter is available.",
+    "Role": "offline",
+    "Status": "OFFLINE_IMPLEMENTED",
+    "LiveStatus": "UNSUPPORTED",
+    "Implementation": "method57.go with shared packet decoder, TCP tracker and differential engine",
+    "Source": [
+      "ADD METHOD 55 56 57.txt",
+      "internal/experiment/method57.go"
+    ],
+    "Type": "TCP_PROTOCOL_DIFFERENTIAL",
+    "Category": "TCP MSS and segmentation",
+    "Protocol": "TCP-MSS",
+    "EvidenceLevel": "RFC_STANDARD",
+    "Evidence": "Protocol research and named observer hypotheses only. No kernel/application acceptance or present-day bypass effectiveness inferred.",
+    "References": [
+      {
+        "ID": "RFC9293",
+        "Title": "Transmission Control Protocol (TCP)",
+        "URL": "https://www.rfc-editor.org/rfc/rfc9293.html",
+        "Kind": "RFC_STANDARD",
+        "PublicationDate": "2022-08",
+        "Authors": [
+          "Wesley Eddy (editor)"
+        ],
+        "Limitations": "Normative TCP behavior; no field circumvention measurement."
+      },
+      {
+        "ID": "RFC6691",
+        "Title": "TCP Options and Maximum Segment Size (MSS)",
+        "URL": "https://www.rfc-editor.org/rfc/rfc6691.html",
+        "Kind": "RFC_HISTORICAL_CONTEXT",
+        "PublicationDate": "2012-07",
+        "Limitations": "Obsoleted by RFC 9293; MSS/header clarification, not exact segmentation or bypass evidence."
+      }
+    ],
+    "EvidenceIDs": [
+      "RFC9293",
+      "RFC6691"
+    ],
+    "Dependencies": [
+      "TcpEngine",
+      "PacketEngine",
+      "ParserDifferentialFramework",
+      "ExperimentManager",
+      "DpiEmulator"
+    ],
+    "Ownership": [
+      "OfflineAnalyzer",
+      "ExperimentManager"
+    ],
+    "Platforms": [
+      "windows",
+      "linux"
+    ],
+    "TestModes": [
+      "offline"
+    ],
+    "Environment": "Offline generated or imported packet observations",
+    "EndpointRequirements": "UNSUPPORTED: no verified urgent socket, SYN/TFO replay or peer-segmentation endpoint adapter",
+    "Privileges": "None for offline parsing",
+    "Limitations": [
+      "Endpoint OS/kernel and application delivery remain NOT_MEASURED.",
+      "Capture offload and path MTU cannot be inferred from payload size alone.",
+      "Observer hypotheses share the decoder and are not independent measured TCP stacks."
+    ],
+    "Variants": [
+      "IPv4 MSS advertisements",
+      "IPv6 MSS advertisements",
+      "Client MSS absent",
+      "Both MSS options absent",
+      "Smaller client MSS",
+      "Smaller server MSS",
+      "Bidirectional peer segmentation",
+      "TCP timestamp option overhead",
+      "IPv4 option overhead",
+      "Smaller-than-MSS payload",
+      "Payload at peer MSS bound",
+      "Retransmission repackaged into smaller ranges",
+      "Capture offload candidate",
+      "Peer handshake not captured",
+      "Invalid MSS option length",
+      "Zero wire MSS value",
+      "Known fixture MTU assumption"
+    ]
+  }
+]

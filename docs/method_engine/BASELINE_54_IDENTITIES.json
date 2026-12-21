@@ -1,0 +1,846 @@
+[
+  {
+    "ID": 1,
+    "Name": "Out-of-window TCP sequence insertion",
+    "Source": "internal/experiment/method01.go",
+    "SHA256": "01d4b645e5dacaa32b1e56d6b6eb30f70212f27c9ea194621fbe7d70a06d2864",
+    "Lines": 17,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Exclusive upper-window edge",
+      "Workbook upper edge plus one",
+      "Before-window range",
+      "In-window control"
+    ]
+  },
+  {
+    "ID": 2,
+    "Name": "TTL-limited decoy injection",
+    "Source": "internal/experiment/method02.go",
+    "SHA256": "2d38c797d2d853065eeff0fea815094417477e686f1cfc67b8153aff05db6a40",
+    "Lines": 14,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "TTL expires at first router",
+      "Normal TTL control",
+      "TTL 2 multi-hop model",
+      "TTL 3 multi-hop model",
+      "TTL 4 multi-hop model",
+      "TTL 5 multi-hop model",
+      "TTL 6 multi-hop model",
+      "TTL 7 multi-hop model",
+      "TTL 8 multi-hop model",
+      "TTL 9 multi-hop model",
+      "TTL 10 multi-hop model"
+    ]
+  },
+  {
+    "ID": 3,
+    "Name": "Corrupted TCP checksum insertion",
+    "Source": "internal/experiment/method03.go",
+    "SHA256": "d4015cffe3389ee462c1f372ad9984ddd69c8c7aef6ca0a0b2628a72b037336e",
+    "Lines": 12,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Corrupted TCP checksum",
+      "Valid checksum control",
+      "Invalid IPv4 header checksum"
+    ]
+  },
+  {
+    "ID": 4,
+    "Name": "Unsolicited TCP MD5 option",
+    "Source": "internal/experiment/method04.go",
+    "SHA256": "f6737d5212d1157a97140ba3c299f3128084d74ea69b384bb13487c328218fd4",
+    "Lines": 21,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Unsolicited placeholder MD5 option",
+      "No-option control",
+      "Short MD5 digest",
+      "Oversized MD5 digest"
+    ]
+  },
+  {
+    "ID": 5,
+    "Name": "TCP Timestamp / PAWS rejection",
+    "Source": "internal/experiment/method05.go",
+    "SHA256": "1bf8ad7cff22438e8ef2f204a604a2f80290863203250b1cc3baa9906989d637",
+    "Lines": 29,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Older timestamp",
+      "Fresh timestamp",
+      "Equal timestamp",
+      "0xFFFFFFFF serial-arithmetic case",
+      "Ambiguous half-range distance",
+      "Timestamp negotiation absent",
+      "Missing timestamp option"
+    ]
+  },
+  {
+    "ID": 6,
+    "Name": "In-order TCP data overlap",
+    "Source": "internal/experiment/method06.go",
+    "SHA256": "b94aaac992ae095b890c4ab4235ee6277032edd33e961f0caaf1e764d1c6021e",
+    "Lines": 31,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Conflicting overlap",
+      "Identical retransmission",
+      "Adjacent data",
+      "Reverse arrival",
+      "Missing range",
+      "Mixed synthetic decoy and control"
+    ]
+  },
+  {
+    "ID": 7,
+    "Name": "Tiny TLS-record boundary experiment",
+    "Source": "internal/experiment/method07.go",
+    "SHA256": "4be48ad405afcb689db9bc7f75abfc120f30498b077d00f9b785f74b5fecb721",
+    "Lines": 26,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "One-byte TLS records (default)",
+      "1-byte TLS records",
+      "2-byte TLS records",
+      "3-byte TLS records",
+      "4-byte TLS records",
+      "5-byte TLS records"
+    ]
+  },
+  {
+    "ID": 8,
+    "Name": "TCB creation with a false SYN",
+    "Source": "internal/experiment/method08.go",
+    "SHA256": "3c9a616bfca099aec7b362ddefab954a9ca30a055d7633bcbf16ce05549e75d9",
+    "Lines": 26,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "False SYN before genuine handshake"
+    ]
+  },
+  {
+    "ID": 9,
+    "Name": "Resynchronization followed by desynchronization",
+    "Source": "internal/experiment/method09.go",
+    "SHA256": "c083850e3724674488d28d05127ffb6bc53d02512ecba2a514c3d4909edd5097",
+    "Lines": 34,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Beyond-window insertion after handshake"
+    ]
+  },
+  {
+    "ID": 10,
+    "Name": "TCB teardown with an insertion RST",
+    "Source": "internal/experiment/method10.go",
+    "SHA256": "8022207bcc77602ae8579cd2e9cc37f5c37cf6c78fc8100656be86f6ad083d0f",
+    "Lines": 25,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Bad-checksum RST insertion"
+    ]
+  },
+  {
+    "ID": 11,
+    "Name": "TCB teardown plus TCB reversal",
+    "Source": "internal/experiment/method11.go",
+    "SHA256": "5b4fe378e76329b4667a939d45f78c57b1102b0ec707ecbdebbc6d7e8da53821",
+    "Lines": 31,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Pre-handshake fake SYN/ACK and post-handshake RST"
+    ]
+  },
+  {
+    "ID": 12,
+    "Name": "INTANG-style adaptive strategy selection",
+    "Source": "internal/experiment/method12.go",
+    "SHA256": "bedc2a0e2f3f9bace9028ba18a99552787e5cec9a5eb8c53e5d248c1505962dd",
+    "Lines": 84,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Profile-matched recent strategy selection"
+    ]
+  },
+  {
+    "ID": 13,
+    "Name": "Simultaneous open plus injected RST",
+    "Source": "internal/experiment/method13.go",
+    "SHA256": "183258e6dd9eb24429b688bfd888bc3415f9fd889a7e94b91d4bcc57af83266a",
+    "Lines": 10,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "RST then server SYN"
+    ]
+  },
+  {
+    "ID": 14,
+    "Name": "Simultaneous open with injected SYN load",
+    "Source": "internal/experiment/method14.go",
+    "SHA256": "2734594042b578769e3dc48d328ad897f853d999cffb2a4c38af8b22a43117d0",
+    "Lines": 10,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "SYN then SYN with payload"
+    ]
+  },
+  {
+    "ID": 15,
+    "Name": "Corrupted ACK in a SYN/ACK",
+    "Source": "internal/experiment/method15.go",
+    "SHA256": "134f7ea830eb55d44a7df85a37b732eff3b7daea53657e8bff9b58dddb8b58f8",
+    "Lines": 4,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Bad ACK SYN/ACK"
+    ]
+  },
+  {
+    "ID": 16,
+    "Name": "Corrupted ACK followed by injected load",
+    "Source": "internal/experiment/method16.go",
+    "SHA256": "f8364e61333224c46e87e3b009d9efbf840427db3cb8b9611235b95d63fe023a",
+    "Lines": 13,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Bad ACK before payload SYN/ACK",
+      "Reversed packet-order control"
+    ]
+  },
+  {
+    "ID": 17,
+    "Name": "TCP window reduction by SYN/ACK editing",
+    "Source": "internal/experiment/method17.go",
+    "SHA256": "9371ad48a997adfdfbfc69982fbd5a80a8b0aaa8bb628c588a44b86048241f3a",
+    "Lines": 11,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Window 10, Window Scale removed, MSS preserved"
+    ]
+  },
+  {
+    "ID": 18,
+    "Name": "Triple Load",
+    "Source": "internal/experiment/method18.go",
+    "SHA256": "ee29d6044fdae11036cb80c5f0ab61186b17e47f7fdeb9575889f439a82a1315",
+    "Lines": 16,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Three copies (default)",
+      "One copy control",
+      "Two copies control",
+      "Three copies"
+    ]
+  },
+  {
+    "ID": 19,
+    "Name": "Null Flags",
+    "Source": "internal/experiment/method19.go",
+    "SHA256": "84f08791c98ae1d3e324b02bd4469a8378b106ec27d2c1c29f553ea6def1e3ec",
+    "Lines": 4,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Null flags then ordinary SYN/ACK"
+    ]
+  },
+  {
+    "ID": 20,
+    "Name": "Innocuous Fingerprint injection",
+    "Source": "internal/experiment/method20.go",
+    "SHA256": "8a7ae56342a3d8ba85f41a93d9ff73e47d2fcacbe5791dff7b1ddba64e2e4c70",
+    "Lines": 9,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Bad-checksum HTTP fingerprint"
+    ]
+  },
+  {
+    "ID": 21,
+    "Name": "Double FIN packets",
+    "Source": "internal/experiment/method21.go",
+    "SHA256": "3a4e33be71178e38751a8e8478f0c122df20bf052e0025613aa234f0484e3a07",
+    "Lines": 17,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Two FINs (default)",
+      "One FIN control",
+      "Two FINs",
+      "Three FINs"
+    ]
+  },
+  {
+    "ID": 22,
+    "Name": "Nine ACKs",
+    "Source": "internal/experiment/method22.go",
+    "SHA256": "908492261c5bbc0b43b1718e3df498fd32b118b06a78c79715c53418cf984dee",
+    "Lines": 17,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Nine ACKs (default)",
+      "Nine ACKs legacy default",
+      "Nine ACKs legacy default",
+      "Nine ACKs legacy default",
+      "Nine ACKs legacy default",
+      "Nine ACKs legacy default",
+      "Nine ACKs legacy default",
+      "Nine ACKs legacy default",
+      "Eight ACKs control",
+      "Nine ACKs",
+      "Ten ACKs control"
+    ]
+  },
+  {
+    "ID": 23,
+    "Name": "Nine induced RSTs (server-side variant)",
+    "Source": "internal/experiment/method23.go",
+    "SHA256": "e42e2697b546069074fdc86723a2e36c160c4512087fc40f7879aef5ab4a293a",
+    "Lines": 13,
+    "ExistingStatus": "SIMULATED",
+    "ExistingVariants": [
+      "Nine bad-ACK SYN/ACKs then valid SYN/ACK"
+    ]
+  },
+  {
+    "ID": 24,
+    "Name": "HTTP Request Smuggling — CL/TE Parser Differential",
+    "Source": "internal/experiment/method24.go",
+    "SHA256": "4cfa13720571c23bff8ac7a2be6c31e29ae78a8e4c56fd7c877d741060babdea",
+    "Lines": 35,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "CL/TE ambiguity",
+      "Unambiguous Content-Length control",
+      "Conflicting Content-Length values",
+      "Unambiguous chunked control",
+      "Decoy header",
+      "OPTIONS request",
+      "Linear whitespace",
+      "Non-standard version",
+      "Incomplete termination"
+    ]
+  },
+  {
+    "ID": 25,
+    "Name": "Absolute-URI / Host Header Disagreement",
+    "Source": "internal/experiment/method25.go",
+    "SHA256": "d7fb9ff3367f48298394965136b393e8d7173f1c2ecec5f031bd94da18008e25",
+    "Lines": 35,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Absolute URI and Host disagreement",
+      "Matching authority control",
+      "Percent-encoded authority",
+      "Duplicate Host fields",
+      "Absolute URI without Host"
+    ]
+  },
+  {
+    "ID": 26,
+    "Name": "HTTP/1.0 Downgrade with Conflicting Host Interpretation",
+    "Source": "internal/experiment/method26.go",
+    "SHA256": "bda8fb1dde381b0c4b0686ef52e79af6350df0ee0eb90fd9e42f2ff373d5c83b",
+    "Lines": 35,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "HTTP/1.0 authority disagreement",
+      "HTTP/1.0 Host control",
+      "Absolute target without Host",
+      "Duplicate Host fields",
+      "Origin target without Host"
+    ]
+  },
+  {
+    "ID": 27,
+    "Name": "HTTP/2 Cleartext / h2c Framing",
+    "Source": "internal/experiment/method27.go",
+    "SHA256": "e39b7de7083a2932a0476a4a20cc3796f57a0966d963fe0614cbe7db4347a01c",
+    "Lines": 30,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Prior-knowledge h2c",
+      "HTTP/1.1 upgrade request",
+      "Incomplete preface",
+      "Truncated frame",
+      "Invalid SETTINGS stream ID",
+      "Excessive declared frame length"
+    ]
+  },
+  {
+    "ID": 28,
+    "Name": "HTTP Delimiter and Line-Ending Ambiguity",
+    "Source": "internal/experiment/method28.go",
+    "SHA256": "512a3ef57eee4f34da8f2834abc436fcee20c2272bbe6dbc8d519e279ec9434b",
+    "Lines": 35,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "LF only",
+      "CRLF control",
+      "Leading CRLF",
+      "HTAB after colon",
+      "Obsolete header folding",
+      "Whitespace before colon",
+      "Request-line HTAB",
+      "Nonstandard HTTP/1.2 version",
+      "Decoy header",
+      "OPTIONS with HTAB",
+      "Bare CR"
+    ]
+  },
+  {
+    "ID": 29,
+    "Name": "Deep DNS Compression-Pointer Chain",
+    "Source": "internal/experiment/method29.go",
+    "SHA256": "79903721a2bd97e2c3b632d3a3455357fcdc17b3ea9cd8c27eb5f6adc5e8a81f",
+    "Lines": 32,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Deep 40-pointer chain",
+      "Uncompressed control",
+      "Pointer loop",
+      "Out-of-bounds pointer",
+      "40-pointer chain",
+      "50-pointer chain",
+      "60-pointer chain",
+      "70-pointer chain",
+      "80-pointer chain",
+      "90-pointer chain",
+      "100-pointer chain"
+    ]
+  },
+  {
+    "ID": 30,
+    "Name": "DNS Header Flag and Record-Count Inconsistency",
+    "Source": "internal/experiment/method30.go",
+    "SHA256": "0155fd0e9a7bf6ac459691826e2ed20c48c49a945ab729a776966b548778aa0a",
+    "Lines": 32,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "ANCOUNT mismatch",
+      "Valid control",
+      "TC flag",
+      "Reserved Z flag",
+      "NSCOUNT mismatch",
+      "ARCOUNT mismatch",
+      "Nonstandard OPCODE",
+      "Response QR flag",
+      "AD flag",
+      "CD flag",
+      "Valid EDNS OPT additional record"
+    ]
+  },
+  {
+    "ID": 31,
+    "Name": "QUIC ACK Frame Prefixing",
+    "Source": "internal/experiment/method31.go",
+    "SHA256": "b242844d4dfd05bdd924a07759c82b2a393e9c08d9098c250d69720d13d68405",
+    "Lines": 31,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "ACK before CRYPTO",
+      "ACK after CRYPTO",
+      "Underflowing ACK range"
+    ]
+  },
+  {
+    "ID": 32,
+    "Name": "QUIC High-Offset Decoy CRYPTO Frame",
+    "Source": "internal/experiment/method32.go",
+    "SHA256": "6f5b5593d4f38a3ba9d251db87282244bba945a5a8b2bb350a51dbccb5a470d9",
+    "Lines": 31,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "High-offset 4096 decoy",
+      "Overlapping offset 32",
+      "Beyond bounded CRYPTO buffer"
+    ]
+  },
+  {
+    "ID": 33,
+    "Name": "Multiple QUIC ClientHello Messages",
+    "Source": "internal/experiment/method33.go",
+    "SHA256": "289dedd67198a5131a1e6945414f804194f16bfdf427c827d379b633172f1c10",
+    "Lines": 31,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Two ClientHellos in separate frames",
+      "Two ClientHellos in one frame",
+      "Duplicate identical CRYPTO frame"
+    ]
+  },
+  {
+    "ID": 34,
+    "Name": "QUIC SNI Punycode-Style Confusion",
+    "Source": "internal/experiment/method34.go",
+    "SHA256": "7c81912de2f133051c18267b4c631158a31bd6189471aa2847ce48626fe403bf",
+    "Lines": 31,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Valid Punycode A-label",
+      "Invalid Punycode-like name",
+      "Unicode hostname"
+    ]
+  },
+  {
+    "ID": 35,
+    "Name": "Selective Filtering of Suspected Incoming RST/FIN Responses",
+    "Source": "internal/experiment/method35.go",
+    "SHA256": "fcdb923f2d19f9bae80706b147ab98aa19d033db7d31f762da65010512464113",
+    "Lines": 59,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Receive-sequence-consistent RST",
+      "Out-of-window RST",
+      "FIN consistency check"
+    ]
+  },
+  {
+    "ID": 36,
+    "Name": "Triple-SYN Sequence Manipulation",
+    "Source": "internal/experiment/method36.go",
+    "SHA256": "47de24634e13c2fcc0d81689dc83efabcdb7fb38d24791804a1135cdad38cff4",
+    "Lines": 47,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "SYN/changed-ISN/SYN",
+      "Same-ISN retransmission control",
+      "Reverse ISN order",
+      "Ordinary handshake control"
+    ]
+  },
+  {
+    "ID": 37,
+    "Name": "TLS Sub-Header Fragmentation",
+    "Source": "internal/experiment/method37.go",
+    "SHA256": "d0dca1b6b2da8350f0dcfaa711e9805df214d243937f687d30d27eadcb060381",
+    "Lines": 38,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "TCP sub-header fragmentation",
+      "TLS handshake header split across records",
+      "Unfragmented control",
+      "One-byte first record"
+    ]
+  },
+  {
+    "ID": 38,
+    "Name": "Mixed TLS Record Versions",
+    "Source": "internal/experiment/method38.go",
+    "SHA256": "81b5902bbb25cce70db30ce3e2a133884d4b0488dda0c8594bbac0ac3f6efaa5",
+    "Lines": 57,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Mixed record versions",
+      "Uniform control",
+      "TLS 1.0 record version",
+      "Handshake legacy version",
+      "Supported Versions extension",
+      "Unusual Supported Versions value",
+      "Unusual handshake legacy version"
+    ]
+  },
+  {
+    "ID": 39,
+    "Name": "SNI-Adaptive TLS Fragmentation",
+    "Source": "internal/experiment/method39.go",
+    "SHA256": "2549b3486795aa2654d249b1659d45630ffb14a67b72b0b327e9a24aaee37659",
+    "Lines": 48,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Split inside SNI",
+      "Split before SNI",
+      "Split after SNI",
+      "Unsplit ClientHello control"
+    ]
+  },
+  {
+    "ID": 40,
+    "Name": "ClientHello Size Inflation",
+    "Source": "internal/experiment/method40.go",
+    "SHA256": "65be87274bc03ce4bad372b0b762ea23ba012e2fd86643c723868ffad8f15d3d",
+    "Lines": 29,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Default padding 4096 bytes, or explicit Padding",
+      "Default padding 8192 bytes, or explicit Padding",
+      "Default padding 12288 bytes, or explicit Padding",
+      "Default padding 16384 bytes, or explicit Padding",
+      "Default padding 20480 bytes, or explicit Padding",
+      "Default padding 24576 bytes, or explicit Padding",
+      "Default padding 28672 bytes, or explicit Padding",
+      "Default padding 32768 bytes, or explicit Padding",
+      "Default padding 36864 bytes, or explicit Padding",
+      "Default padding 40960 bytes, or explicit Padding",
+      "Default padding 45056 bytes, or explicit Padding"
+    ]
+  },
+  {
+    "ID": 41,
+    "Name": "Protocol-Preface Priming",
+    "Source": "internal/experiment/method41.go",
+    "SHA256": "2d03aef54e4f789f43f71d245a712ab264d8915998df42000aa468296fe01290",
+    "Lines": 23,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "HTTP preface then SSH",
+      "SSH control",
+      "HTTP preface then TLS",
+      "Incomplete HTTP prefix",
+      "Unrecognized binary prefix"
+    ]
+  },
+  {
+    "ID": 42,
+    "Name": "QUICstep Connection Migration",
+    "Source": "internal/experiment/method42.go",
+    "SHA256": "182e1c53e3e9d6ea55107a2e0ba7361f8b9999bb45b5e5f901c751f9642673d9",
+    "Lines": 120,
+    "ExistingStatus": "LOCAL_ENDPOINT_AVAILABLE",
+    "ExistingVariants": [
+      "Authenticated local path migration"
+    ]
+  },
+  {
+    "ID": 43,
+    "Name": "DNS Forward-Pointer and Extended-Section Name Placement",
+    "Source": "internal/experiment/method43.go",
+    "SHA256": "469f4afbe695f13690bf1d4917ea2ef1de2881ef4ced49a24de5dde27b5b11a5",
+    "Lines": 32,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Forward pointer into additional owner",
+      "Uncompressed control",
+      "Padding and forward pointer in EDNS option",
+      "Additional-section backward pointer",
+      "EDNS0 padding control",
+      "Split-label backward pointer",
+      "Out-of-bounds pointer",
+      "Compression loop"
+    ]
+  },
+  {
+    "ID": 44,
+    "Name": "DNS Multi-Question and QDCOUNT Interpretation",
+    "Source": "internal/experiment/method44.go",
+    "SHA256": "8fe2b9f385d2a322f26607e44cdb781e859802a28c77498a624577d92616d796",
+    "Lines": 32,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Two questions with separate hostnames",
+      "Single-question control",
+      "Three questions",
+      "Declared count exceeds question data",
+      "Different QTYPE values",
+      "Different QCLASS values",
+      "Second question points to first",
+      "Truncated second question",
+      "Undeclared second question",
+      "Decoy-domain second question"
+    ]
+  },
+  {
+    "ID": 45,
+    "Name": "QUIC Reserved-Bit Interpretation",
+    "Source": "internal/experiment/method45.go",
+    "SHA256": "f731d0d6804a0da7797f53de233a52f619a539036404f80882bb7b846fe1ae67",
+    "Lines": 31,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Authenticated reserved bit 0x04",
+      "Zero reserved-bit control",
+      "Authenticated reserved bit 0x08",
+      "Both reserved bits",
+      "Truncated protected packet",
+      "Unsupported version",
+      "Unauthenticated header mutation",
+      "Malformed connection ID length"
+    ]
+  },
+  {
+    "ID": 46,
+    "Name": "QUIC CRYPTO Frame Fragmentation",
+    "Source": "internal/experiment/method46.go",
+    "SHA256": "704d31a3e7e8f819d3ea66ce643fee7270f5c4e88b5d39149b6f3d1211521497",
+    "Lines": 31,
+    "ExistingStatus": "OFFLINE_AVAILABLE",
+    "ExistingVariants": [
+      "Multiple CRYPTO frames in one packet",
+      "Contiguous control",
+      "CRYPTO across two coalesced packets",
+      "Reverse frame arrival",
+      "Missing byte range",
+      "Identical overlap",
+      "Conflicting overlap",
+      "Truncated handshake stream",
+      "Invalid CRYPTO length",
+      "Reverse packet arrival",
+      "Duplicate CRYPTO range"
+    ]
+  },
+  {
+    "ID": 47,
+    "Name": "TCP Multi-Split and Segment-Reordering Analysis",
+    "Source": "internal/experiment/method47.go",
+    "SHA256": "248b9ea3b63b697fc5db6a41d263a41a01eb757ebce4e9901bb74efa2eca3821",
+    "Lines": 46,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "Contiguous baseline",
+      "Multiple split boundaries",
+      "Out-of-order arrival",
+      "Duplicate segment",
+      "Retransmitted segment",
+      "Missing segment",
+      "Conflicting overlap",
+      "Mixed synthetic decoy and control bytes",
+      "Simultaneous flows"
+    ]
+  },
+  {
+    "ID": 48,
+    "Name": "IP Fragmentation and Reassembly Differential",
+    "Source": "internal/experiment/method48.go",
+    "SHA256": "06c927cb46d8f29f4a5d48c78682064d88bff3fed2c222d728b570ab30398ed9",
+    "Lines": 92,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "Unfragmented control",
+      "Complete fragmented datagram",
+      "Out-of-order fragments",
+      "Duplicate fragment",
+      "Missing final fragment",
+      "Truncated fragment",
+      "Invalid fragment length",
+      "Conflicting overlap",
+      "Reassembly timeout",
+      "Alternate IP version"
+    ]
+  },
+  {
+    "ID": 49,
+    "Name": "IPv6 Extension-Header Interpretation Differential",
+    "Source": "internal/experiment/method49.go",
+    "SHA256": "6cf5331862576fb2994cced98e46056f8f3331b169395101876615f564fcd606",
+    "Lines": 51,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "No extension headers",
+      "Hop-by-Hop and Destination Options chain",
+      "Destination Options",
+      "Hop-by-Hop Options",
+      "Fragment Header",
+      "Atomic Fragment",
+      "Routing and Destination Options",
+      "Unknown Next Header",
+      "Invalid extension length",
+      "Truncated extension",
+      "Invalid Hop-by-Hop order"
+    ]
+  },
+  {
+    "ID": 50,
+    "Name": "UDP Length-Field and Datagram-Padding Differential",
+    "Source": "internal/experiment/method50.go",
+    "SHA256": "12c39f27bf6b0939773c6242c257b0d77c6d048c1db27a1715e027d3d3aa8f8b",
+    "Lines": 74,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "IPv4 control",
+      "IPv6 control",
+      "Short declared length",
+      "Long declared length",
+      "Captured length mismatch",
+      "Truncated datagram",
+      "Ethernet trailing padding",
+      "Invalid checksum",
+      "Unsupported zero length",
+      "Invalid length below header",
+      "Zero checksum interpretation"
+    ]
+  },
+  {
+    "ID": 51,
+    "Name": "TLS Record Injection",
+    "Source": "internal/experiment/method51.go",
+    "SHA256": "ac51061ff3b2ac81ca66ca22c951ec1706c33fd62a2b53ad4041f90b72a41a09",
+    "Lines": 44,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "Handshake control",
+      "Warning alert before ClientHello",
+      "Alert interrupts fragmented handshake",
+      "ChangeCipherSpec before ClientHello",
+      "Alert after ClientHello",
+      "Incomplete record",
+      "Invalid record length",
+      "Application data before handshake"
+    ]
+  },
+  {
+    "ID": 52,
+    "Name": "TLS Record and Handshake Type/Length Manipulation",
+    "Source": "internal/experiment/method52.go",
+    "SHA256": "09c0c25964b3efc9eefa5c3aec23c8b19627cf8ee7f354272f0f14d1467311ac",
+    "Lines": 48,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "Record control",
+      "Record length too long",
+      "Incomplete record header",
+      "Multiple handshake messages",
+      "Handshake length mismatch",
+      "Incomplete handshake",
+      "Unexpected handshake type",
+      "Handshake spans records",
+      "Nested extension length mismatch",
+      "Invalid record type",
+      "Record length too short"
+    ]
+  },
+  {
+    "ID": 53,
+    "Name": "SNI Byte and Extension Structure Variations",
+    "Source": "internal/experiment/method53.go",
+    "SHA256": "417919d469b98f2d5d81a10bc3979dae46025dc9efd34cb7d7812c3dc38162e0",
+    "Lines": 146,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "ASCII hostname",
+      "Punycode hostname",
+      "Non-ASCII bytes",
+      "Invalid UTF-8",
+      "Null byte",
+      "Empty hostname",
+      "Trailing dot",
+      "Extension order",
+      "Absent SNI",
+      "Duplicate extension",
+      "SNI list length mismatch",
+      "Extension length mismatch",
+      "Truncated ClientHello",
+      "Duplicate host_name entries"
+    ]
+  },
+  {
+    "ID": 54,
+    "Name": "HTTP Host-Header-Aware Segmentation",
+    "Source": "internal/experiment/method54.go",
+    "SHA256": "4af3ee88029ea3d64b42cf8c4a81d5645524c5c6c8c747ce59b12b42345b1c4f",
+    "Lines": 30,
+    "ExistingStatus": "IMPLEMENTED",
+    "ExistingVariants": [
+      "Contiguous Host control",
+      "Host header name split",
+      "Out-of-order segments",
+      "Duplicate segment",
+      "Retransmission",
+      "Incomplete stream",
+      "Conflicting overlap",
+      "Mixed synthetic decoy",
+      "Hostname split position",
+      "Incomplete HTTP termination"
+    ]
+  }
+]

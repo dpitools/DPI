@@ -1,0 +1,106 @@
+[
+  {
+    "ID": "crossrefparser",
+    "URL": "https://api.crossref.org/works?query=HTTP%20DNS%20QUIC%20censorship%20parser&rows=5",
+    "HTTP": 200,
+    "Bytes": 57611,
+    "Local": "docs\\research\\source-crossrefparser.json",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "crossrefquicstep",
+    "URL": "https://api.crossref.org/works?query.title=QUICstep&rows=3",
+    "HTTP": 200,
+    "Bytes": 4166,
+    "Local": "docs\\research\\source-crossrefquicstep.json",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "geneva2020",
+    "URL": "https://www.cs.umd.edu/~dml/papers/geneva_sigcomm20.pdf",
+    "HTTP": 200,
+    "Bytes": 641976,
+    "Local": "docs\\research\\source-geneva2020.pdf",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "genevaweb",
+    "URL": "https://geneva.cs.umd.edu/",
+    "HTTP": 200,
+    "Bytes": 22086,
+    "Local": "docs\\research\\source-genevaweb.html",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "intang2017",
+    "URL": "https://www.cs.ucr.edu/~zhiyunq/pub/imc17_censorship_tcp.pdf",
+    "HTTP": 200,
+    "Bytes": 756801,
+    "Local": "docs\\research\\source-intang2017.pdf",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "iran2020",
+    "URL": "https://www.usenix.org/system/files/foci20-paper-bock.pdf",
+    "HTTP": 200,
+    "Bytes": 150002,
+    "Local": "docs\\research\\source-iran2020.pdf",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc1035",
+    "URL": "https://www.rfc-editor.org/rfc/rfc1035.txt",
+    "HTTP": 200,
+    "Bytes": 122549,
+    "Local": "docs\\research\\source-rfc1035.txt",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc8446",
+    "URL": "https://www.rfc-editor.org/rfc/rfc8446.txt",
+    "HTTP": 200,
+    "Bytes": 337736,
+    "Local": "docs\\research\\source-rfc8446.txt",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc9000",
+    "URL": "https://www.rfc-editor.org/rfc/rfc9000.txt",
+    "HTTP": 200,
+    "Bytes": 403442,
+    "Local": "docs\\research\\source-rfc9000.txt",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc9001",
+    "URL": "https://www.rfc-editor.org/rfc/rfc9001.txt",
+    "HTTP": 200,
+    "Bytes": 126175,
+    "Local": "docs\\research\\source-rfc9001.txt",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc9112",
+    "URL": "https://www.rfc-editor.org/rfc/rfc9112.txt",
+    "HTTP": 200,
+    "Bytes": 109913,
+    "Local": "docs\\research\\source-rfc9112.txt",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc9113",
+    "URL": "https://www.rfc-editor.org/rfc/rfc9113.txt",
+    "HTTP": 200,
+    "Bytes": 191811,
+    "Local": "docs\\research\\source-rfc9113.txt",
+    "Retrieved": "2026-12-04"
+  },
+  {
+    "ID": "rfc9293",
+    "URL": "https://www.rfc-editor.org/rfc/rfc9293.txt",
+    "HTTP": 200,
+    "Bytes": 263696,
+    "Local": "docs\\research\\source-rfc9293.txt",
+    "Retrieved": "2026-12-04"
+  }
+]

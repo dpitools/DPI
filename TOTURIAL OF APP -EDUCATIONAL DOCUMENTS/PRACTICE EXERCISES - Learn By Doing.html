@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Practice Exercises - MedoDPI Hands-On Learning</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            line-height: 1.8;
+            color: #1f2937;
+            background: #f3f4f6;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        h1 {
+            color: #0d9488;
+            font-size: 2.5em;
+            margin-bottom: 15px;
+            border-bottom: 4px solid #0d9488;
+            padding-bottom: 15px;
+        }
+        h2 {
+            color: #2563eb;
+            font-size: 1.8em;
+            margin-top: 40px;
+            margin-bottom: 15px;
+            padding-left: 15px;
+            border-left: 5px solid #2563eb;
+        }
+        h3 {
+            color: #7c3aed;
+            font-size: 1.4em;
+            margin-top: 25px;
+            margin-bottom: 12px;
+        }
+        .intro {
+            background: linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%);
+            padding: 25px;
+            border-radius: 12px;
+            border: 2px solid #0ea5e9;
+            margin: 25px 0;
+        }
+        .exercise {
+            background: #fef3c7;
+            border: 2px solid #f59e0b;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 25px 0;
+        }
+        .exercise-header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .exercise-number {
+            background: #f59e0b;
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.3em;
+            flex-shrink: 0;
+        }
+        .exercise-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #92400e;
+        }
+        .difficulty {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        .easy { background: #d1fae5; color: #065f46; }
+        .medium { background: #fed7aa; color: #9a3412; }
+        .hard { background: #fecaca; color: #991b1b; }
+        .challenge { background: #e9d5ff; color: #581c87; }
+        .task-list {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        .task-list li {
+            margin: 10px 0;
+            padding-left: 10px;
+        }
+        .hint {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+            padding: 15px;
+            margin: 15px 0;
+            border-radius: 5px;
+        }
+        .solution {
+            background: #f3f4f6;
+            border: 2px dashed #9ca3af;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .solution summary {
+            cursor: pointer;
+            font-weight: bold;
+            color: #4b5563;
+            user-select: none;
+            font-size: 1.1em;
+        }
+        .solution-content {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #d1d5db;
+        }
+        code {
+            background: #1f2937;
+            color: #10b981;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+        pre {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 20px;
+            border-radius: 8px;
+            overflow-x: auto;
+            margin: 15px 0;
+        }
+        pre code {
+            background: none;
+            padding: 0;
+            color: #10b981;
+        }
+        .checkpoint {
+            background: #dcfce7;
+            border: 2px solid #16a34a;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 25px 0;
+        }
+        .checkpoint h4 {
+            color: #166534;
+            margin-bottom: 10px;
+        }
+        .learning-goal {
+            background: #ede9fe;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #8b5cf6;
+            margin: 20px 0;
+        }
+        .learning-goal strong {
+            color: #6b21a8;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 12px;
+            text-align: left;
+        }
+        th {
+            background: #f9fafb;
+            font-weight: bold;
+        }
+        .quiz {
+            background: #fef2f2;
+            border: 2px solid #ef4444;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+        .quiz-question {
+            font-weight: bold;
+            color: #991b1b;
+            margin: 15px 0 10px 0;
+        }
+        .project-box {
+            background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);
+            border: 3px solid #d97706;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 30px 0;
+        }
+        .project-box h3 {
+            color: #92400e;
+            margin-top: 0;
+        }
+        ul, ol {
+            margin: 15px 0;
+            padding-left: 30px;
+        }
+        li {
+            margin: 8px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Practice Exercises: Learn By Doing</h1>
+        
+        <div class="intro">
+            <p><strong>💪 Hands-On Learning!</strong> Reading tutorials is great, but you learn programming by <em>doing</em>. These exercises help you:</p>
+            <ul>
+                <li>✅ Practice using the MedoDPI app</li>
+                <li>✅ Understand networking concepts through experimentation</li>
+                <li>✅ Build confidence with real tasks</li>
+                <li>✅ Learn troubleshooting and problem-solving</li>
+            </ul>
+            <p><strong>How to use this guide:</strong> Start with Exercise 1 and work your way up. Each exercise builds on previous ones. Don't skip ahead!</p>
+        </div>
+
+        <!-- LEVEL 1: BEGINNER -->
+        <h2>🌟 Level 1: Getting Started (Beginner)</h2>
+        <p>These exercises help you get comfortable with the basics.</p>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">1</div>
+                <div>
+                    <div class="exercise-title">Install and Launch MedoDPI</div>
+                    <span class="difficulty easy">EASY</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> How to start the app and access the dashboard
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Download the MedoDPI binary for your operating system</li>
+                    <li>Open a terminal/command prompt</li>
+                    <li>Navigate to the folder where you downloaded it</li>
+                    <li>Run: <code>./medodpi</code> (Linux/Mac) or <code>medodpi.exe</code> (Windows)</li>
+                    <li>Verify the app opened Firefox automatically</li>
+                    <li>If not, manually open: <code>http://127.0.0.1:8787</code></li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Hint:</strong> On Linux/Mac, you might need to make it executable first: <code>chmod +x medodpi</code>
+            </div>
+
+            <div class="checkpoint">
+                <h4>✅ Success Checkpoint</h4>
+                <p>You know you succeeded when:</p>
+                <ul>
+                    <li>You see the MedoDPI dashboard in your browser</li>
+                    <li>The dashboard shows "Server Status: Running"</li>
+                    <li>No error messages appear in the terminal</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">2</div>
+                <div>
+                    <div class="exercise-title">Explore the Dashboard</div>
+                    <span class="difficulty easy">EASY</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> Navigate the user interface and find key features
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Find and click on the "Methods" section</li>
+                    <li>Count how many methods are available (should be 57)</li>
+                    <li>Navigate to "Capture History"</li>
+                    <li>Find the "Settings" page</li>
+                    <li>Look at the "Statistics" or "Dashboard" overview</li>
+                </ol>
+            </div>
+
+            <div class="checkpoint">
+                <h4>✅ Success Checkpoint</h4>
+                <p>You can confidently navigate between:</p>
+                <ul>
+                    <li>Dashboard / Home</li>
+                    <li>Methods list</li>
+                    <li>Capture history</li>
+                    <li>Settings</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">3</div>
+                <div>
+                    <div class="exercise-title">Run Your First Baseline Test</div>
+                    <span class="difficulty easy">EASY</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> Execute a simple network test and view results
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Go to the Methods page</li>
+                    <li>Find "Method 01"</li>
+                    <li>Click "Run Test" or similar button</li>
+                    <li>Use the default test URL (or use: <code>http://example.com</code>)</li>
+                    <li>Wait for the test to complete</li>
+                    <li>View the results</li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Hint:</strong> Some tests need administrator privileges. If you get a permission error, restart the app as admin/sudo.
+            </div>
+
+            <div class="checkpoint">
+                <h4>✅ Success Checkpoint</h4>
+                <p>You successfully ran a test when:</p>
+                <ul>
+                    <li>The test shows "Completed" status</li>
+                    <li>You see packet capture data</li>
+                    <li>Results show timestamps and packet counts</li>
+                </ul>
+            </div>
+
+            <details class="solution">
+                <summary>🔍 Show Expected Results</summary>
+                <div class="solution-content">
+                    <p><strong>What You Should See:</strong></p>
+                    <ul>
+                        <li><strong>Baseline phase:</strong> Normal connection captured</li>
+                        <li><strong>Packets:</strong> 10-50 packets typically (DNS, TCP, HTTP)</li>
+                        <li><strong>Duration:</strong> Usually 100-500 milliseconds</li>
+                        <li><strong>Status:</strong> Success (green) if connection worked</li>
+                    </ul>
+                </div>
+            </details>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">4</div>
+                <div>
+                    <div class="exercise-title">Analyze Captured Packets</div>
+                    <span class="difficulty medium">MEDIUM</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> Read packet capture data and identify protocols
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Open the capture from Exercise 3</li>
+                    <li>Find the <strong>DNS query</strong> packet (usually first)</li>
+                    <li>Find the <strong>TCP SYN</strong> packet (connection start)</li>
+                    <li>Find the <strong>HTTP GET request</strong></li>
+                    <li>Find the <strong>HTTP 200 OK response</strong></li>
+                    <li>Write down the timestamp for each of these</li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Hint:</strong> Packets are usually sorted by time. Use the protocol filter to show only specific types (DNS, TCP, HTTP).
+            </div>
+
+            <div class="quiz">
+                <div class="quiz-question">📝 Quiz Question 1:</div>
+                <p>Which packet type appears FIRST in a typical web connection?</p>
+                <ul>
+                    <li>A) HTTP GET</li>
+                    <li>B) TCP SYN</li>
+                    <li>C) DNS Query</li>
+                    <li>D) TLS Handshake</li>
+                </ul>
+                
+                <details class="solution">
+                    <summary>Show Answer</summary>
+                    <div class="solution-content">
+                        <p><strong>Answer: C) DNS Query</strong></p>
+                        <p><strong>Why:</strong> Before connecting to a server, your computer must look up the server's IP address using DNS. The order is:</p>
+                        <ol>
+                            <li>DNS Query → DNS Response (find the IP)</li>
+                            <li>TCP SYN → SYN-ACK → ACK (establish connection)</li>
+                            <li>HTTP GET (request the webpage)</li>
+                            <li>HTTP 200 OK (server sends the page)</li>
+                        </ol>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- LEVEL 2: INTERMEDIATE -->
+        <h2>🔥 Level 2: Intermediate Challenges</h2>
+        <p>Now that you understand the basics, let's explore different methods and compare results.</p>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">5</div>
+                <div>
+                    <div class="exercise-title">Compare Baseline vs Experiment</div>
+                    <span class="difficulty medium">MEDIUM</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> Understand the difference between normal and modified traffic
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Run Method 01 against <code>http://example.com</code></li>
+                    <li>Look at BOTH the baseline and experiment phases</li>
+                    <li>Compare the number of packets in each phase</li>
+                    <li>Compare the total duration</li>
+                    <li>Compare the packet sizes</li>
+                    <li>Write down 3 differences you notice</li>
+                </ol>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Metric</th>
+                        <th>Baseline (Normal)</th>
+                        <th>Experiment (Method 01)</th>
+                        <th>Difference?</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Total Packets</td>
+                        <td>________</td>
+                        <td>________</td>
+                        <td>________</td>
+                    </tr>
+                    <tr>
+                        <td>Duration (ms)</td>
+                        <td>________</td>
+                        <td>________</td>
+                        <td>________</td>
+                    </tr>
+                    <tr>
+                        <td>Success?</td>
+                        <td>________</td>
+                        <td>________</td>
+                        <td>________</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="hint">
+                <strong>💡 Hint:</strong> Method 01 fragments the HTTP request. You should see more packets in the experiment phase because one request is split into multiple pieces.
+            </div>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">6</div>
+                <div>
+                    <div class="exercise-title">Test Different Websites</div>
+                    <span class="difficulty medium">MEDIUM</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> How different sites produce different network patterns
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Run Method 01 against THREE different websites:
+                        <ul>
+                            <li><code>http://example.com</code> (simple, plain HTML)</li>
+                            <li><code>https://www.google.com</code> (HTTPS, modern)</li>
+                            <li><code>http://neverssl.com</code> (designed for testing)</li>
+                        </ul>
+                    </li>
+                    <li>Compare the results</li>
+                    <li>Notice the differences between HTTP and HTTPS captures</li>
+                </ol>
+            </div>
+
+            <div class="quiz">
+                <div class="quiz-question">📝 Quiz Question 2:</div>
+                <p>What additional packets do you see with HTTPS that you don't see with HTTP?</p>
+                
+                <details class="solution">
+                    <summary>Show Answer</summary>
+                    <div class="solution-content">
+                        <p><strong>Answer: TLS/SSL Handshake packets</strong></p>
+                        <p>HTTPS includes:</p>
+                        <ul>
+                            <li><strong>Client Hello:</strong> Browser says "I want encryption"</li>
+                            <li><strong>Server Hello:</strong> Server responds with certificate</li>
+                            <li><strong>Key Exchange:</strong> They agree on encryption keys</li>
+                            <li><strong>Encrypted Application Data:</strong> The actual HTTP inside TLS</li>
+                        </ul>
+                        <p>HTTP has none of this - everything is in plain text!</p>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">7</div>
+                <div>
+                    <div class="exercise-title">Test 5 Different Methods</div>
+                    <span class="difficulty medium">MEDIUM</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> Different DPI evasion techniques and their effects
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Choose 5 different methods from different categories:
+                        <ul>
+                            <li>Method 01 (HTTP fragmentation)</li>
+                            <li>Method 10 (TLS tricks)</li>
+                            <li>Method 20 (DNS-based)</li>
+                            <li>Method 30 (TCP options)</li>
+                            <li>Method 50+ (advanced)</li>
+                        </ul>
+                    </li>
+                    <li>Run each against the same website</li>
+                    <li>Record which ones succeed</li>
+                    <li>Notice the different packet patterns</li>
+                </ol>
+            </div>
+
+            <div class="checkpoint">
+                <h4>✅ Success Checkpoint</h4>
+                <p>Create a table showing:</p>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Method</th>
+                            <th>Success?</th>
+                            <th>Packets</th>
+                            <th>Duration</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>01</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>10</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>20</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>30</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>50+</td><td></td><td></td><td></td><td></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- LEVEL 3: ADVANCED -->
+        <h2>🚀 Level 3: Advanced Challenges</h2>
+        <p>These exercises involve code modification and deeper analysis.</p>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">8</div>
+                <div>
+                    <div class="exercise-title">Read and Understand Method 01 Source Code</div>
+                    <span class="difficulty hard">HARD</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> How to read Go code and understand a DPI evasion implementation
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Open <code>internal/experiment/method01.go</code></li>
+                    <li>Find the main function that implements the method</li>
+                    <li>Identify these parts:
+                        <ul>
+                            <li>Where does it create the connection?</li>
+                            <li>Where does it fragment the HTTP request?</li>
+                            <li>How many fragments does it create?</li>
+                            <li>What's the delay between fragments?</li>
+                        </ul>
+                    </li>
+                    <li>Add comments explaining what each section does</li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Hint:</strong> Look for functions like <code>Write()</code>, <code>time.Sleep()</code>, and loops that iterate over data chunks.
+            </div>
+
+            <details class="solution">
+                <summary>🔍 Show Key Code Sections to Look For</summary>
+                <div class="solution-content">
+                    <p><strong>What to look for:</strong></p>
+                    <pre><code>// Connection setup
+conn, err := net.Dial("tcp", address)
+
+// Fragment the request
+chunks := splitRequest(request, fragmentSize)
+
+// Send each fragment
+for _, chunk := range chunks {
+    conn.Write(chunk)
+    time.Sleep(delayBetweenFragments)
+}</code></pre>
+                    <p><strong>Key Concepts:</strong></p>
+                    <ul>
+                        <li><code>net.Dial()</code> - Creates TCP connection</li>
+                        <li><code>splitRequest()</code> - Breaks data into pieces</li>
+                        <li><code>Write()</code> - Sends data over network</li>
+                        <li><code>time.Sleep()</code> - Delays between sends</li>
+                    </ul>
+                </div>
+            </details>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">9</div>
+                <div>
+                    <div class="exercise-title">Modify Method 01: Change Fragment Size</div>
+                    <span class="difficulty hard">HARD</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> How to modify existing code and test your changes
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Find the fragment size variable in Method 01</li>
+                    <li>Try three different sizes:
+                        <ul>
+                            <li>Very small (5 bytes)</li>
+                            <li>Medium (50 bytes)</li>
+                            <li>Large (500 bytes)</li>
+                        </ul>
+                    </li>
+                    <li>Recompile the app after each change</li>
+                    <li>Run tests with each version</li>
+                    <li>Compare the results</li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Compilation Hint:</strong>
+                <pre><code># To rebuild the app after code changes:
+go build -o medodpi cmd/medodpi/main.go</code></pre>
+            </div>
+
+            <div class="checkpoint">
+                <h4>✅ Success Checkpoint</h4>
+                <p>Document your findings:</p>
+                <ul>
+                    <li>Did smaller fragments change the behavior?</li>
+                    <li>Did the number of packets increase?</li>
+                    <li>Did the connection still succeed?</li>
+                    <li>What fragment size seems optimal?</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">10</div>
+                <div>
+                    <div class="exercise-title">Create Your Own Method</div>
+                    <span class="difficulty challenge">CHALLENGE</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> End-to-end understanding of creating a new DPI evasion technique
+            </div>
+
+            <div class="task-list">
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Copy <code>method01.go</code> to <code>method58.go</code></li>
+                    <li>Modify the method to do something different, such as:
+                        <ul>
+                            <li>Add random padding between fragments</li>
+                            <li>Send fragments in reverse order then reorder</li>
+                            <li>Add fake packets that are ignored</li>
+                            <li>Use different timing between packets</li>
+                        </ul>
+                    </li>
+                    <li>Register your method in <code>registry.json</code></li>
+                    <li>Add tests for your method</li>
+                    <li>Document how your method works</li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Design Hint:</strong> Start simple! A good first custom method:
+                <ul>
+                    <li>Send the first byte alone</li>
+                    <li>Wait 100ms</li>
+                    <li>Send the rest normally</li>
+                </ul>
+                This tests if DPI systems time out waiting for complete data.
+            </div>
+
+            <details class="solution">
+                <summary>🔍 Show Example Custom Method</summary>
+                <div class="solution-content">
+                    <p><strong>Example: "Method 58 - First Byte Delay"</strong></p>
+                    <pre><code>func Method58(ctx context.Context, url string) Result {
+    // 1. Create connection
+    conn, err := net.Dial("tcp", extractHost(url))
+    if err != nil {
+        return Result{Success: false, Error: err}
+    }
+    defer conn.Close()
+    
+    // 2. Build HTTP request
+    request := buildHTTPRequest(url)
+    
+    // 3. Send ONLY first byte
+    _, err = conn.Write([]byte{request[0]})
+    if err != nil {
+        return Result{Success: false, Error: err}
+    }
+    
+    // 4. Wait 100ms (DPI might time out!)
+    time.Sleep(100 * time.Millisecond)
+    
+    // 5. Send the rest normally
+    _, err = conn.Write(request[1:])
+    if err != nil {
+        return Result{Success: false, Error: err}
+    }
+    
+    // 6. Read response
+    response, err := readResponse(conn)
+    
+    return Result{
+        Success: err == nil,
+        Packets: capturePackets(),
+        Duration: measureDuration(),
+    }
+}</code></pre>
+                </div>
+            </details>
+        </div>
+
+        <!-- PROJECTS -->
+        <h2>🏆 Capstone Projects</h2>
+        <p>These are bigger projects that combine everything you've learned.</p>
+
+        <div class="project-box">
+            <h3>🎯 Project 1: Method Effectiveness Report</h3>
+            <p><strong>Goal:</strong> Create a comprehensive report comparing all 57 methods</p>
+            
+            <p><strong>Requirements:</strong></p>
+            <ol>
+                <li>Test ALL 57 methods against 3 different websites</li>
+                <li>Record success/failure for each</li>
+                <li>Calculate average packet count and duration</li>
+                <li>Create a spreadsheet or database with results</li>
+                <li>Write a 1-page summary of findings</li>
+                <li>Identify the top 5 most reliable methods</li>
+            </ol>
+
+            <p><strong>Bonus Challenges:</strong></p>
+            <ul>
+                <li>Create graphs showing success rates</li>
+                <li>Group methods by technique (HTTP, TLS, DNS, TCP)</li>
+                <li>Test against blocked vs unblocked sites</li>
+            </ul>
+        </div>
+
+        <div class="project-box">
+            <h3>🎯 Project 2: Packet Analysis Deep Dive</h3>
+            <p><strong>Goal:</strong> Become an expert at reading packet captures</p>
+            
+            <p><strong>Requirements:</strong></p>
+            <ol>
+                <li>Capture traffic for 5 different methods</li>
+                <li>Export the PCAP files</li>
+                <li>Open them in Wireshark</li>
+                <li>For each method, document:
+                    <ul>
+                        <li>DNS queries and responses</li>
+                        <li>TCP handshake packets</li>
+                        <li>TLS handshake (if HTTPS)</li>
+                        <li>HTTP request structure</li>
+                        <li>Any unusual or modified packets</li>
+                    </ul>
+                </li>
+                <li>Create annotated screenshots explaining each packet</li>
+            </ol>
+
+            <p><strong>Deliverable:</strong> A PDF document with packet analysis</p>
+        </div>
+
+        <div class="project-box">
+            <h3>🎯 Project 3: Build a Custom Dashboard</h3>
+            <p><strong>Goal:</strong> Create your own web interface for running tests</p>
+            
+            <p><strong>Requirements:</strong></p>
+            <ol>
+                <li>Design a simple HTML page</li>
+                <li>Add buttons for each method category</li>
+                <li>Create a form to input test URLs</li>
+                <li>Display results in a table</li>
+                <li>Add charts showing success rates</li>
+                <li>Style it with CSS</li>
+            </ol>
+
+            <p><strong>Technologies:</strong> HTML, CSS, JavaScript, possibly Go templates</p>
+        </div>
+
+        <div class="project-box">
+            <h3>🎯 Project 4: Performance Optimization</h3>
+            <p><strong>Goal:</strong> Make the app run faster and more efficiently</p>
+            
+            <p><strong>Requirements:</strong></p>
+            <ol>
+                <li>Profile the app to find slow functions</li>
+                <li>Optimize packet capture handling</li>
+                <li>Improve database query performance</li>
+                <li>Add caching for repeated tests</li>
+                <li>Run before/after benchmarks</li>
+                <li>Document all changes made</li>
+            </ol>
+
+            <p><strong>Tools:</strong> Go's built-in profiler (<code>pprof</code>), benchmarking tests</p>
+        </div>
+
+        <!-- TROUBLESHOOTING EXERCISES -->
+        <h2>🔧 Troubleshooting Exercises</h2>
+        <p>Practice debugging common problems.</p>
+
+        <div class="exercise">
+            <div class="exercise-header">
+                <div class="exercise-number">11</div>
+                <div>
+                    <div class="exercise-title">Debug a Failed Test</div>
+                    <span class="difficulty medium">MEDIUM</span>
+                </div>
+            </div>
+            
+            <div class="learning-goal">
+                <strong>🎓 What You'll Learn:</strong> Systematic debugging and log analysis
+            </div>
+
+            <div class="task-list">
+                <strong>Scenario:</strong> A test failed with "Connection timeout"
+                <br><br>
+                <strong>Your Tasks:</strong>
+                <ol>
+                    <li>Check the error message in the UI</li>
+                    <li>Look at the console/terminal logs</li>
+                    <li>Examine the captured packets</li>
+                    <li>Answer these questions:
+                        <ul>
+                            <li>Did DNS resolution succeed?</li>
+                            <li>Did the TCP SYN packet go out?</li>
+                            <li>Was there a SYN-ACK reply?</li>
+                            <li>Did any data transfer occur?</li>
+                        </ul>
+                    </li>
+                    <li>Determine the root cause</li>
+                    <li>Try a fix (different URL, different method, etc.)</li>
+                </ol>
+            </div>
+
+            <div class="hint">
+                <strong>💡 Common Causes of Timeouts:</strong>
+                <ul>
+                    <li>Website is actually down</li>
+                    <li>Firewall blocking the connection</li>
+                    <li>DNS lookup failed</li>
+                    <li>Method is too aggressive and breaks the connection</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- FINAL CHECKPOINT -->
+        <div class="checkpoint" style="border-color: #7c3aed; background: #faf5ff;">
+            <h4 style="color: #6b21a8;">🎓 Course Completion Checklist</h4>
+            <p>You've completed the hands-on course when you can:</p>
+            <ul>
+                <li>✅ Install and run MedoDPI without help</li>
+                <li>✅ Execute tests for any method</li>
+                <li>✅ Analyze packet captures and identify protocols</li>
+                <li>✅ Compare baseline vs experiment results</li>
+                <li>✅ Read and understand Go source code</li>
+                <li>✅ Modify existing methods and compile changes</li>
+                <li>✅ Debug failed tests systematically</li>
+                <li>✅ Create your own custom method (bonus!)</li>
+            </ul>
+        </div>
+
+        <h2>🎉 Congratulations!</h2>
+        <p>If you completed even half of these exercises, you've learned a LOT about networking, programming, and security. You should be proud!</p>
+
+        <div class="intro">
+            <p><strong>🚀 What's Next?</strong></p>
+            <ul>
+                <li><strong>Experiment more:</strong> Try different combinations of methods</li>
+                <li><strong>Contribute:</strong> Share your findings with the community</li>
+                <li><strong>Build:</strong> Create tools that use MedoDPI's techniques</li>
+                <li><strong>Learn deeper:</strong> Study the RFCs and protocols in detail</li>
+                <li><strong>Teach others:</strong> The best way to solidify knowledge!</li>
+            </ul>
+        </div>
+
+        <hr style="margin: 40px 0; border: none; border-top: 2px solid #e5e7eb;">
+
+        <p style="text-align: center; color: #6b7280; font-size: 0.95em;">
+            <strong>Created:</strong> December 2024 | <strong>Purpose:</strong> Hands-on practice exercises for MedoDPI<br>
+            Learn by doing - theory becomes reality through practice!
+        </p>
+    </div>
+</body>
+</html>

@@ -1,0 +1,908 @@
+                                                                  PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+RESEARCH GUIDE / NETWORK PROTOCOLS
+
+
+
+
+Beyond Basic
+Packet Injection
+A beginner-friendly deep dive into TCP state manipulation, induced
+responses, and research-discovered DPI desynchronization methods
+
+
+
+
+              Core idea: the network observer and the receiving endpoint can interpret the same packet sequence differently.
+
+ Scope of this report
+ This report expands the additional techniques discussed in the previous answer. It focuses on research findings involving
+ injected or manipulated TCP packets. It excludes SNI spoofing and ordinary fragmentation/splitting as requested. It
+ explains mechanisms and historical evidence, not ready-to-run evasion configurations.
+Prepared from peer-reviewed / workshop research, official project documentation, and TCP standards. Research sources reviewed: 28
+November 2026.
+
+
+
+
+                                          Educational research report • 28 November 2026 • Page 1
+                                                                  PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+Contents and how to read this guide
+      1. Executive summary and important distinctions
+      2. The basic idea: packet, TCP state, DPI state, and insertion packets
+      3. Iran 2020: four protocol-filter strategies
+      4. Geneva 2020: server-side strategies against China
+      5. Kazakhstan 2020: Triple Load, Double GET, and Null Flags
+      6. INTANG 2017: TCB creation, teardown, reversal, and resynchronization
+      7. The candidate insertion-packet families found by INTANG
+      8. What the success percentages actually mean
+      9. Comparison matrix and practical research questions
+      10. Defenses, limitations, and safe evaluation methodology
+      11. Glossary and resource URLs
+    The most important warning
+    A technique reported as “100%” in one study means 100% of that study’s trials against one specific censorship component
+    under the researchers’ conditions. It does not mean 100% against every DPI, every ISP, every protocol, or today’s
+    network.
+
+
+
+1. Executive summary
+The methods in this report share one idea: an on-path inspector keeps its own record of a TCP connection. The real client
+and server also keep records. If the inspector updates its record differently from the endpoints, it may inspect the wrong state,
+stop inspecting, or classify the stream incorrectly. Researchers call this state desynchronization.
+The new research findings fall into three families:
+      Filter-budget and protocol-fingerprint tricks: repeated control packets or a harmless-looking protocol fingerprint can make
+       a particular protocol filter stop examining the rest of a flow.
+      Endpoint-induced responses: the sender transmits a packet that causes the receiving TCP stack to generate a response
+       (often a reset). The DPI sees that response too, and may react differently from the endpoint.
+      TCP connection-state manipulation: insertion packets can make the DPI create, reverse, tear down, or resynchronize its
+       view of a connection.
+The most useful papers are not claiming that one universal packet is unbeatable. They show that particular censor
+implementations had particular parsing and state-machine weaknesses. The same study also shows that success can vary
+sharply between HTTP, HTTPS, FTP, DNS-over-TCP, and SMTP.
+
+
+2. The basic idea, without jargon
+2.1 What is a packet?
+A packet is a small envelope of network data. It has addressing information (where it came from and where it is going),
+control information (for example TCP flags and sequence numbers), and sometimes application data (such as part of an
+HTTP request).
+
+
+2.2 What is TCP state?
+TCP is not just a stream of unrelated packets. Both endpoints remember where a connection is in its lifecycle: whether it is
+opening, established, or closing; what sequence numbers are expected; and what data has been acknowledged. This
+memory is often called connection state. The technical term TCB means Transmission Control Block - the operating system’s
+record for one TCP connection.
+
+
+2.3 What does a DPI do?
+A DPI device observes traffic while it crosses the network. To understand application data carried over TCP, it may track TCP
+state and reconstruct a stream. A censorship device may then decide whether to allow, reset, or block the flow.
+
+
+
+                                          Educational research report • 28 November 2026 • Page 2
+                                                                  PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+2.4 What is an insertion packet?
+An insertion packet is an extra packet crafted so the network observer processes it, while the intended endpoint ignores it or
+never receives it. The two systems then have different histories of the same connection. INTANG uses this term explicitly. [3]
+
+
+
+
+                               Conceptual view of an insertion packet. This is a model, not a packet recipe.
+
+
+2.5 What is an induced response?
+Sometimes the sender does not directly send the packet that confuses the inspector. Instead, it sends a stimulus that causes
+the other TCP endpoint to generate a response. The inspector sees that response on the wire and may process it as part of
+the flow.
+
+
+
+
+                     An induced response: the endpoint itself generates the reply after receiving an unusual stimulus.
+
+
+2.6 This is not the same as fragmentation or SNI spoofing
+SNI spoofing: A fake TLS ClientHello / hostname decoy - excluded by request.
+TCP splitting / IP fragmentation: Dividing data into smaller pieces - excluded from the method chapters.
+Insertion packet: An extra packet the observer may process while the endpoint ignores it - included.
+Induced response: A packet generated by a real TCP stack after a stimulus - included.
+
+
+
+                                          Educational research report • 28 November 2026 • Page 3
+                                                                  PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+3. Iran 2020: strategies against a protocol filter
+Source: Bock, Fax, Reese, Singh, and Levin, “Detecting and Evading Censorship-in-Depth: A Case Study of Iran’s Protocol
+Filter” (FOCI 2020). The researchers studied an additional protocol filter that permitted a limited set of recognizable protocols
+and operated alongside Iran’s regular censorship system. These are findings about that extra filter, not a universal way to
+defeat all DPI censorship. [1]
+ Read the 100% result correctly
+ The paper reports 100% success for its four strategies against the protocol filter in the researchers’ tested environment.
+ The authors explicitly say these methods defeated the protocol filter only, not the regular censorship system that operated
+ in tandem.
+
+
+3.1 Innocuous Fingerprint insertion
+CLIENT-SIDE INSERTION / PROTOCOL FINGERPRINT
+Plain-language idea: Show the filter a packet that looks like the beginning of an allowed protocol, even though the real server does
+not accept that inserted packet.
+Simple example: Imagine a venue guard who checks the first page of a folder. A decoy page looks like an approved form, so the
+guard labels the folder “ordinary paperwork.” The actual contents are a separate matter.
+What happens technically: In the paper, the inserted item is a TCP packet carrying an innocuous HTTP-like request. It is placed
+after the normal handshake. The packet is made unacceptable to the server (the paper’s example uses an invalid checksum). The
+filter processes the recognizable payload, while the server’s TCP stack rejects the bad packet. The authors also discuss a TTL-
+based alternative in which an inserted packet reaches the censor but expires before reaching the server. [1]
+What the study actually found: The authors report 100% success against the protocol filter in their experiment. This was one of the
+three client-side strategies discovered by Geneva in under two hours of training. [1]
+Limits / what can go wrong: This works only if the filter parses the decoy before rejecting it and if the packet is not discarded by an
+earlier router or middlebox. It does not automatically defeat the separate content-based censorship system. The research is about a
+specific filter fingerprint, not a universal HTTP bypass.
+
+
+3.2 Double FIN
+PRE-HANDSHAKE STATE CONFUSION
+Plain-language idea: Send extra connection-closing signals before the real TCP conversation has properly begun.
+Simple example: A receptionist receives two “meeting ended” notices before the meeting even starts. The meeting then begins, but
+the receptionist’s tracking system may incorrectly conclude that it has already missed the important part.
+What happens technically: The study describes two empty TCP packets with the FIN flag appearing before the ordinary three-way
+handshake. A server normally has no established connection for those early FINs, so it ignores them. The protocol filter, however,
+processes them and then ignores the remainder of the flow. The paper says the authors did not know the exact internal reason; they
+hypothesized that the filter believed it had missed relevant data. [1]
+What the study actually found: The paper reports 100% success against the tested protocol filter. It also notes that more than two
+FIN packets worked in its experiments. [1]
+Limits / what can go wrong: The mechanism is explicitly a hypothesis, not a fully reverse-engineered explanation. A DPI with
+robust TCP state validation and endpoint-equivalent handling need not behave this way. Early FIN handling can also vary across
+middleboxes.
+
+
+3.3 Nine ACKs
+PACKET-BUDGET / INSPECTION-STATE BEHAVIOR
+Plain-language idea: Send a burst of non-data TCP control packets during connection setup so a filter with a small per-flow
+inspection budget may stop looking at later packets.
+Simple example: Think of a guard with a fixed number of ticket scans for each visitor. After the scanner has processed its quota, it
+stops scanning additional items in that visitor’s folder.
+What happens technically: The researchers observed that nine copies of the ACK packet during the three-way handshake caused
+the filter to ignore the rest of the flow. They hypothesized an internal per-flow packet-processing limit. The paper says that the
+packets did not have to be ACKs: other non-data-carrying packets, including SYNs or RSTs, also worked in their tests. The reported
+behavior did not disrupt the underlying TCP connection. [1]
+What the study actually found: The authors report 100% success against that protocol filter. This is a very specific implementation
+finding, not evidence that modern DPI engines generally have a nine-packet limit. [1]
+
+
+
+                                          Educational research report • 28 November 2026 • Page 4
+                                                                     PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+Limits / what can go wrong: A filter can count packets differently, use a larger budget, validate the handshake before counting, or
+continue tracking the flow after the threshold. Extra control traffic can also trigger rate limits or alarms.
+
+
+3.4 Nine induced RSTs (server-side)
+SERVER-SIDE STIMULUS / ENDPOINT-GENERATED PACKETS
+Plain-language idea: Have the server send handshake messages that cause the client’s TCP stack to generate reset responses.
+The server is not directly injecting all of the resets.
+Simple example: A person receives several malformed invitations and replies to each with a “not valid” notice. A monitoring system
+sees those replies too and may update its records based on them.
+What happens technically: The paper describes a server-side version of the Nine ACKs idea. The server sends multiple SYN-ACK
+packets with corrupted acknowledgement information, followed by a normal SYN-ACK. The client TCP stack responds to the
+malformed handshake messages with RSTs, then completes the real handshake. The DPI sees the induced client responses. [1]
+What the study actually found: The authors report 100% success against the protocol filter in the study. It allows a server to help
+unmodified clients, because the unusual packets are generated by the server during the normal handshake. [1]
+Limits / what can go wrong: It depends on how the client operating system responds to the unusual SYN-ACKs, and on how the
+filter counts and handles the resulting responses. It bypassed the extra protocol filter only, not the regular censorship system.
+
+
+
+4. Geneva 2020: server-side strategies against China
+Source: Bock et al., “Come as You Are: Helping Unmodified Clients Bypass Censorship with Server-side Evasion” (ACM
+SIGCOMM 2020). The study explored 11 server-side strategies across China, India, Iran, and Kazakhstan. These strategies
+are performed by the server (or a device acting in the server’s path), so the client does not need a special program. [2]
+The paper found that the same TCP-level change could have very different results for different application protocols. Its
+authors proposed that China may use separate protocol-specific censorship boxes or stacks. That means an HTTP result
+cannot safely be assumed to predict an HTTPS or FTP result. [2]
+ China strategy          DNS/TCP                 FTP                      HTTP                    HTTPS                   SMTP
+ Simultaneous Open +
+                         89%                     52%                      54%                     14%                     70%
+ RST
+ Simultaneous Open +
+                         83%                     36%                      54%                     55%                     59%
+ Load
+ Corrupted ACK +
+                         26%                     65%                      4%                      4%                      23%
+ Sim. Open
+ Corrupted ACK alone     7%                      33%                      5%                      5%                      22%
+ Corrupted ACK +
+                         15%                     97%                      4%                      3%                      25%
+ Load
+ Load + induced RST      82%                     55%                      52%                     54%                     55%
+ Injected RST +
+                         83%                     85%                      54%                     4%                      66%
+ induced RST
+ TCP window
+                         3%                      47%                      2%                      3%                      100%
+ reduction*
+
+
+*TCP window reduction is included in the paper’s table for context, but it works by inducing segmentation. It is not an extra-packet injection
+method and is excluded from the main method explanations, as requested. Percentages are the paper’s reported results for its test
+environment. [2]
+
+
+4.1 Simultaneous Open + Injected RST
+SERVER-SIDE HANDSHAKE MANIPULATION
+Plain-language idea: Use a TCP feature called simultaneous open, while introducing a reset packet that changes how the censor
+tracks the handshake.
+Simple example: Normally, one person starts a conversation and the other answers. Simultaneous open is like both people
+independently starting at nearly the same time. A third-party observer that assumes only one side can initiate may track the
+sequence incorrectly.
+What happens technically: The server-side strategy reacts to the client’s SYN. Instead of sending only the usual SYN-ACK, the
+server emits a sequence involving a RST and a SYN. The client ignores the early RST in this state and responds to the SYN in a
+way consistent with simultaneous open. The researchers hypothesized that the censor’s resynchronization logic then miscounts the
+handshake sequence by one byte. Their experiments supported that explanation. [2]
+What the study actually found: China results: DNS-over-TCP 89%, FTP 52%, HTTP 54%, HTTPS 14%, SMTP 70%. The sharp
+difference by protocol is important evidence that the censor’s application-specific processing paths differ. [2]
+
+
+
+                                             Educational research report • 28 November 2026 • Page 5
+                                                                 PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+Limits / what can go wrong: Not universal: HTTPS was particularly weak in this experiment. The strategy also depends on server-
+side control and how the client OS handles this unusual handshake. It should not be confused with simply sending a fake RST to
+terminate a connection.
+
+
+4.2 Simultaneous Open + Injected Load
+HANDSHAKE + INSERTED PAYLOAD
+Plain-language idea: Use the simultaneous-open handshake pattern, but include an extra payload-bearing SYN-like message so
+the censor’s resynchronization logic sees a different sequence.
+Simple example: The conversation is started from both directions, and one of the opening messages carries an extra note. The
+client continues the handshake, while the inspector may treat the note as a cue that advances its connection record differently.
+What happens technically: The paper describes the ordinary SYN-ACK being transformed into two SYN-like packets: one
+conventional and another with random payload. The first encourages simultaneous-open behavior; the second payload-bearing
+packet can place the censor into a resynchronization path. The researchers observed a one-byte sequence-state difference in their
+tested censor. [2]
+What the study actually found: China results: DNS 83%, FTP 36%, HTTP 54%, HTTPS 55%, SMTP 59%. [2]
+Limits / what can go wrong: The success is protocol-dependent and varies substantially. Payload-bearing SYN/SYN-ACK handling
+is not identical across operating systems. The study found compatibility problems for some server-side payload strategies on
+Windows and macOS clients.
+
+
+4.3 Corrupted ACK + Simultaneous Open
+ENDPOINT-INDUCED RESET + HANDSHAKE-STATE TRANSITION
+Plain-language idea: Combine an acknowledgement value that the client considers invalid with the simultaneous-open behavior.
+Simple example: A delivery receipt refers to the wrong package. The recipient sends a correction notice, then the conversation
+continues using an alternate opening pattern. The DPI sees the correction notice and may update its own record differently.
+What happens technically: The study’s server-side strategy creates a copy of the handshake response with an incorrect
+acknowledgement value and another SYN-like message. The invalid acknowledgement can cause the client TCP stack to generate a
+reset. The SYN-like part initiates simultaneous-open behavior. The induced reset becomes another packet observed by the censor.
+[2]
+What the study actually found: China results: DNS 26%, FTP 65%, HTTP 4%, HTTPS 4%, SMTP 23%. The best result was FTP;
+it was poor for HTTP and HTTPS. [2]
+Limits / what can go wrong: A useful example of why one cannot rank a method without naming the protocol and censor
+implementation. It is not a general high-success method.
+
+
+4.4 Corrupted ACK alone
+SINGLE STATE ANOMALY
+Plain-language idea: Use an acknowledgement anomaly without the additional simultaneous-open portion.
+Simple example: A receipt contains the wrong tracking number. The recipient may respond that the receipt does not match the
+active shipment. The observer may use the response to resynchronize its own ledger.
+What happens technically: The server duplicates a handshake response and one copy carries a corrupted ACK value. The client
+can generate a reset response. In the tested GFW FTP path, the censor’s resynchronization behavior could then create state
+divergence. [2]
+What the study actually found: China results: DNS 7%, FTP 33%, HTTP 5%, HTTPS 5%, SMTP 22%. [2]
+Limits / what can go wrong: The study found that adding simultaneous open substantially improved the FTP result (65% versus
+33%). This method alone was weak for most protocols in the test.
+
+
+
+
+                                         Educational research report • 28 November 2026 • Page 6
+                                                                 PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+4.5 Corrupted ACK + Injected Load
+ORDER-DEPENDENT, SERVER-SIDE STATE MANIPULATION
+Plain-language idea: Combine an invalid acknowledgement stimulus with a second payload-bearing handshake packet. The order
+matters.
+Simple example: First, the recipient receives a receipt with an incorrect reference and sends a correction. A second unusual note
+then arrives. The inspector may use the correction response as its new reference point, while the extra note changes how it tracks
+what follows.
+What happens technically: The paper says the strategy sends a SYN-ACK with a corrupted acknowledgement, followed by another
+SYN-ACK with a random payload. The invalid acknowledgement induces a client RST, and the study found that this induced RST
+was critical: when researchers suppressed it in an instrumented test, the strategy stopped being effective. The exact reason the
+extra payload improved results was not fully understood. [2]
+What the study actually found: China results: DNS 15%, FTP 97%, HTTP 4%, HTTPS 3%, SMTP 25%. This is a strong FTP-
+specific result but a poor general-purpose result. [2]
+Limits / what can go wrong: Do not generalize the 97% figure to websites, HTTP, or HTTPS. Reversing the order of the two
+packets made the strategy ineffective in the reported experiments. Client OS differences also matter.
+
+
+4.6 Injected Load + Induced RST
+MULTI-PACKET HANDSHAKE / INDUCED RESPONSE
+Plain-language idea: Combine a payload-bearing handshake message with a separate acknowledgement anomaly that provokes a
+client response.
+Simple example: The server sends several unusual pieces of opening correspondence. One is a payload note, another is a
+mismatched receipt, and the client itself generates a correction response. The observer sees the whole sequence and may
+resynchronize on a different packet than the endpoint does.
+What happens technically: The paper describes a three-packet sequence involving a FIN with random payload, a SYN-ACK with
+corrupted acknowledgement information, and the original SYN-ACK. The researchers found a similar strategy also worked when an
+ACK was used instead of the FIN in that role. The induced reset and the order of events affect the censor’s resynchronization path.
+[2]
+What the study actually found: China results: DNS 82%, FTP 55%, HTTP 52%, HTTPS 54%, SMTP 55%. These results were
+more balanced than several other strategies, but still not uniformly near 100%. [2]
+Limits / what can go wrong: The mechanism was inferred by follow-up experiments; the precise internal behavior of the censor
+remains a model rather than direct access to its source code. A different DPI may track the handshake correctly.
+
+
+4.7 Injected RST + Induced RST
+TWO-STAGE STATE / INDUCED-RESET CHAIN
+Plain-language idea: Use one reset-like event to influence the censor’s state, then cause the client to generate another reset-like
+response.
+Simple example: A first interruption changes the observer’s assumptions. A second event, generated by the endpoint, arrives at a
+moment when the observer is trying to reconstruct the conversation. The observer may lock onto a different point in the sequence.
+What happens technically: The paper’s strategy combines an injected RST with a corrupted-ACK stimulus that induces a client-
+side reset. The researchers predicted that the censor would enter a resynchronization state after the first reset and then
+resynchronize on the induced reset from the client. Tests that adjusted the client’s sequence behavior supported that model. [2]
+What the study actually found: China results: DNS 83%, FTP 85%, HTTP 54%, HTTPS 4%, SMTP 66%. Again, HTTPS was a
+major exception. [2]
+Limits / what can go wrong: RST-based tricks are sensitive to sequence validation and protocol-specific state handling. Modern
+endpoint TCP stacks implement protections against blind resets; a DPI can implement similar checks.
+
+
+Why these China results differ so much
+The paper’s most important interpretation is that the network may not have one single generic TCP inspection engine for
+every application. Its observations suggest distinct protocol-specific censorship processing paths, each with its own
+implementation quirks. A technique can therefore work well for FTP and fail almost completely for HTTPS. [2]
+ Practical reading of the table
+ Do not ask “Does this technique work?” Ask “Against which censor, on which protocol, from which side of the connection,
+ through which route, and with which client operating system was it measured?”
+
+
+
+
+                                         Educational research report • 28 November 2026 • Page 7
+                                                                 PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+5. Kazakhstan 2020: Triple Load, Double GET, and Null
+Flags
+The Geneva paper also studied an HTTP censor in Kazakhstan. These three strategies are unusual because they manipulate
+the server’s SYN-ACK-stage traffic. The researchers observed 100% success for each in their tested HTTP environment.
+They did not claim these mechanisms generalize to other countries or protocols. [2]
+
+
+5.1 Triple Load
+SERVER-SIDE REPEATED PAYLOAD INSERTION
+Plain-language idea: The server sends multiple handshake-stage packets that carry payload. The key finding was that the number
+and placement of the payload-bearing packets mattered.
+Simple example: Imagine a receptionist who expects a visitor to hand over a form only after registration. During registration, the
+visitor presents three short notes. The monitoring system becomes confused by the unusual order, even though the visitor still
+finishes registering.
+What happens technically: The paper describes three back-to-back SYN-ACK-stage packets carrying payload. The client
+completed the handshake, and the payload-bearing packets were ignored by the tested Linux client. The study found the approach
+stopped working when one of the three payload-bearing packets was removed; adding more did not reduce effectiveness. [2]
+What the study actually found: The researchers reported 100% success against the tested Kazakhstan HTTP censor. [2]
+Limits / what can go wrong: The exact reason three were required was not known. This behavior is client-OS dependent: the paper
+found some payload-bearing SYN-ACK strategies did not work unmodified with Windows and macOS clients because those stacks
+did not ignore the payload in the same way as Linux.
+
+
+5.2 Double GET
+APPLICATION-PATTERN CONFUSION AT HANDSHAKE TIME
+Plain-language idea: The server places a benign HTTP-request-looking payload into handshake-stage traffic, and the censor
+interprets that payload as HTTP-like content.
+Simple example: A guard sees what looks like the opening line of an ordinary form before the visitor has officially entered the
+building. The guard’s pattern matcher may decide it already understands the conversation.
+What happens technically: The paper describes duplicated handshake-stage traffic carrying the beginning of a well-formed benign
+HTTP GET request. The client ignores the payload in the studied configuration, while the censor processes it. The authors
+hypothesize that the short request-like prefix passes a regular-expression or pattern-matching check, making the censor misclassify
+who is speaking or what state the flow is in. They explicitly say they did not fully understand why it worked. [2]
+What the study actually found: The paper reports 100% success against the Kazakhstan HTTP censor in its testing. [2]
+Limits / what can go wrong: The hypothesis is not proven. It targets a particular HTTP inspection design and depends on how the
+receiving client treats data in the handshake. Do not assume it applies to encrypted protocols or current Kazakhstan networks.
+
+
+5.3 Null Flags
+UNUSUAL CONTROL-FLAG PATTERN
+Plain-language idea: Present a packet whose TCP flags do not match the usual handshake pattern, then continue the legitimate
+exchange.
+Simple example: A security desk expects a sequence of “arrived”, “checked in”, and “admitted”. It receives a record with no status
+label at all, and its tracking software may fail to classify the visitor correctly.
+What happens technically: The research describes an extra copy of the outgoing SYN-ACK with all TCP flags cleared, followed by
+the ordinary SYN-ACK. The client and server complete the normal connection. The researchers found the result worked if the extra
+packet avoided the conventional FIN, RST, SYN, and ACK flags. They hypothesized that the censor expects a normal handshake
+pattern and ignores the connection when the pattern is violated. [2]
+What the study actually found: The paper reports 100% success for HTTP against the tested Kazakhstan censor. [2]
+Limits / what can go wrong: This is a specific fingerprint/state-machine bug. Other DPI systems may reject the packet, ignore it, or
+continue tracking normally. The result says nothing about IP address blocking or other censorship layers.
+ Client operating-system compatibility
+ Several payload-bearing SYN-ACK strategies worked on the tested Linux clients but failed unmodified on the tested
+ Windows and macOS clients. This shows why client OS and middleboxes must be included in any evaluation. [2]
+
+
+
+
+                                         Educational research report • 28 November 2026 • Page 8
+                                                                  PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+ Separate result, not included as a packet-injection method
+ The same paper reports TCP Window Reduction. It modifies the negotiated receive window to induce the client to split its
+ later request into smaller segments. That is a segmentation technique, not a new extra-packet injection technique, so it is
+ intentionally not expanded here.
+
+
+
+6. INTANG 2017: the TCP state-machine family
+Source: Wang et al., “Your State is Not Mine: A Closer Look at Evading Stateful Internet Censorship” (ACM IMC 2017). This
+paper is the foundation for understanding insertion packets and TCB manipulation. It studies the Great Firewall of China
+(GFW), TCP implementations, and how the censor’s connection state can differ from the server’s state. [3]
+The authors’ starting point is simple: a DPI cannot always know exactly what every endpoint and every middlebox will do with
+every packet. Routing, packet loss, NATs, firewalls, server operating systems, and protocol-stack versions can all affect what
+is accepted or ignored. [3]
+
+
+
+
+               A state mismatch: one flow on the wire, but different connection records inside the endpoint and the censor.
+
+
+6.1 TCB creation
+The paper describes the possibility that the censor creates a connection record when it sees a SYN. A crafted SYN insertion
+packet can therefore cause the censor to create a false record. The real handshake then arrives in a way that does not match
+the false record. In plain language, the inspector starts keeping notes about the wrong conversation.
+This depends on how the censor creates and validates its connection records. The research also discusses TTL and
+checksum differences as ways to keep an insertion packet from affecting the real endpoint, but those are modifiers rather
+than separate injection families. [3]
+
+
+6.2 TCB teardown
+A TCP connection record can be removed when the observer believes the connection has ended. FIN, RST, and RST+ACK
+are control messages associated with connection closing or resetting. An insertion packet that the DPI accepts but the server
+ignores may cause the DPI to discard its record while the server keeps the connection alive. The paper found that teardown
+with RST or RST+ACK had around 70% success in one part of its 2017 experiments, with a notable chance of the censor
+sending reset packets; FIN performed worse. [3]
+
+
+
+
+                                          Educational research report • 28 November 2026 • Page 9
+                                                               PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+6.3 Resynchronization and desynchronization
+A censor may have a recovery mode for when it thinks it has lost track of a stream. Resynchronization means the censor tries
+to guess the current TCP sequence position again. Desynchronization means deliberately making that guessed position differ
+from the endpoint’s actual position. The INTANG paper studies how a carefully chosen insertion packet can influence this
+recovery process. [3]
+
+
+6.4 TCB reversal
+The paper also studies a false SYN-ACK that makes the censor believe the server/client roles are reversed. The censor may
+then monitor the wrong traffic direction. This is not the same as ordinary fake application payload. It changes the observer’s
+idea of who is speaking and which direction contains the request. [3]
+
+
+6.5 Combined state strategies
+ INTANG family                             Plain-language explanation                       Inside-China average reported success
+                                           Make the censor discard its connection record
+ Improved TCB Teardown                                                                      95.8%
+                                           while the endpoint keeps its connection.
+                                           Use different interpretations of overlapping
+ Improved In-order Data Overlapping        stream bytes to disturb the censor’s             94.5%
+                                           reconstruction.
+                                           First create a misleading record, then exploit
+ TCB Creation + Resync/Desync                                                               95.6%
+                                           the censor’s recovery behavior.
+                                           Combine a misleading connection-direction
+ TCB Teardown + TCB Reversal               record with a later attempt to remove the        96.2%
+                                           censor’s state.
+                                           Choose the historically best-performing
+ INTANG adaptive selection                                                                  98.3%
+                                           strategy for a particular destination/path.
+
+
+The 98.3% result is the paper’s INTANG performance using a strategy selected for each website and network path from
+historical outcomes. The table also reports minimum and maximum values, showing that individual paths varied. The 2017
+measurement should not be treated as a present-day global success rate. [3]
+
+
+
+
+                                      Educational research report • 28 November 2026 • Page 10
+                                                                      PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+7. Candidate insertion-packet types identified by INTANG
+A useful distinction in the INTANG paper is between a complete evasion strategy and a candidate insertion packet. A
+candidate is a packet form that a particular censor may process while a particular endpoint stack may ignore it. It is a building
+block, not a guarantee. The researchers emphasize that no insertion packet is universally good. [3]
+ Candidate type                  Simple meaning                          Why it can create a mismatch           Evidence status
+                                 Packet integrity check does not         An inline monitor may inspect it; an   Observed as a candidate; path
+ Bad TCP checksum
+                                 validate.                               endpoint normally discards it.         middleboxes may drop it.
+                                                                         The endpoint may reject it while a
+                                 Packet carries an authentication                                               Candidate discrepancy in the
+ Unsolicited TCP MD5 option                                              monitor still processes its
+                                 option not expected by the endpoint.                                           GFW/Linux study.
+                                                                         header/state.
+                                                                         The client may generate a response
+                                 Acknowledgement does not match                                                 Candidate; effect varies by TCP
+ Wrong ACK value                                                         or ignore the packet; censor may
+                                 the expected connection point.                                                 state and protocol.
+                                                                         resynchronize differently.
+                                                                                                                Candidate in INTANG; separately
+                                                                         Different parsers may classify an
+ No TCP flags (Null Flags)       No usual control flag is set.                                                  used in a Kazakhstan Geneva
+                                                                         unusual segment differently.
+                                                                                                                strategy.
+                                                                         An endpoint without a matching
+                                                                                                                Candidate in INTANG; Double FIN
+ FIN-only packet                 Only the FIN control flag is set.       connection state may ignore it;
+                                                                                                                independently studied in Iran.
+                                                                         observer may alter its state.
+                                                                         Some endpoint stacks may
+                                 Timestamp appears too old relative                                             Candidate discrepancy, not a
+ Old TCP timestamp                                                       reject/ignore it while a monitor
+                                 to expected connection state.                                                  standalone universal method.
+                                                                         updates differently.
+                                                                         Different validation order may cause
+                                 IP length metadata disagrees with                                              Candidate class; middleboxes may
+ Malformed IP total length                                               one parser to read while another
+                                 bytes present.                                                                 discard it first.
+                                                                         rejects.
+                                                                         Parser implementations may
+                                 Header length field describes an
+ Too-short TCP header length                                             disagree about whether to inspect or   Candidate class; generally fragile.
+                                 invalid TCP header.
+                                                                         reject.
+                                 Reset also carries an
+                                                                         Endpoint may not reset; observer       Candidate class; strict reset
+ Wrong ACK on RST+ACK            acknowledgement that does not
+                                                                         may treat it as state transition.      validation can defeat it.
+                                 match.
+
+
+ TCP MD5: what to remember
+ TCP MD5 is not magic encryption and does not make a packet “more fake.” It is an optional TCP authentication
+ mechanism historically used for some routing sessions. The interesting research point is parser/endpoint disagreement
+ about an unsolicited option. Treat it as an implementation-specific candidate, not as a proven high-success technique on
+ current networks. [3]
+
+
+7.1 Why the endpoint may ignore a packet
+There is no single rejection reason. A packet may be ignored because its checksum is invalid, its TCP state is unexpected, its
+sequence or acknowledgement value is unacceptable, its option is unsupported, or it never reaches the endpoint. The paper
+analyzes Linux and FreeBSD TCP stack behavior to identify packet paths where a packet is discarded or ignored. [3]
+
+
+7.2 Why the DPI may still process it
+An inline monitor may see the packet before the server or a downstream router discards it. It may also use a simpler or
+different TCP implementation. The key requirement is not that the fake packet is “valid”; it is that the DPI and endpoint
+disagree about whether or how to process it.
+
+
+7.3 Why the network path matters
+A client-side firewall, carrier NAT, router, or other middlebox can discard a strange packet before it reaches the censor.
+Conversely, a server-side middlebox may accept or transform it before it reaches the server. The INTANG paper identifies
+route diversity and middleboxes as major reasons strategies do not work consistently. [3]
+
+
+
+
+                                        Educational research report • 28 November 2026 • Page 11
+                                                                        PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+8. What do the success percentages really mean?
+8.1 Different studies measured different things
+    Study                           Target                                  What “success” meant                    Main caveat
+                                    An extra protocol whitelisting/filter   The filter stops interfering with the   The regular censorship system
+    Iran protocol filter (2020)
+                                    layer in Iran.                          flow.                                   remained in place.
+                                                                            Connection is not forcibly torn
+                                    Specific censors in China, India,                                               Varies by country, application,
+    Geneva server-side (2020)                                               down and client receives correct
+                                    Iran, Kazakhstan.                                                               route, and client OS.
+                                                                            unaltered data.
+                                    TCP-reset censorship by China           Client receives server HTTP             Historical network paths and
+    INTANG (2017)
+                                    GFW.                                    response and no GFW reset.              device behavior; 2017 results.
+
+
+
+
+8.2 Why “100%” does not mean universal
+       The denominator is a specific set of trials, not every possible connection or ISP.
+       The censorship component may be a protocol filter rather than the main DPI content filter.
+       Application protocols can be handled by separate inspection logic.
+       Endpoint operating systems do not all react identically to unusual handshake packets.
+       Network middleboxes can interfere before a packet reaches the censor or endpoint.
+       A censor can be updated after the paper is published.
+
+
+8.3 Historical results: a useful but limited benchmark
+The INTANG 2017 study tested 77 websites, selected across autonomous systems, and repeated trials. It reported average
+strategy success values from 94.5% to 96.2% for four improved strategies in its inside-China data, and 98.3% for its adaptive
+selection approach. The paper also explains that the best strategy was selected by historical results for each site/path. [3]
+The Iran 2020 protocol-filter study reported 100% for its strategies against that filter. The authors were explicit that these
+methods did not also defeat the regular censorship mechanism. [1]
+The Geneva 2020 study shows the strongest warning against overgeneralization: a strategy may achieve 97% for FTP and
+only 3-4% for HTTPS in the same country and experiment. [2]
+
+
+
+
+                                           Educational research report • 28 November 2026 • Page 12
+                                                                       PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+9. Comparison matrix: what is genuinely different?
+ Method family               Extra packet?                  Where it acts               Core hypothesis                 Best-known evidence
+                                                                                        Filter classifies a flow from
+ Innocuous Fingerprint       Yes                            After handshake             an allowed-protocol             Iran protocol filter, 2020.
+                                                                                        fingerprint.
+                                                                                        Filter updates state on
+ Double FIN                  Yes                            Before handshake                                            Iran protocol filter, 2020.
+                                                                                        premature close signals.
+                                                                                        Filter has a per-flow packet-
+ Nine ACKs                   Duplicates                     Handshake                                                   Iran protocol filter, 2020.
+                                                                                        processing budget.
+                                                                                        Malformed server
+                                                                                        handshake messages
+ Nine induced RSTs           Endpoint responses induced     Handshake                                                   Iran protocol filter, 2020.
+                                                                                        trigger client resets; filter
+                                                                                        processes them.
+                                                                                        Censor resynchronization
+                             Server-side extra control
+ Simultaneous Open + RST                                    Handshake                   logic mishandles                China GFW, 2020.
+                             packets
+                                                                                        simultaneous open.
+                                                                                        Payload and simultaneous-
+                             Server-side handshake
+ Simultaneous Open + Load                                   Handshake                   open sequence make              China GFW, 2020.
+                             payload
+                                                                                        censor resync incorrectly.
+                                                                                        Client-generated reset
+                             Often duplicate/altered                                                                    Protocol-dependent China
+ Corrupted ACK families                                     Handshake                   becomes a
+                             response                                                                                   GFW, 2020.
+                                                                                        resynchronization point.
+                                                                                        Unexpected payload during
+                             Repeated payload-bearing                                                                   Kazakhstan HTTP censor,
+ Triple Load                                                Handshake                   setup breaks classifier
+                             handshake packets                                                                          2020.
+                                                                                        assumptions.
+                                                                                        Censor pattern-matches
+                             Benign request-looking                                                                     Kazakhstan HTTP censor,
+ Double GET                                                 Handshake                   payload as HTTP before
+                             payload                                                                                    2020.
+                                                                                        normal application phase.
+                             Extra packet with unusual                                  Censor expects a normal         Kazakhstan HTTP censor,
+ Null Flags                                                 Handshake
+                             flag pattern                                               handshake flag sequence.        2020.
+                                                                                        The censor’s stored
+ TCB                         Yes, plus state-dependent                                  connection record can be        INTANG / China GFW,
+                                                            Connection state
+ create/teardown/reversal    modifications                                              created, removed, or            2017.
+                                                                                        reversed.
+                             No new fake payload                                                                        Excluded from main analysis
+ TCP window reduction                                       Negotiated flow control     Induces TCP segmentation.
+                             required                                                                                   by scope.
+
+
+A sound evaluation records packet origin, endpoint response, DPI response, and application outcome separately. A single packet capture at
+only one endpoint cannot establish what the censor accepted.
+
+
+
+
+                                             Educational research report • 28 November 2026 • Page 13
+                                                               PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+10. How a modern DPI can defend against these classes
+A robust inspector tries to behave as much like the protected endpoint as practical. That does not mean it must run the exact
+same operating system, but it should validate packets and reconstruct state consistently enough to avoid easy interpretation
+gaps.
+
+
+10.1 Validate connection state before interpreting payload
+Do not treat every packet with a familiar-looking payload as an accepted application message. Verify that the packet belongs
+to an established flow and that its sequence/acknowledgement information is plausible for that flow.
+
+
+10.2 Track both directions
+TCP is bidirectional. The server’s SYN-ACK, the client’s ACK, induced resets, and later acknowledgements all affect the
+connection state. A monitor that sees only one direction has less information to validate the conversation.
+
+
+10.3 Treat unusual packet sequences as uncertainty, not proof of an allowed
+protocol
+A protocol classifier should not silently stop inspecting merely because it sees repeated ACKs, premature FINs, payload
+during a handshake, or missing expected flags. It can preserve state, mark the flow as ambiguous, or apply a conservative
+policy.
+
+
+10.4 Normalize or reject malformed packets consistently
+The packet path should define exactly how malformed lengths, checksums, unexpected TCP options, invalid flags, and out-
+of-window segments are treated. Otherwise, a monitor may parse bytes that the endpoint discards.
+
+
+10.5 Understand the endpoint population
+A single endpoint model is not enough when traffic terminates on Linux, Windows, macOS, mobile stacks, proxies, load
+balancers, and CDNs. The Geneva study found client-OS compatibility failures for some server-side payload-bearing
+handshake strategies. [2]
+
+
+10.6 Do not assume a “100%” historical strategy remains effective
+Repeated packet-count tricks can be fixed by changing the per-flow accounting model. Fingerprint-based tricks can be fixed
+by validating the full protocol state. TCB tricks can be mitigated through better bidirectional state tracking and standards-
+consistent validation.
+
+
+11. Safe evaluation: how to learn without disrupting
+third parties
+The studies discussed here were conducted by researchers using controlled servers and measurement vantage points. A
+responsible replication should use systems you own or have explicit authorization to test. Do not train an automated strategy
+against a live public ISP or an unrelated third-party network.
+1.   Build a private lab with one client, one server, and a test middlebox/DPI emulator. Keep all systems under your control.
+2.   Record both endpoint packet captures and the observer’s packet/state logs. A single client-side capture cannot prove
+     what the DPI accepted.
+3.   Use a known baseline TCP implementation, then vary one behavior at a time. Avoid combining several anomalies before
+     the cause of an outcome is understood.
+4.   Record application success separately from TCP success: handshake completion, request delivered, response received,
+     connection reset, and payload integrity are different outcomes.
+
+
+                                      Educational research report • 28 November 2026 • Page 14
+                                                               PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+5.   Test more than one endpoint OS and more than one application protocol. The papers show protocol and OS
+     dependence.
+6.   Measure packet loss and middlebox interference. A packet dropped before the observer cannot desynchronize that
+     observer.
+7.   Stop tests that cause instability, unintended resets, or load on any device outside the lab.
+ Research checklist
+ A meaningful result should say: which censor or emulator; which client OS; which server OS; which application protocol;
+ whether the technique was client-side or server-side; number of attempts; success definition; failure categories; and date
+ of test.
+
+
+
+12. Glossary
+ Term                                                              Plain-language definition
+ ACK                                                               TCP acknowledgement flag; confirms receipt/sequence progress.
+ FIN                                                               TCP control flag used to close a direction of a connection.
+                                                                   TCP reset flag; indicates that a connection or segment is
+ RST
+                                                                   invalid/reset.
+ SYN                                                               TCP flag used to start a connection.
+ SYN-ACK                                                           Server’s usual response to a client’s initial SYN.
+                                                                   Transmission Control Block: the operating system’s memory/record
+ TCB
+                                                                   for a TCP connection.
+                                                                   Deep Packet Inspection: a network device that inspects packet
+ DPI
+                                                                   headers and often payloads.
+                                                                   Extra packet processed by an observer but ignored by the intended
+ Insertion packet
+                                                                   endpoint or prevented from reaching it.
+                                                                   A packet generated by an endpoint after it receives an unusual
+ Induced response
+                                                                   stimulus.
+                                                                   A monitor’s attempt to recover its expected position/state in a TCP
+ Resynchronization
+                                                                   stream.
+                                                                   A mismatch between the monitor’s state and the endpoint’s actual
+ Desynchronization
+                                                                   state.
+                                                                   A TCP behavior in which both sides initiate connection
+ Simultaneous open
+                                                                   establishment.
+ Middlebox                                                         An in-path device such as a NAT, firewall, proxy, or load balancer.
+                                                                   A device that allows only traffic matching a limited set of protocol
+ Protocol filter / whitelister
+                                                                   fingerprints.
+
+
+
+
+                                      Educational research report • 28 November 2026 • Page 15
+                                                                    PACKET INJECTION RESEARCH / BEGINNER-FRIENDLY TECHNICAL GUIDE
+
+
+
+
+13. Resources and direct URLs
+These are the primary resources used for this guide. The paper URLs open the original publications; the repository links open
+the research implementations and documentation. Accessed/reviewed 28 November 2026.
+[1] Iran protocol filter paper (FOCI 2020) https://www.usenix.org/system/files/foci20-paper-bock.pdf — Primary source for
+Innocuous Fingerprint, Double FIN, Nine ACKs, and Nine Induced RSTs. Includes the explicit warning that these defeat the protocol
+filter, not the regular censorship system.
+[2] Come as You Are (SIGCOMM 2020) https://www.cs.umd.edu/~dml/papers/geneva_sigcomm20.pdf — Primary source for
+server-side Geneva strategies: simultaneous open, induced resets, corrupted ACK, injected load, Triple Load, Double GET, and Null
+Flags.
+[3] Your State is Not Mine (IMC 2017) https://crysp.uwaterloo.ca/courses/pet/F18/cache/conferences.sigcomm.org/imc/2017/
+papers/imc17-final59.pdf — Primary source for INTANG, TCB creation/teardown/reversal, insertion packets, and historical success
+measurements.
+[4] Geneva source code https://github.com/Kkevsterrr/geneva — Open-source strategy engine and genetic algorithm. The
+repository warns that this is a research project and that strategies may behave differently by network.
+[5] Geneva research homepage https://geneva.cs.umd.edu/ — Project overview, research papers, deployments, and explanation
+of packet-level strategy evolution.
+[6] Geneva code and data page https://geneva.cs.umd.edu/code/ — Official entry point for source code, research data, and
+documentation.
+[7] INTANG source code https://github.com/seclab-ucr/intang — Research-oriented implementation associated with the 2017
+paper. Its repository includes a warning to use it only for research/education in controlled environments.
+[8] RFC 9293: Transmission Control Protocol https://www.rfc-editor.org/rfc/rfc9293.html — Current TCP specification; useful for
+understanding connection setup, sequence space, flags, resets, and TCP state.
+[9] RFC 5961: Improving TCP’s Robustness to Blind In-Window Attacks https://www.rfc-editor.org/rfc/rfc5961.html —
+Describes mitigations such as stricter handling of suspicious TCP reset and challenge-ACK behavior.
+[10] RFC 7413: TCP Fast Open https://www.rfc-editor.org/rfc/rfc7413.html — Explains the standardized use of data in SYN
+packets and why statements like “SYN packets never carry data” are inaccurate.
+[11] Zapret2 manual https://github.com/bol-van/zapret2/blob/master/docs/manual.en.md — Reference for the broader packet-
+manipulation toolkit discussed in the earlier guide; not the primary source for the newly added Geneva/INTANG findings.
+
+
+
+14. Research notes and caveats
+    This document preserves the central findings and terminology of the cited studies, but rewrites them in simpler language
+     for learning.
+    Reported percentages are copied from the original study tables or prose. They are not extrapolated to current networks.
+    A percentage for the Iran protocol filter must not be confused with success against the separate regular censorship layer.
+    The Triple Load, Double GET, and Null Flags results were reported against a specific Kazakhstan HTTP censor. The
+     paper’s own explanation of why some worked is partly hypothesized.
+    The INTANG paper’s TCP MD5, null-flag, FIN-only, timestamp, and malformed-header cases are candidate insertion-
+     packet discrepancies; they are not all standalone high-success strategies.
+    Some server-side Geneva methods depend on endpoint reactions and therefore can fail when the client TCP stack
+     differs. The 2020 paper documents compatibility exceptions and middlebox interference.
+This report is educational. It is not a deployment manual, a promise of censorship circumvention, or an endorsement of interfering with
+networks you do not own or administer.
+
+
+
+
+                                           Educational research report • 28 November 2026 • Page 16
+

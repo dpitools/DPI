@@ -1,0 +1,1 @@
+These six SYNTHETIC, OFFLINE-ONLY IPv4/IPv6 packet fixtures cover Method 01 scenarios A/B/C. They were serialized with valid checksums and never transmitted. They contain segment representations without a handshake; passive reimport correctly classifies state as insufficient. They are not evidence of DPI behavior.

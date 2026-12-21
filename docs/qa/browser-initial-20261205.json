@@ -1,0 +1,390 @@
+{
+  "config": {
+    "argv": [
+      "C:\\Program Files\\nodejs\\node.exe",
+      "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\node_modules\\@playwright\\test\\cli.js",
+      "test"
+    ],
+    "configFile": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\playwright.config.ts",
+    "rootDir": "D:/my appppppppppppsssssss/a new anti dpi mine/codex app/frontend/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "D:/my appppppppppppsssssss/a new anti dpi mine/codex app/testdata/browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "",
+        "name": "",
+        "testDir": "D:/my appppppppppppsssssss/a new anti dpi mine/codex app/frontend/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 60000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\testdata\\browser-artifacts",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "name": "",
+        "testDir": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e",
+        "snapshotDir": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 60000,
+        "use": {
+          "baseURL": "http://127.0.0.1:60134",
+          "headless": true,
+          "viewport": {
+            "width": 1440,
+            "height": 1000
+          },
+          "launchOptions": {
+            "executablePath": "C:/Program Files/Google/Chrome/Application/chrome.exe"
+          },
+          "trace": "retain-on-failure"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "list",
+        null
+      ],
+      [
+        "json",
+        {
+          "outputFile": "../docs/browser-test-results.json"
+        }
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.65.2",
+    "workers": 1,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "browser.spec.ts",
+      "file": "browser.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "real browser: empty state, controlled passive capture, packet inspection, research and VPN discovery",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 10567,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.method-table tbody tr')\nExpected: \u001b[32m54\u001b[39m\nReceived: \u001b[31m57\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.method-table tbody tr') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.method-table tbody tr')\u001b[22m\n\u001b[2m    14 × locator resolved to 57 elements\u001b[22m\n\u001b[2m       - unexpected value \"57\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.method-table tbody tr')\nExpected: \u001b[32m54\u001b[39m\nReceived: \u001b[31m57\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.method-table tbody tr') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.method-table tbody tr')\u001b[22m\n\u001b[2m    14 × locator resolved to 57 elements\u001b[22m\n\u001b[2m       - unexpected value \"57\"\u001b[22m\n\n    at D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\browser.spec.ts:78:56",
+                    "location": {
+                      "file": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\browser.spec.ts",
+                      "column": 56,
+                      "line": 78
+                    },
+                    "snippet": " \u001b[90m 76 |\u001b[39m     \u001b[33m.\u001b[39mfilter({ hasText\u001b[33m:\u001b[39m \u001b[32m\"Method registry\"\u001b[39m })\n \u001b[90m 77 |\u001b[39m     \u001b[33m.\u001b[39mclick()\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 78 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m\".method-table tbody tr\"\u001b[39m))\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m54\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 79 |\u001b[39m   \u001b[36mawait\u001b[39m page\n \u001b[90m 80 |\u001b[39m     \u001b[33m.\u001b[39mlocator(\u001b[32m\".method-table tbody tr\"\u001b[39m)\n \u001b[90m 81 |\u001b[39m     \u001b[33m.\u001b[39mfilter({ hasText\u001b[33m:\u001b[39m \u001b[32m\"Corrupted TCP checksum insertion\"\u001b[39m })"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\browser.spec.ts",
+                        "column": 56,
+                        "line": 78
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.method-table tbody tr')\nExpected: \u001b[32m54\u001b[39m\nReceived: \u001b[31m57\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.method-table tbody tr') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.method-table tbody tr')\u001b[22m\n\u001b[2m    14 × locator resolved to 57 elements\u001b[22m\n\u001b[2m       - unexpected value \"57\"\u001b[22m\n\n\n  76 |     .filter({ hasText: \"Method registry\" })\n  77 |     .click();\n> 78 |   await expect(page.locator(\".method-table tbody tr\")).toHaveCount(54);\n     |                                                        ^\n  79 |   await page\n  80 |     .locator(\".method-table tbody tr\")\n  81 |     .filter({ hasText: \"Corrupted TCP checksum insertion\" })\n    at D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\browser.spec.ts:78:56"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-04T22:22:18.923Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\testdata\\browser-artifacts\\browser-real-browser-empty-a2c18--research-and-VPN-discovery\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\testdata\\browser-artifacts\\browser-real-browser-empty-a2c18--research-and-VPN-discovery\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\browser.spec.ts",
+                    "column": 56,
+                    "line": 78
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "fbeac1b2decfba2c3acd-9aa3fe270694a4d7bdfb",
+          "file": "browser.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "expansion54.spec.ts",
+      "file": "expansion54.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "methods 47 through 54 expose variants, preserved artifacts and independent results",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4974,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-04T22:22:31.084Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c9da3b2f83e11dd30ff2-394949fa2acaee584a6f",
+          "file": "expansion54.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "methods46.spec.ts",
+      "file": "methods46.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "all four added methods run with independent variants, results and evidence",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 2769,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-04T22:22:36.331Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "91152e8e4586d8b3be75-18e627557c2047b0230e",
+          "file": "methods46.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "regressions.spec.ts",
+      "file": "regressions.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "capture replacement, channel-scoped requests, global sorting and stale selection regressions",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 1052,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-04T22:22:39.113Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a34af78d704591628420-0225268c4b983c4147a1",
+          "file": "regressions.spec.ts",
+          "line": 51,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "research.spec.ts",
+      "file": "research.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "expanded research catalogue, parser comparisons, authenticated QUIC evidence and measured local TLS",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 5297,
+                  "error": {
+                    "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.method-table tbody tr')\nExpected: \u001b[32m54\u001b[39m\nReceived: \u001b[31m57\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.method-table tbody tr') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.method-table tbody tr')\u001b[22m\n\u001b[2m    - locator resolved to 0 elements\u001b[22m\n\u001b[2m    - unexpected value \"0\"\u001b[22m\n\u001b[2m    13 × locator resolved to 57 elements\u001b[22m\n\u001b[2m       - unexpected value \"57\"\u001b[22m\n",
+                    "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.method-table tbody tr')\nExpected: \u001b[32m54\u001b[39m\nReceived: \u001b[31m57\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.method-table tbody tr') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.method-table tbody tr')\u001b[22m\n\u001b[2m    - locator resolved to 0 elements\u001b[22m\n\u001b[2m    - unexpected value \"0\"\u001b[22m\n\u001b[2m    13 × locator resolved to 57 elements\u001b[22m\n\u001b[2m       - unexpected value \"57\"\u001b[22m\n\n    at D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\research.spec.ts:10:56",
+                    "location": {
+                      "file": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\research.spec.ts",
+                      "column": 56,
+                      "line": 10
+                    },
+                    "snippet": " \u001b[90m  8 |\u001b[39m   page\u001b[33m.\u001b[39mon(\u001b[32m\"dialog\"\u001b[39m\u001b[33m,\u001b[39m (dialog) \u001b[33m=>\u001b[39m dialog\u001b[33m.\u001b[39maccept())\u001b[33m;\u001b[39m\n \u001b[90m  9 |\u001b[39m   \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39mgoto(\u001b[32m\"/methods\"\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 10 |\u001b[39m   \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m\".method-table tbody tr\"\u001b[39m))\u001b[33m.\u001b[39mtoHaveCount(\u001b[35m54\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                        \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 11 |\u001b[39m   \u001b[36mawait\u001b[39m page\n \u001b[90m 12 |\u001b[39m     \u001b[33m.\u001b[39mgetByLabel(\u001b[32m\"Filter methods by protocol\"\u001b[39m\u001b[33m,\u001b[39m { exact\u001b[33m:\u001b[39m \u001b[36mtrue\u001b[39m })\n \u001b[90m 13 |\u001b[39m     \u001b[33m.\u001b[39mselectOption(\u001b[32m\"DNS\"\u001b[39m)\u001b[33m;\u001b[39m"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\research.spec.ts",
+                        "column": 56,
+                        "line": 10
+                      },
+                      "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveCount\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('.method-table tbody tr')\nExpected: \u001b[32m54\u001b[39m\nReceived: \u001b[31m57\u001b[39m\nTimeout:  5000ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveCount\" locator('.method-table tbody tr') with timeout 5000ms\u001b[22m\n\u001b[2m  - waiting for locator('.method-table tbody tr')\u001b[22m\n\u001b[2m    - locator resolved to 0 elements\u001b[22m\n\u001b[2m    - unexpected value \"0\"\u001b[22m\n\u001b[2m    13 × locator resolved to 57 elements\u001b[22m\n\u001b[2m       - unexpected value \"57\"\u001b[22m\n\n\n   8 |   page.on(\"dialog\", (dialog) => dialog.accept());\n   9 |   await page.goto(\"/methods\");\n> 10 |   await expect(page.locator(\".method-table tbody tr\")).toHaveCount(54);\n     |                                                        ^\n  11 |   await page\n  12 |     .getByLabel(\"Filter methods by protocol\", { exact: true })\n  13 |     .selectOption(\"DNS\");\n    at D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\research.spec.ts:10:56"
+                    }
+                  ],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-04T22:22:40.191Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\testdata\\browser-artifacts\\research-expanded-research-a5698-ence-and-measured-local-TLS\\error-context.md"
+                    },
+                    {
+                      "name": "trace",
+                      "contentType": "application/zip",
+                      "path": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\testdata\\browser-artifacts\\research-expanded-research-a5698-ence-and-measured-local-TLS\\trace.zip"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "D:\\my appppppppppppsssssss\\a new anti dpi mine\\codex app\\frontend\\e2e\\research.spec.ts",
+                    "column": 56,
+                    "line": 10
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "cdcdb9c009151254af97-42a9b099189337e916bc",
+          "file": "research.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-04T22:22:18.590Z",
+    "duration": 27239.936999999998,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 2,
+    "flaky": 0
+  }
+}

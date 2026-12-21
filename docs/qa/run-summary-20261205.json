@@ -1,0 +1,231 @@
+{
+  "Date": "2026-12-05",
+  "Baseline": {
+    "Tests": {
+      "pass": 529,
+      "fail": 0,
+      "skip": 0
+    },
+    "Packages": {
+      "medodpi/cmd/client-agent": "skip",
+      "medodpi/cmd/medodpi": "skip",
+      "medodpi/cmd/server-agent": "skip",
+      "medodpi/embedded": "skip",
+      "medodpi/internal/platform": "skip",
+      "medodpi/internal/protocol/recognizer": "skip",
+      "medodpi/internal/protocol/tcpanalysis": "skip",
+      "medodpi/internal/tcp": "pass",
+      "medodpi/internal/flow": "pass",
+      "medodpi/internal/protocol/differential": "pass",
+      "medodpi/internal/packet": "pass",
+      "medodpi/internal/protocol/networkengine": "pass",
+      "medodpi/internal/displayfilter": "pass",
+      "medodpi/internal/protocol/httpengine": "pass",
+      "medodpi/internal/protocol/dnsengine": "pass",
+      "medodpi/internal/storage": "pass",
+      "medodpi/internal/vpn": "pass",
+      "medodpi/internal/capture": "pass",
+      "medodpi/internal/protocol/quicengine": "pass",
+      "medodpi/internal/experiment": "pass",
+      "medodpi/internal/laboratory": "pass",
+      "medodpi/internal/server": "pass"
+    }
+  },
+  "Final": {
+    "Tests": {
+      "pass": 557,
+      "fail": 0,
+      "skip": 0
+    },
+    "Packages": {
+      "medodpi/cmd/client-agent": "skip",
+      "medodpi/cmd/medodpi": "skip",
+      "medodpi/cmd/server-agent": "skip",
+      "medodpi/embedded": "skip",
+      "medodpi/internal/displayfilter": "pass",
+      "medodpi/internal/capture": "pass",
+      "medodpi/internal/platform": "skip",
+      "medodpi/internal/protocol/recognizer": "skip",
+      "medodpi/internal/protocol/tcpanalysis": "skip",
+      "medodpi/internal/protocol/differential": "pass",
+      "medodpi/internal/packet": "pass",
+      "medodpi/internal/protocol/networkengine": "pass",
+      "medodpi/internal/flow": "pass",
+      "medodpi/internal/protocol/dnsengine": "pass",
+      "medodpi/internal/protocol/httpengine": "pass",
+      "medodpi/internal/tcp": "pass",
+      "medodpi/internal/protocol/quicengine": "pass",
+      "medodpi/internal/storage": "pass",
+      "medodpi/internal/vpn": "pass",
+      "medodpi/internal/experiment": "pass",
+      "medodpi/internal/server": "pass",
+      "medodpi/internal/laboratory": "pass"
+    }
+  },
+  "Browser": {
+    "startTime": "2026-12-04T22:38:55.053Z",
+    "duration": 25022.687,
+    "expected": 6,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "Frontend": {
+    "TypeCheck": "PASS",
+    "UnitTests": 11,
+    "ProductionBuild": "PASS"
+  },
+  "Build": {
+    "Windows": "PASS",
+    "LinuxCrossCompilation": "PASS",
+    "UbuntuRuntime": "BLOCKED"
+  },
+  "Race": "BLOCKED: CGO_ENABLED=0; C compiler unavailable",
+  "SourceChanges": [
+    {
+      "Path": "README.md",
+      "Status": "MODIFIED",
+      "SHA256": "6a57ab2d93eaa8ad5a7057d4c34d99a4c6d4e09845d6e47f0f016657d5165d0d"
+    },
+    {
+      "Path": "docs/method_engine/METHODS_47_55_IMPLEMENTATION_REPORT.md",
+      "Status": "MODIFIED",
+      "SHA256": "f3547dfd82a0106c6bb26c4e953cebc7b4cf1b7b371062924c2d7e5a9cf43cb5"
+    },
+    {
+      "Path": "frontend/e2e/browser.spec.ts",
+      "Status": "MODIFIED",
+      "SHA256": "814ab6e5de9f4c7749bcd736aa088d877b9457cdd877ea44c9606e1f234b3420"
+    },
+    {
+      "Path": "frontend/e2e/methods57.spec.ts",
+      "Status": "ADDED",
+      "SHA256": "f867549dc1d7ab0963a77132e88e78198ea9a217f12d318e652218eb87329c7e"
+    },
+    {
+      "Path": "frontend/e2e/research.spec.ts",
+      "Status": "MODIFIED",
+      "SHA256": "1537569cee759112e13fd4d27fc961a7a823623034a8509d03284229fef56ebe"
+    },
+    {
+      "Path": "frontend/src/features/research/Research.tsx",
+      "Status": "MODIFIED",
+      "SHA256": "4b512e8b3a414bd05ca02711656bae7414cba3074b271d622b8368c87e60977d"
+    },
+    {
+      "Path": "frontend/src/features/research/ResearchTools.test.tsx",
+      "Status": "MODIFIED",
+      "SHA256": "37a75c8b458c9ba9cfa53bc26d6495adfe0b930848572992c382c53bb93558e3"
+    },
+    {
+      "Path": "frontend/src/features/research/ResearchTools.tsx",
+      "Status": "MODIFIED",
+      "SHA256": "b29efd96256bf6e5b700f62ac5a0fd34db158361cfe66c9ef37abdcf4cbf1fb0"
+    },
+    {
+      "Path": "internal/experiment/advanced.go",
+      "Status": "MODIFIED",
+      "SHA256": "d7ee4651cf1c43f2ea5f2a4744e7dfdf7f043204423ec16fdb4db629ad49a118"
+    },
+    {
+      "Path": "internal/experiment/cancellation_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "e4d2c46bc5aed96fbcdadeb04ffb48e0cee5f9dd26f0b5c37e76ea419e565005"
+    },
+    {
+      "Path": "internal/experiment/expansion_shared.go",
+      "Status": "MODIFIED",
+      "SHA256": "80e30d307ca56f28e2f215e0a6101204d03cadb1b233dedcdcb50b2b660df315"
+    },
+    {
+      "Path": "internal/experiment/manager.go",
+      "Status": "MODIFIED",
+      "SHA256": "21c72cdaa3ec8539fa9c8fe35838abe07c649fcaa253d3eb2bc720b2b6907519"
+    },
+    {
+      "Path": "internal/experiment/method42.go",
+      "Status": "MODIFIED",
+      "SHA256": "6d8af5e122f819726553c63b6492e854efb99945a9ae12f18b69bb0c7cbeabd3"
+    },
+    {
+      "Path": "internal/experiment/stream_gap_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "a4e79bdf2124bf754067509848fc5e62291f6a9f235e1b460bb70eb372b01bf8"
+    },
+    {
+      "Path": "internal/experiment/tcp55_57_test.go",
+      "Status": "MODIFIED",
+      "SHA256": "61d50320c9cd937601bfdcb0afbf0c785ffaddbf45dc79ef1db17ff77a914df0"
+    },
+    {
+      "Path": "internal/experiment/tcp_parse_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "cec667a2381f95a5d94f343dcf134a99cea7a33edb10b5deb21bcd36f059f4fb"
+    },
+    {
+      "Path": "internal/experiment/tcp_research.go",
+      "Status": "MODIFIED",
+      "SHA256": "bd91e9d42b4fa7a9189dc604df95e108e4eb2dcb776775815d322ddb5b10101c"
+    },
+    {
+      "Path": "internal/flow/fin_gap_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "268de3572e6cd74ec67be1af4b583b0f388e90f8a0268cb3ef42b1a2cc3e42e4"
+    },
+    {
+      "Path": "internal/flow/tracker.go",
+      "Status": "MODIFIED",
+      "SHA256": "52fe63d4181e2a3f2b270ac256d83bf5bf34bff77371ce5c339a7246a9656e8d"
+    },
+    {
+      "Path": "internal/packet/tls_analysis.go",
+      "Status": "MODIFIED",
+      "SHA256": "8ae387678e53ec61b094298d0af23a8430c859fc69735bc4ab21d669860a44c3"
+    },
+    {
+      "Path": "internal/packet/tls_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "4479c03d3379c16d84133449f078c602d0f7843c9a84aa28b5e2b12bf52e3402"
+    },
+    {
+      "Path": "internal/protocol/httpengine/h2.go",
+      "Status": "MODIFIED",
+      "SHA256": "a6efae2c3b07819cccb4fcc574df43f9a71bc7b4cca9264ca43701b859f8ffbb"
+    },
+    {
+      "Path": "internal/protocol/httpengine/h2_state_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "237cbb7fd4805ee8723240708a9b97f0092a0700dfc15ec43fae02cb40e3529c"
+    },
+    {
+      "Path": "internal/server/parser_catalogue_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "a3a5f0844264b2077205644e5b2e80ca884378c08500a575e7d9628d5e6ef878"
+    },
+    {
+      "Path": "internal/server/research.go",
+      "Status": "MODIFIED",
+      "SHA256": "23aeb9fff8c7df9feabdb97cc63cdd443039a2782b4e027762a505133498587a"
+    },
+    {
+      "Path": "internal/storage/context_regression_test.go",
+      "Status": "ADDED",
+      "SHA256": "862803c1fff333dd9f53fc0c9e9827b2167791879775bcf3b6fbad99b9b116ca"
+    },
+    {
+      "Path": "internal/storage/sqlite.go",
+      "Status": "MODIFIED",
+      "SHA256": "1b2839f698a2e1d88a4cf3f9a39ecc672a9f33888ef9373550a2e069d7911d68"
+    },
+    {
+      "Path": "scripts/qa-report.py",
+      "Status": "ADDED",
+      "SHA256": "88587434dcafbd08b8f7fa35a6caaedead95e5dcba5ae246056a4fb33df08f0c"
+    },
+    {
+      "Path": "scripts/verify-history-copy.py",
+      "Status": "ADDED",
+      "SHA256": "aec4411292dac877894d8fd3d03ca746946e66af5876c618786808ae7f4ac4ae"
+    }
+  ]
+}
