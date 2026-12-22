@@ -1,6 +1,10 @@
 name: DPI CI
 
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -17,4 +21,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm ci --no-audit --no-fund
+        working-directory: frontend
+      - run: make test
       - run: make build-linux
+      - uses: actions/upload-artifact@v4
+        with:
+          name: medodpi-linux-build
+          path: bin/**
+          if-no-files-found: error

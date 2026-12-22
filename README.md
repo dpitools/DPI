@@ -1,5 +1,8 @@
 # MedoDPI
 
+[![DPI CI](https://github.com/dpitools/DPI/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/dpitools/DPI/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 **Manual Firefox workflow:** open **Live browser and VPN testing** → **Use your own Firefox through the local proxy**. Start the local HTTP proxy (default `127.0.0.1:18080`), configure Firefox to use it for HTTPS, select a method or compatible TLS chain, and check the page yourself. Includes unchanged-traffic baseline, explicit VPN upstream/tunnel selection, STOP, captured connection evidence and reports. See [the Firefox proxy guide](docs/MANUAL_FIREFOX_PROXY.md). Outer VPN TCP processing remains a separate Method 3 experiment; this is not full zapret feature parity.
 
 Receiver-side adapters for **14–19 and 23** are now available on Linux, bringing
